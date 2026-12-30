@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
 import { pesanGalat, STATUS_KALENDER, type KalenderItem, type StatusKalender } from '../api/klien'
 import KalenderBulanan from '../components/KalenderBulanan.vue'
 import NavHalaman from '../components/NavHalaman.vue'
+import PanelEpisode from '../components/PanelEpisode.vue'
 import { NAMA_STATUS, tanggalData } from '../format'
 import { useAkunStore } from '../stores/akun'
+import { useEpisodeStore } from '../stores/episode'
 import { useKalenderStore } from '../stores/kalender'
 
 const data = useKalenderStore()
 const akun = useAkunStore()
+const episode = useEpisodeStore()
+const panel = useTemplateRef('panel')
 
 const formKosong = () => ({
   judul: '',
@@ -57,6 +61,18 @@ function ubah(item: KalenderItem) {
   isianJudul.value?.focus()
 }
 
+async function detail(item: KalenderItem) {
+  void episode.buka(item)
+  await nextTick()
+  panel.value?.fokus()
+}
+
+/** Dari kalender bulanan: ubah seperti biasa, sekaligus tampilkan detailnya. */
+function bukaItem(item: KalenderItem) {
+  void episode.buka(item)
+  ubah(item)
+}
+
 /** true bila berhasil. */
 async function jalankan(aksi: () => Promise<void>): Promise<boolean> {
   mengirim.value = true
@@ -90,7 +106,11 @@ async function hapus(id: number) {
   if (diubah.value === id) batal()
 }
 
-onMounted(() => data.buka(hariIni.value.slice(0, 7)))
+onMounted(() => {
+  episode.tutup()
+  return data.buka(hariIni.value.slice(0, 7))
+})
+onUnmounted(episode.tutup)
 </script>
 
 <template>
@@ -120,6 +140,8 @@ onMounted(() => data.buka(hariIni.value.slice(0, 7)))
       </button>
     </form>
 
+    <PanelEpisode ref="panel" />
+
     <KalenderBulanan
       v-if="data.bulan"
       :bulan="data.bulan"
@@ -131,7 +153,7 @@ onMounted(() => data.buka(hariIni.value.slice(0, 7)))
       :terpotong="data.sebulan.isi?.data.terpotong ?? false"
       @pindah="data.bukaBulan"
       @tambah="tambahPada"
-      @ubah="ubah"
+      @ubah="bukaItem"
       @ulang="data.muatBulan"
     />
 
@@ -175,6 +197,7 @@ onMounted(() => data.buka(hariIni.value.slice(0, 7)))
                 >
                   Tandai terbit
                 </button>
+                <button type="button" data-aksi="detail" @click="detail(item)">Detail</button>
                 <button type="button" data-aksi="ubah" :disabled="mengirim" @click="ubah(item)">
                   Ubah
                 </button>
