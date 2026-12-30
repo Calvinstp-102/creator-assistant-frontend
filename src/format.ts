@@ -1,0 +1,42 @@
+// Angka dari sumber hanya diformat; tidak ada yang dihitung selain ganti satuan.
+const bulat = new Intl.NumberFormat('id-ID')
+const satuDesimal = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 })
+const ringkas = new Intl.NumberFormat('id-ID', { notation: 'compact' })
+
+/** null berarti tidak ada data, bukan 0. */
+export const angka = (nilai: number | null | undefined) =>
+  nilai == null ? '-' : bulat.format(nilai)
+
+export const angkaSumbu = (nilai: number) =>
+  nilai < 10_000 ? bulat.format(nilai) : ringkas.format(nilai)
+
+export const jam = (menit: number) => `${satuDesimal.format(menit / 60)} jam`
+
+export const waktuTonton = (menit: number | null | undefined) =>
+  menit == null ? '-' : `${bulat.format(menit)} menit (${jam(menit)})`
+
+// Tanggal data (YYYY-MM-DD) dibaca dan ditulis sebagai UTC agar tidak bergeser.
+export const tanggalData = (iso: string, bulan: 'long' | 'short' = 'long') =>
+  new Date(iso).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: bulan,
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+
+export function durasi(detik: number | null): string {
+  if (detik === null) return '-'
+  const dua = (n: number) => String(n).padStart(2, '0')
+  const j = Math.floor(detik / 3600)
+  const m = Math.floor((detik % 3600) / 60)
+  const d = dua(detik % 60)
+  return j ? `${j}:${dua(m)}:${d}` : `${m}:${d}`
+}
+
+/** Semua tanggal dalam periode yang berakhir di `sampai`, untuk sumbu grafik. */
+export function tanggalPeriode(sampai: string, periode: number): string[] {
+  const akhir = Date.parse(`${sampai}T00:00:00Z`)
+  return Array.from({ length: periode }, (_, i) =>
+    new Date(akhir - (periode - 1 - i) * 86_400_000).toISOString().slice(0, 10),
+  )
+}
