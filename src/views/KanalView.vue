@@ -113,7 +113,7 @@ onMounted(kanal.muat)
         <p v-if="item.rekam_gagal" role="alert">
           Rekaman terakhir gagal. {{ PESAN_REKAM[item.rekam_gagal] }}
         </p>
-        <p v-if="item.video_gagal">Angka per video belum terambil.</p>
+        <p v-if="item.video_gagal">Sebagian data per video gagal diambil pada rekaman terakhir.</p>
 
         <template v-if="konfirmasi === item.id">
           <p>Akses di Google dicabut dan data kanal dihapus. Tidak bisa dibatalkan.</p>
