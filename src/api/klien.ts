@@ -119,6 +119,10 @@ export type Notifikasi = {
   | { jenis: 'laporan_siap'; data: { laporan_id: number; minggu: string } }
   | { jenis: 'lama_tidak_upload'; data: { hari: number; terakhir_terbit: string } }
   | { jenis: 'kanal_terputus'; data: { dihapus_pada: string } }
+  | {
+      jenis: 'jadwal_dekat'
+      data: { kalender_item_id: number; judul: string; jadwal_pada: string; sisa_hari: number }
+    }
 )
 
 export type HalamanNotifikasi = Berhalaman<Notifikasi> & { belum_dibaca: number }
@@ -142,6 +146,12 @@ export interface KalenderItem {
 }
 
 export type IsianKalender = Omit<KalenderItem, 'id'>
+
+export interface BulanKalender {
+  items: KalenderItem[]
+  /** true bila item bulan itu lebih dari batas server. */
+  terpotong: boolean
+}
 
 export interface Percakapan {
   id: number
@@ -362,7 +372,12 @@ function notifikasi(nilai: unknown): nilai is Notifikasi {
       (jenis === 'lama_tidak_upload' &&
         typeof data.hari === 'number' &&
         typeof data.terakhir_terbit === 'string') ||
-      (jenis === 'kanal_terputus' && typeof data.dihapus_pada === 'string'))
+      (jenis === 'kanal_terputus' && typeof data.dihapus_pada === 'string') ||
+      (jenis === 'jadwal_dekat' &&
+        typeof data.kalender_item_id === 'number' &&
+        typeof data.judul === 'string' &&
+        typeof data.jadwal_pada === 'string' &&
+        typeof data.sisa_hari === 'number'))
   )
 }
 
@@ -393,6 +408,15 @@ function kalenderItem(nilai: unknown): nilai is KalenderItem {
 
 const halamanKalender = (nilai: unknown): nilai is Berhalaman<KalenderItem> =>
   berhalaman(nilai, kalenderItem)
+
+function bulanKalender(nilai: unknown): nilai is BulanKalender {
+  return (
+    objek(nilai) &&
+    Array.isArray(nilai.items) &&
+    nilai.items.every(kalenderItem) &&
+    typeof nilai.terpotong === 'boolean'
+  )
+}
 
 function percakapan(nilai: unknown): nilai is Percakapan {
   return (
@@ -558,6 +582,7 @@ export const api = {
   pengaturan: () => minta('GET', '/pengaturan', pengaturan),
   simpanPengaturan: (isi: Pengaturan) => minta('PUT', '/pengaturan', pengaturan, isi),
   kalender: (halaman: number) => minta('GET', `/kalender?halaman=${halaman}`, halamanKalender),
+  kalenderBulan: (bulan: string) => minta('GET', `/kalender/bulan?bulan=${bulan}`, bulanKalender),
   buatKalender: (isi: IsianKalender) => minta('POST', '/kalender', kalenderItem, isi),
   ubahKalender: (id: number, isi: Partial<IsianKalender>) =>
     minta('PATCH', `/kalender/${id}`, kalenderItem, isi),
