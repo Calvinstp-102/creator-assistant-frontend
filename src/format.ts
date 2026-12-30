@@ -1,10 +1,25 @@
-import type { StatusKalender } from './api/klien'
+import type { NamaTahap, StatusIde, StatusKalender } from './api/klien'
 
 export const NAMA_STATUS: Record<StatusKalender, string> = {
   ide: 'Ide',
   dijadwalkan: 'Dijadwalkan',
   terbit: 'Terbit',
   batal: 'Batal',
+}
+
+export const NAMA_STATUS_IDE: Record<StatusIde, string> = {
+  aktif: 'Aktif',
+  dipakai: 'Sudah jadi episode',
+  arsip: 'Arsip',
+}
+
+export const NAMA_TAHAP: Record<NamaTahap, string> = {
+  riset: 'Riset',
+  rekam: 'Rekam',
+  edit: 'Edit',
+  unggah: 'Unggah',
+  klip: 'Potong klip',
+  bagikan: 'Bagikan',
 }
 
 // Angka dari sumber hanya diformat; tidak ada yang dihitung selain ganti satuan.
