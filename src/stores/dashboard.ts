@@ -1,50 +1,26 @@
 import { defineStore } from 'pinia'
-import { ref, type Ref } from 'vue'
+import { ref } from 'vue'
 import {
   api,
-  pesanGalat,
   type HalamanVideo,
   type MetaData,
   type Periode,
   type Ringkasan,
-  type Sukses,
   type UrutVideo,
 } from '../api/klien'
-
-export interface Bagian<T> {
-  memuat: boolean
-  galat: string
-  /** Isi lama dipertahankan selagi memuat ulang agar tampilan tidak melompat. */
-  isi: Sukses<T, MetaData> | null
-}
-
-const awal = <T>(): Bagian<T> => ({ memuat: true, galat: '', isi: null })
-
-/** Jawaban permintaan lama yang datang belakangan dibuang. */
-function pemuat<T>(bagian: Ref<Bagian<T>>) {
-  let urutan = 0
-  return async (ambil: () => Promise<Sukses<T, MetaData>>) => {
-    const ini = ++urutan
-    bagian.value = { ...bagian.value, memuat: true, galat: '' }
-    const hasil = await ambil().then(
-      (isi): Bagian<T> => ({ memuat: false, galat: '', isi }),
-      (galat: unknown): Bagian<T> => ({ memuat: false, galat: pesanGalat(galat), isi: null }),
-    )
-    if (ini === urutan) bagian.value = hasil
-  }
-}
+import { awal, pemuat, type Bagian } from './pemuat'
 
 export const useDashboardStore = defineStore('dashboard', () => {
   const kanalId = ref(0)
   const periode = ref<Periode>(28)
   const urut = ref<UrutVideo>('views')
   const halaman = ref(1)
-  const ringkasan = ref<Bagian<Ringkasan>>(awal())
+  const ringkasan = ref<Bagian<Ringkasan, MetaData>>(awal())
   // Jawaban video tidak memuat periodenya, jadi dicatat dari permintaannya.
-  const video = ref<Bagian<HalamanVideo & { periode: Periode }>>(awal())
+  const video = ref<Bagian<HalamanVideo & { periode: Periode }, MetaData>>(awal())
 
-  const isiRingkasan = pemuat<Ringkasan>(ringkasan)
-  const isiVideo = pemuat<HalamanVideo & { periode: Periode }>(video)
+  const { muat: isiRingkasan } = pemuat<Ringkasan, MetaData>(ringkasan)
+  const { muat: isiVideo } = pemuat<HalamanVideo & { periode: Periode }, MetaData>(video)
 
   const muatRingkasan = () => isiRingkasan(() => api.ringkasan(kanalId.value, periode.value))
   const muatVideo = () => {
