@@ -3,11 +3,13 @@ import { watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAkunStore } from './stores/akun'
 import { useChatStore } from './stores/chat'
+import { useKalenderStore } from './stores/kalender'
 import { useNotifikasiStore } from './stores/notifikasi'
 
 const akun = useAkunStore()
 const notifikasi = useNotifikasiStore()
 const chat = useChatStore()
+const kalender = useKalenderStore()
 const rute = useRoute()
 const router = useRouter()
 
@@ -25,6 +27,7 @@ watch(
   (id) => {
     notifikasi.kosongkan()
     chat.kosongkan()
+    kalender.kosongkan()
     if (id !== undefined) void notifikasi.muat()
   },
   { immediate: true },
