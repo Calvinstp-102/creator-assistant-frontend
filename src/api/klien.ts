@@ -143,6 +143,43 @@ export interface KalenderItem {
 
 export type IsianKalender = Omit<KalenderItem, 'id'>
 
+export interface Percakapan {
+  id: number
+  judul: string | null
+  diperbarui_pada: string
+}
+
+export interface TabelMentah {
+  judul: string
+  kolom: string[]
+  baris: (string | number | null)[][]
+}
+
+export interface Pesan {
+  id: number
+  peran: 'pengguna' | 'asisten'
+  isi: string
+  /** true berarti isi adalah pesan baku. */
+  ditolak: boolean
+  data_mentah: TabelMentah[] | null
+  dibuat_pada: string
+}
+
+export interface Kuota {
+  harian: { terpakai: number; batas: number }
+  bulanan: { terpakai: number; batas: number }
+  tersedia: boolean
+}
+
+export interface HasilKirim {
+  pertanyaan: Pesan
+  jawaban: Pesan
+  kuota: Kuota
+}
+
+/** Jawaban chat bisa puluhan detik. */
+const BATAS_KIRIM_MS = 240_000
+
 export class GalatApi extends Error {
   constructor(
     readonly kode: string,
@@ -357,6 +394,67 @@ function kalenderItem(nilai: unknown): nilai is KalenderItem {
 const halamanKalender = (nilai: unknown): nilai is Berhalaman<KalenderItem> =>
   berhalaman(nilai, kalenderItem)
 
+function percakapan(nilai: unknown): nilai is Percakapan {
+  return (
+    objek(nilai) &&
+    typeof nilai.id === 'number' &&
+    teksAtauKosong(nilai.judul) &&
+    typeof nilai.diperbarui_pada === 'string'
+  )
+}
+
+const halamanPercakapan = (nilai: unknown): nilai is Berhalaman<Percakapan> =>
+  berhalaman(nilai, percakapan)
+
+function tabelMentah(nilai: unknown): nilai is TabelMentah {
+  return (
+    objek(nilai) &&
+    typeof nilai.judul === 'string' &&
+    Array.isArray(nilai.kolom) &&
+    nilai.kolom.every((k: unknown) => typeof k === 'string') &&
+    Array.isArray(nilai.baris) &&
+    nilai.baris.every(
+      (b: unknown) =>
+        Array.isArray(b) &&
+        b.every((s: unknown) => s === null || typeof s === 'string' || typeof s === 'number'),
+    )
+  )
+}
+
+function pesan(nilai: unknown): nilai is Pesan {
+  return (
+    objek(nilai) &&
+    typeof nilai.id === 'number' &&
+    (nilai.peran === 'pengguna' || nilai.peran === 'asisten') &&
+    typeof nilai.isi === 'string' &&
+    typeof nilai.ditolak === 'boolean' &&
+    (nilai.data_mentah === null ||
+      (Array.isArray(nilai.data_mentah) && nilai.data_mentah.every(tabelMentah))) &&
+    typeof nilai.dibuat_pada === 'string'
+  )
+}
+
+function daftarPesan(nilai: unknown): nilai is { items: Pesan[] } {
+  return objek(nilai) && Array.isArray(nilai.items) && nilai.items.every(pesan)
+}
+
+function hitungan(nilai: unknown): nilai is Kuota['harian'] {
+  return objek(nilai) && typeof nilai.terpakai === 'number' && typeof nilai.batas === 'number'
+}
+
+function kuota(nilai: unknown): nilai is Kuota {
+  return (
+    objek(nilai) &&
+    hitungan(nilai.harian) &&
+    hitungan(nilai.bulanan) &&
+    typeof nilai.tersedia === 'boolean'
+  )
+}
+
+function hasilKirim(nilai: unknown): nilai is HasilKirim {
+  return objek(nilai) && pesan(nilai.pertanyaan) && pesan(nilai.jawaban) && kuota(nilai.kuota)
+}
+
 let belumMasuk = () => {}
 
 /** Dipanggil tiap server menjawab 401, misalnya saat sesi habis. */
@@ -371,6 +469,7 @@ async function panggil(
   alamat: string,
   isi?: object,
   bolehUlang = true,
+  batasMs?: number,
 ): Promise<Response> {
   const ubah = metode !== 'GET'
   if (ubah && !tokenCsrf()) await panggil('GET', '/csrf')
@@ -384,14 +483,18 @@ async function panggil(
     method: metode,
     headers,
     body: isi ? JSON.stringify(isi) : undefined,
-  }).catch(() => {
+    signal: batasMs ? AbortSignal.timeout(batasMs) : undefined,
+  }).catch((e: unknown) => {
+    if (e instanceof DOMException && e.name === 'TimeoutError') {
+      throw new GalatApi('batas_waktu', 'Server terlalu lama menjawab.', 0)
+    }
     throw new GalatApi('jaringan', 'Server tidak dapat dihubungi.', 0)
   })
 
   // 419 berarti belum diproses, jadi aman diulang sekali dengan token baru.
   if (respons.status === 419 && bolehUlang) {
     await panggil('GET', '/csrf')
-    return panggil(metode, alamat, isi, false)
+    return panggil(metode, alamat, isi, false, batasMs)
   }
 
   if (!respons.ok) {
@@ -414,8 +517,9 @@ async function mintaDengan<T, M>(
   penjaga: Penjaga<T>,
   penjagaMeta: Penjaga<M>,
   isi?: object,
+  batasMs?: number,
 ): Promise<Sukses<T, M>> {
-  const respons = await panggil(metode, alamat, isi)
+  const respons = await panggil(metode, alamat, isi, true, batasMs)
   const jawaban: unknown = await respons.json().catch(() => null)
 
   if (objek(jawaban) && penjaga(jawaban.data) && penjagaMeta(jawaban.meta)) {
@@ -458,4 +562,12 @@ export const api = {
   ubahKalender: (id: number, isi: Partial<IsianKalender>) =>
     minta('PATCH', `/kalender/${id}`, kalenderItem, isi),
   hapusKalender: async (id: number) => void (await panggil('DELETE', `/kalender/${id}`)),
+  percakapan: (halaman: number) =>
+    minta('GET', `/percakapan?halaman=${halaman}`, halamanPercakapan),
+  buatPercakapan: () => minta('POST', '/percakapan', percakapan),
+  hapusPercakapan: async (id: number) => void (await panggil('DELETE', `/percakapan/${id}`)),
+  pesan: (id: number) => minta('GET', `/percakapan/${id}/pesan`, daftarPesan),
+  kirimPesan: (id: number, isi: string) =>
+    mintaDengan('POST', `/percakapan/${id}/pesan`, hasilKirim, meta, { isi }, BATAS_KIRIM_MS),
+  kuota: () => minta('GET', '/kuota', kuota),
 }
