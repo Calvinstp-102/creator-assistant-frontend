@@ -14,6 +14,10 @@ const aktif = {
   status_sebab: null,
   terputus_pada: null,
   dihapus_pada: null,
+  data_sampai: null,
+  direkam_pada: null,
+  rekam_gagal: null,
+  video_gagal: null,
 }
 
 type Jawaban = [number, object?]
@@ -109,6 +113,42 @@ describe('halaman', () => {
     expect(halaman.text()).toContain('Kanal tersambung.')
     expect(halaman.text()).toContain('Dapur Ani')
     expect(halaman.text()).toContain('Status: tersambung.')
+  })
+
+  it('menyebut kanal yang belum pernah direkam', async () => {
+    server({ 'GET /saya': data(orang), 'GET /kanal': data([aktif]) })
+    const { halaman } = await buka('/kanal')
+
+    expect(halaman.text()).toContain('belum pernah direkam')
+    expect(halaman.text()).not.toContain('Data sampai tanggal')
+  })
+
+  it('menampilkan tanggal data apa adanya dan sebab rekaman gagal', async () => {
+    const direkam = {
+      ...aktif,
+      data_sampai: '2026-12-28',
+      direkam_pada: '2026-12-30T03:00:00+00:00',
+      rekam_gagal: 'kuota_google',
+    }
+    // Zona di barat UTC: tanggal data tidak boleh mundur sehari.
+    const barat = { ...orang, zona_waktu: 'America/Los_Angeles' }
+    server({ 'GET /saya': data(barat), 'GET /kanal': data([direkam]) })
+    const { halaman } = await buka('/kanal')
+
+    expect(halaman.text()).toContain('Data sampai tanggal 28 Desember 2026.')
+    expect(halaman.text()).toContain('Terakhir direkam')
+    expect(halaman.text()).toContain('Jatah permintaan ke Google sedang habis.')
+  })
+
+  it.each([
+    [null, false],
+    ['ditolak_google', true],
+  ])('menyebut angka per video yang belum terambil (%s)', async (sebab, tampil) => {
+    server({ 'GET /saya': data(orang), 'GET /kanal': data([{ ...aktif, video_gagal: sebab }]) })
+    const { halaman } = await buka('/kanal')
+
+    expect(halaman.text()).toContain('Dapur Ani')
+    expect(halaman.text().includes('Angka per video belum terambil.')).toBe(tampil)
   })
 
   it('menampilkan kanal terputus dengan tanggal hapus', async () => {
