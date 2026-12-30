@@ -2,10 +2,12 @@
 import { watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAkunStore } from './stores/akun'
+import { useChatStore } from './stores/chat'
 import { useNotifikasiStore } from './stores/notifikasi'
 
 const akun = useAkunStore()
 const notifikasi = useNotifikasiStore()
+const chat = useChatStore()
 const rute = useRoute()
 const router = useRouter()
 
@@ -22,6 +24,7 @@ watch(
   () => akun.pengguna?.id,
   (id) => {
     notifikasi.kosongkan()
+    chat.kosongkan()
     if (id !== undefined) void notifikasi.muat()
   },
   { immediate: true },
@@ -31,6 +34,7 @@ watch(
 <template>
   <nav v-if="akun.pengguna" aria-label="Menu utama">
     <RouterLink to="/dashboard">Dashboard</RouterLink>
+    <RouterLink to="/chat">Chat</RouterLink>
     <RouterLink to="/laporan">Laporan</RouterLink>
     <RouterLink to="/notifikasi">
       Notifikasi<template v-if="notifikasi.belumDibaca">
