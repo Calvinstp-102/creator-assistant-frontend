@@ -1,3 +1,12 @@
+import type { StatusKalender } from './api/klien'
+
+export const NAMA_STATUS: Record<StatusKalender, string> = {
+  ide: 'Ide',
+  dijadwalkan: 'Dijadwalkan',
+  terbit: 'Terbit',
+  batal: 'Batal',
+}
+
 // Angka dari sumber hanya diformat; tidak ada yang dihitung selain ganti satuan.
 const bulat = new Intl.NumberFormat('id-ID')
 const satuDesimal = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 })
