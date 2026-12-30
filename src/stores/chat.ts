@@ -35,6 +35,8 @@ export const useChatStore = defineStore('chat', () => {
   /** id percakapan yang menunggu jawaban; hanya satu kiriman sekaligus. */
   const mengirim = ref<number | null>(null)
   const draf = ref<Record<number, string>>({})
+  /** Isian dari halaman lain yang belum punya percakapan; tidak pernah dikirim sendiri. */
+  const titipan = ref('')
   const galatKirim = ref<Record<number, GalatChat | undefined>>({})
   /** Galat buat atau hapus percakapan. */
   const galatAksi = ref<GalatChat | null>(null)
@@ -57,6 +59,7 @@ export const useChatStore = defineStore('chat', () => {
     dipilih.value = null
     mengirim.value = null
     draf.value = {}
+    titipan.value = ''
     galatKirim.value = {}
     galatAksi.value = null
     sibuk.value = false
@@ -78,8 +81,26 @@ export const useChatStore = defineStore('chat', () => {
   function pilih(id: number | null): Promise<void> {
     if (id === dipilih.value) return Promise.resolve()
     dipilih.value = id
+    if (id !== null && titipan.value && !draf.value[id]) {
+      draf.value[id] = titipan.value
+      titipan.value = ''
+    }
     isiPesan.kosongkan()
     return muatPesan()
+  }
+
+  /** Mengisi kotak pertanyaan tanpa membuat percakapan atau mengirim. */
+  function titipkan(isi: string): void {
+    void pilih(null)
+    titipan.value = isi
+  }
+
+  /** Membuat percakapan untuk titipan lalu mengirimnya. */
+  async function kirimTitipan(): Promise<void> {
+    const isi = titipan.value
+    await buat()
+    // Gagal dibuat, atau pengguna sudah pindah percakapan: jangan kirim apa pun.
+    if (dipilih.value !== null && draf.value[dipilih.value] === isi) await kirim()
   }
 
   async function buat(): Promise<void> {
@@ -169,6 +190,9 @@ export const useChatStore = defineStore('chat', () => {
     dipilih,
     mengirim,
     draf,
+    titipan,
+    titipkan,
+    kirimTitipan,
     galatKirim,
     galatAksi,
     sibuk,
