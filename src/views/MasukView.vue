@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { pesanGalat } from '../api/klien'
+import { useAkunStore } from '../stores/akun'
+
+const akun = useAkunStore()
+const router = useRouter()
+const belumMasuk = useRoute().query.hasil === 'belum_masuk'
+const email = ref('')
+const sandi = ref('')
+const galat = ref('')
+const mengirim = ref(false)
+
+async function kirim() {
+  mengirim.value = true
+  galat.value = ''
+  await akun.masuk(email.value, sandi.value).then(
+    () => router.push('/kanal'),
+    (e: unknown) => (galat.value = pesanGalat(e)),
+  )
+  mengirim.value = false
+}
+</script>
+
+<template>
+  <main>
+    <h1>Masuk</h1>
+    <p v-if="belumMasuk" role="status">Silakan masuk dulu, lalu hubungkan kanal.</p>
+    <p v-if="akun.catatan" role="status">{{ akun.catatan }}</p>
+    <p v-if="galat || akun.galat" role="alert">{{ galat || akun.galat }}</p>
+    <form @submit.prevent="kirim">
+      <p>
+        <label
+          >Email <input v-model="email" type="email" name="email" autocomplete="username" required
+        /></label>
+      </p>
+      <p>
+        <label
+          >Sandi
+          <input
+            v-model="sandi"
+            type="password"
+            name="sandi"
+            autocomplete="current-password"
+            required
+        /></label>
+      </p>
+      <button type="submit" :disabled="mengirim">Masuk</button>
+    </form>
+  </main>
+</template>
