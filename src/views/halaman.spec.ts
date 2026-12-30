@@ -143,12 +143,14 @@ describe('halaman', () => {
   it.each([
     [null, false],
     ['ditolak_google', true],
-  ])('menyebut angka per video yang belum terambil (%s)', async (sebab, tampil) => {
+  ])('menyebut data per video yang gagal diambil (%s)', async (sebab, tampil) => {
     server({ 'GET /saya': data(orang), 'GET /kanal': data([{ ...aktif, video_gagal: sebab }]) })
     const { halaman } = await buka('/kanal')
 
     expect(halaman.text()).toContain('Dapur Ani')
-    expect(halaman.text().includes('Angka per video belum terambil.')).toBe(tampil)
+    expect(
+      halaman.text().includes('Sebagian data per video gagal diambil pada rekaman terakhir.'),
+    ).toBe(tampil)
   })
 
   it('menampilkan kanal terputus dengan tanggal hapus', async () => {
