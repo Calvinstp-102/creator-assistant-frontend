@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { pesanGalat, type Notifikasi } from '../api/klien'
 import NavHalaman from '../components/NavHalaman.vue'
-import { tanggalData, waktuZona } from '../format'
+import { NAMA_TAHAP, tanggalData, waktuZona } from '../format'
 import { useAkunStore } from '../stores/akun'
 import { useNotifikasiStore } from '../stores/notifikasi'
 
@@ -42,6 +42,18 @@ function isi(n: Notifikasi): { teks: string; tujuan: string; tautan: string } {
         }`,
         tujuan: '/kalender',
         tautan: 'Buka kalender',
+      }
+    case 'tahap_tenggat':
+      return {
+        teks: `Tahap ${NAMA_TAHAP[n.data.tahap]} untuk episode "${n.data.judul}" bertenggat ${tanggalData(n.data.tenggat)}.`,
+        tujuan: '/kalender',
+        tautan: 'Buka kalender',
+      }
+    case 'ide_lama':
+      return {
+        teks: `Ide "${n.data.judul}" sudah ${n.data.hari} hari tidak disentuh.`,
+        tujuan: '/ide',
+        tautan: 'Buka bank ide',
       }
   }
 }
