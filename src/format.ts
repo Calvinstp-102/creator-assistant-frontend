@@ -24,6 +24,14 @@ export const tanggalData = (iso: string, bulan: 'long' | 'short' = 'long') =>
     timeZone: 'UTC',
   })
 
+/** Waktu sungguhan (bukan tanggal data), ditampilkan di zona pengguna. */
+export const waktuZona = (iso: string, zona = 'Asia/Jakarta', denganJam = true) =>
+  new Date(iso).toLocaleString('id-ID', {
+    dateStyle: 'long',
+    timeStyle: denganJam ? 'short' : undefined,
+    timeZone: zona,
+  })
+
 export function durasi(detik: number | null): string {
   if (detik === null) return '-'
   const dua = (n: number) => String(n).padStart(2, '0')
