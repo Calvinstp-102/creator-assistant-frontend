@@ -33,6 +33,16 @@ function isi(n: Notifikasi): { teks: string; tujuan: string; tautan: string } {
         tujuan: '/kanal',
         tautan: 'Buka halaman Kanal',
       }
+    case 'jadwal_dekat':
+      return {
+        teks: `Episode "${n.data.judul}" dijadwalkan ${tanggalData(n.data.jadwal_pada)}. ${
+          n.data.sisa_hari === 0
+            ? 'Pengingat dibuat pada hari jadwalnya.'
+            : `Tinggal ${n.data.sisa_hari} hari saat pengingat dibuat.`
+        }`,
+        tujuan: '/kalender',
+        tautan: 'Buka kalender',
+      }
   }
 }
 
