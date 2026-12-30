@@ -1,0 +1,111 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { pesanGalat, type Notifikasi } from '../api/klien'
+import NavHalaman from '../components/NavHalaman.vue'
+import { tanggalData, waktuZona } from '../format'
+import { useAkunStore } from '../stores/akun'
+import { useNotifikasiStore } from '../stores/notifikasi'
+
+const data = useNotifikasiStore()
+const akun = useAkunStore()
+const galat = ref('')
+const mengirim = ref(false)
+
+const waktu = (iso: string) => waktuZona(iso, akun.pengguna?.zona_waktu)
+
+function isi(n: Notifikasi): { teks: string; tujuan: string; tautan: string } {
+  switch (n.jenis) {
+    case 'laporan_siap':
+      return {
+        teks: `Laporan mingguan siap, untuk minggu mulai ${tanggalData(n.data.minggu)}.`,
+        tujuan: '/laporan',
+        tautan: 'Lihat laporan',
+      }
+    case 'lama_tidak_upload':
+      return {
+        teks: `Sudah ${n.data.hari} hari sejak episode terakhir terbit (${tanggalData(n.data.terakhir_terbit)}).`,
+        tujuan: '/kalender',
+        tautan: 'Buka kalender',
+      }
+    case 'kanal_terputus':
+      return {
+        teks: `Kanal terputus. Datanya dihapus pada ${waktu(n.data.dihapus_pada)} bila tidak disambung lagi.`,
+        tujuan: '/kanal',
+        tautan: 'Buka halaman Kanal',
+      }
+  }
+}
+
+async function tandai(id: number) {
+  mengirim.value = true
+  galat.value = ''
+  await data.tandai(id).catch((e: unknown) => (galat.value = pesanGalat(e)))
+  mengirim.value = false
+}
+
+onMounted(() => data.keHalaman(1))
+</script>
+
+<template>
+  <main :aria-busy="data.daftar.memuat">
+    <h1>Notifikasi</h1>
+    <p v-if="galat" role="alert">{{ galat }}</p>
+    <p v-if="data.daftar.memuat" role="status">Memuat notifikasi...</p>
+    <template v-if="data.daftar.galat">
+      <p role="alert">{{ data.daftar.galat }}</p>
+      <button type="button" data-aksi="ulang" @click="data.muat">Coba lagi</button>
+    </template>
+
+    <template v-if="data.daftar.isi">
+      <p v-if="data.daftar.isi.meta.kecukupan === 'kosong'">Belum ada notifikasi.</p>
+      <template v-else>
+        <p>{{ data.belumDibaca }} belum dibaca.</p>
+        <ul>
+          <li v-for="n in data.daftar.isi.data.items" :key="n.id">
+            <p :class="{ baru: n.dibaca_pada === null }">
+              <span v-if="n.dibaca_pada === null">Baru: </span>{{ isi(n).teks }}
+              <RouterLink :to="isi(n).tujuan">{{ isi(n).tautan }}</RouterLink>
+            </p>
+            <small>{{ waktu(n.dibuat_pada) }}</small>
+            <button
+              v-if="n.dibaca_pada === null"
+              type="button"
+              data-aksi="baca"
+              :disabled="mengirim"
+              @click="tandai(n.id)"
+            >
+              Tandai dibaca
+            </button>
+          </li>
+        </ul>
+        <NavHalaman
+          :halaman="data.daftar.isi.data.halaman"
+          :total-halaman="data.daftar.isi.data.total_halaman"
+          :total="data.daftar.isi.data.total"
+          :sibuk="data.daftar.memuat"
+          @ke="data.keHalaman"
+        />
+      </template>
+    </template>
+  </main>
+</template>
+
+<style scoped>
+main {
+  max-width: 40rem;
+}
+ul {
+  list-style: none;
+  padding: 0;
+}
+li {
+  border-bottom: 1px solid #e7e7e7;
+  padding-bottom: 0.5rem;
+}
+.baru {
+  font-weight: 600;
+}
+small {
+  margin-right: 1rem;
+}
+</style>
