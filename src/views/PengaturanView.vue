@@ -5,7 +5,7 @@ import { usePengaturanStore } from '../stores/pengaturan'
 
 const SAKELAR = [
   ['email_laporan', 'Email laporan mingguan'],
-  ['email_pengingat', 'Email pengingat bila lama tidak upload'],
+  ['email_pengingat', 'Email pengingat jadwal tayang (H-3 dan H-1) dan bila lama tidak upload'],
   ['email_kanal_terputus', 'Email bila kanal terputus'],
 ] as const
 
