@@ -26,6 +26,7 @@ const item = (id: number, judul: string, isi: object = {}) => ({
   jadwal_pada: '2026-12-31',
   status: 'dijadwalkan',
   terbit_pada: null,
+  video_id: null,
   ...isi,
 })
 
