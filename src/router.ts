@@ -2,14 +2,22 @@ import { createRouter, createWebHistory, type RouterHistory, type RouteRecordRaw
 import { useAkunStore } from './stores/akun'
 import AkunView from './views/AkunView.vue'
 import DashboardView from './views/DashboardView.vue'
+import KalenderView from './views/KalenderView.vue'
 import KanalView from './views/KanalView.vue'
+import LaporanView from './views/LaporanView.vue'
 import MasukView from './views/MasukView.vue'
+import NotifikasiView from './views/NotifikasiView.vue'
+import PengaturanView from './views/PengaturanView.vue'
 import StatusView from './views/StatusView.vue'
 import UndanganView from './views/UndanganView.vue'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: '/dashboard' },
   { path: '/dashboard', component: DashboardView, meta: { perluMasuk: true } },
+  { path: '/laporan', component: LaporanView, meta: { perluMasuk: true } },
+  { path: '/notifikasi', component: NotifikasiView, meta: { perluMasuk: true } },
+  { path: '/kalender', component: KalenderView, meta: { perluMasuk: true } },
+  { path: '/pengaturan', component: PengaturanView, meta: { perluMasuk: true } },
   { path: '/masuk', component: MasukView },
   { path: '/undangan', component: UndanganView },
   { path: '/status', component: StatusView },
