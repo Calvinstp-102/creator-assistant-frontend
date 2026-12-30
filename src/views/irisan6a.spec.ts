@@ -1,0 +1,424 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory } from 'vue-router'
+import App from '../App.vue'
+import { buatRouter } from '../router'
+import { useAkunStore } from '../stores/akun'
+import { useChatStore } from '../stores/chat'
+import { useEpisodeStore } from '../stores/episode'
+import { useIdeStore } from '../stores/ide'
+
+const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
+const orang = { id: 1, nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
+
+type Jawaban = [number, object?]
+const data = (isi: unknown, kecukupan = 'cukup'): Jawaban => [
+  200,
+  { data: isi, meta: { ...meta, kecukupan } },
+]
+const halamanDari = (items: unknown[]) =>
+  data(
+    { items, halaman: 1, total_halaman: 1, total: items.length },
+    items.length ? 'cukup' : 'kosong',
+  )
+const gagal: Jawaban = [500, { kode: 'x', pesan: 'Server sibuk.' }]
+
+const ide = (id: number, judul: string, isi: object = {}) => ({
+  id,
+  judul,
+  catatan: null,
+  status: 'aktif',
+  disentuh_pada: '2026-12-01T03:00:00+00:00',
+  ...isi,
+})
+const item = (id: number, judul: string, isi: object = {}) => ({
+  id,
+  judul,
+  jadwal_pada: '2027-01-10',
+  status: 'dijadwalkan',
+  terbit_pada: null,
+  video_id: null,
+  ...isi,
+})
+const tahap = (nama: string, isi: object = {}) => ({
+  tahap: nama,
+  tenggat: '2027-01-03',
+  selesai_pada: null,
+  daftar_periksa: [{ teks: 'Cari bahan', selesai: false }],
+  ...isi,
+})
+const terbit = { status: 'terbit', terbit_pada: '2026-12-20' }
+
+function server(lain: Record<string, Jawaban> = {}) {
+  const rute: Record<string, Jawaban> = {
+    'GET /saya': data(orang),
+    'GET /notifikasi?halaman=1': data(
+      { items: [], halaman: 1, total_halaman: 1, total: 0, belum_dibaca: 0 },
+      'kosong',
+    ),
+    'GET /ide?halaman=1': halamanDari([ide(7, 'Sambal bawang', { catatan: 'Pakai cobek' })]),
+    'GET /kalender?halaman=1': halamanDari([item(4, 'Episode sambal'), item(5, 'Episode soto')]),
+    'GET /kalender/bulan?bulan=2026-12': data({ items: [], terpotong: false }, 'kosong'),
+    'GET /kalender/4/tahap': data({ items: [] }),
+    'GET /kalender/5/tahap': data({ items: [] }),
+    ...lain,
+  }
+  const minta: string[] = []
+  const kiriman: Record<string, unknown> = {}
+  const tahan = new Map<string, Promise<void>>()
+  vi.stubGlobal('fetch', (async (alamat, pilihan) => {
+    const kunci = `${pilihan?.method} ${String(alamat).replace('/api', '')}`
+    minta.push(kunci)
+    if (kunci === 'GET /csrf') return new Response(null, { status: 204 })
+    if (typeof pilihan?.body === 'string') kiriman[kunci] = JSON.parse(pilihan.body)
+    const [status, isi] = rute[kunci] ?? gagal
+    await tahan.get(kunci)
+    return new Response(status === 204 ? null : JSON.stringify(isi), { status })
+  }) satisfies typeof fetch)
+  return { rute, minta, kiriman, tahan }
+}
+
+async function buka(alamat: string) {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const router = buatRouter(createMemoryHistory())
+  await router.push(alamat)
+  const halaman = mount(App, { global: { plugins: [pinia, router] }, attachTo: document.body })
+  await flushPromises()
+  const klik = async (pemilih: string) => {
+    await halaman.get(pemilih).trigger('click')
+    await flushPromises()
+  }
+  const kirim = async (pemilih: string) => {
+    await halaman.get(pemilih).trigger('submit')
+    await flushPromises()
+  }
+  return { halaman, router, klik, kirim }
+}
+
+const detail = (urutan: number) => `[aria-labelledby="judul-daftar"] li:nth-child(${urutan})`
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T03:00:00Z') })
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  document.body.innerHTML = ''
+})
+
+describe('halaman ide', () => {
+  it('menambah, mengarsipkan, dan menghapus sesudah konfirmasi', async () => {
+    const { minta, kiriman } = server({
+      'POST /ide': [201, { data: ide(8, 'Baru'), meta }],
+      'PATCH /ide/7': data(ide(7, 'Sambal bawang', { status: 'arsip' })),
+      'DELETE /ide/7': [204],
+    })
+    const { halaman, klik, kirim } = await buka('/ide')
+    expect(halaman.get('nav a[href="/ide"]').text()).toBe('Ide')
+
+    await halaman.get('[name="judul"]').setValue('Baru')
+    await kirim('form')
+    expect(kiriman['POST /ide']).toEqual({ judul: 'Baru', catatan: null })
+
+    await klik('[data-aksi="arsip"]')
+    expect(kiriman['PATCH /ide/7']).toEqual({ status: 'arsip' })
+
+    await klik('[data-aksi="hapus"]')
+    expect(minta).not.toContain('DELETE /ide/7')
+    await klik('[data-aksi="ya"]')
+    expect(minta).toContain('DELETE /ide/7')
+  })
+
+  it('menampilkan kosong dan gagal yang bisa dicoba lagi', async () => {
+    const { rute } = server({ 'GET /ide?halaman=1': gagal })
+    const { halaman, klik } = await buka('/ide')
+    expect(halaman.text()).toContain('Server sibuk.')
+
+    rute['GET /ide?halaman=1'] = halamanDari([])
+    await klik('[data-aksi="ulang"]')
+    expect(halaman.text()).toContain('Belum ada ide.')
+  })
+
+  it('menjadikan episode sekali saja meski ditekan dua kali', async () => {
+    const kunci = 'POST /ide/7/jadikan-episode'
+    const { minta, kiriman, tahan } = server({ [kunci]: [201, { data: item(9, 'x'), meta }] })
+    const { halaman, klik } = await buka('/ide')
+    await klik('[data-aksi="jadikan"]')
+    await halaman.get('[name="jadwal"]').setValue('2027-01-05')
+    let lepas = () => {}
+    tahan.set(kunci, new Promise<void>((r) => (lepas = r)))
+
+    const form = halaman.get('[data-ide="7"] form')
+    await form.trigger('submit')
+    await form.trigger('submit')
+    lepas()
+    await flushPromises()
+
+    expect(minta.filter((m) => m === kunci)).toHaveLength(1)
+    expect(kiriman[kunci]).toEqual({ jadwal_pada: '2027-01-05' })
+    expect(halaman.text()).toContain('Episode dibuat.')
+  })
+
+  it('mengisi kotak chat tanpa mengirim, dan baru mengirim saat ditekan', async () => {
+    const pesan = (id: number, peran: string) => ({
+      id,
+      peran,
+      isi: 'x',
+      ditolak: false,
+      data_mentah: null,
+      dibuat_pada: meta.data_sampai,
+    })
+    const kuota = {
+      harian: { terpakai: 0, batas: 10 },
+      bulanan: { terpakai: 0, batas: 100 },
+      tersedia: true,
+    }
+    const { minta, kiriman } = server({
+      'GET /percakapan?halaman=1': halamanDari([]),
+      'GET /kuota': data(kuota),
+      'POST /percakapan': [
+        201,
+        { data: { id: 3, judul: null, diperbarui_pada: meta.data_sampai }, meta },
+      ],
+      'GET /percakapan/3/pesan': data({ items: [] }, 'kosong'),
+      'POST /percakapan/3/pesan': [
+        201,
+        { data: { pertanyaan: pesan(1, 'pengguna'), jawaban: pesan(2, 'asisten'), kuota }, meta },
+      ],
+    })
+    const { halaman, router, klik, kirim } = await buka('/ide')
+
+    await klik('[data-aksi="bahas"]')
+
+    expect(router.currentRoute.value.path).toBe('/chat')
+    const kotak = halaman.get('textarea').element as HTMLTextAreaElement
+    expect(kotak.value).toContain('Sambal bawang')
+    expect(kotak.value).toContain('Pakai cobek')
+    expect(minta.filter((m) => m.startsWith('POST'))).toEqual([])
+
+    const isi = kotak.value
+    await kirim('form')
+    expect(kiriman['POST /percakapan/3/pesan']).toEqual({ isi })
+    expect(useChatStore().titipan).toBe('')
+  })
+
+  it('mengosongkan saat ganti akun', async () => {
+    server()
+    await buka('/ide')
+    useAkunStore().pengguna = null
+    await flushPromises()
+    expect(useIdeStore().daftar.isi).toBeNull()
+  })
+})
+
+describe('detail episode', () => {
+  it('menyiapkan persiapan lalu menandai dan mengubah daftar periksa', async () => {
+    const { rute, kiriman } = server({
+      'POST /kalender/4/tahap': data({ items: [tahap('riset')] }),
+      'PATCH /kalender/4/tahap/riset': data(tahap('riset')),
+    })
+    const { halaman, klik, kirim } = await buka('/kalender')
+    await klik(`${detail(1)} [data-aksi="detail"]`)
+    expect(halaman.text()).toContain('Belum ada persiapan.')
+
+    rute['GET /kalender/4/tahap'] = data({ items: [tahap('riset')] })
+    await klik('[data-aksi="siapkan"]')
+    expect(halaman.text()).toContain('Tenggat: 3 Januari 2027.')
+    expect(halaman.find('[data-aksi="siapkan"]').exists()).toBe(false)
+
+    const kunci = 'PATCH /kalender/4/tahap/riset'
+    await halaman.get('[data-aksi="selesai"]').setValue(true)
+    await flushPromises()
+    expect(kiriman[kunci]).toEqual({ selesai: true })
+
+    await halaman.get('[data-aksi="butir"]').setValue(true)
+    await flushPromises()
+    expect(kiriman[kunci]).toEqual({ daftar_periksa: [{ teks: 'Cari bahan', selesai: true }] })
+
+    await halaman.get('[name="butir"]').setValue('Catat harga')
+    await kirim('[data-form="butir"]')
+    expect(kiriman[kunci]).toEqual({
+      daftar_periksa: [
+        { teks: 'Cari bahan', selesai: false },
+        { teks: 'Catat harga', selesai: false },
+      ],
+    })
+
+    await klik('[data-aksi="hapus-butir"]')
+    expect(kiriman[kunci]).toEqual({ daftar_periksa: [] })
+
+    await halaman.get('[name="tenggat"]').setValue('2027-01-02')
+    await kirim('[data-form="tenggat"]')
+    expect(kiriman[kunci]).toEqual({ tenggat: '2027-01-02' })
+  })
+
+  it('tidak menawarkan persiapan tanpa jadwal, dan centang batal bila gagal', async () => {
+    server({
+      'GET /kalender?halaman=1': halamanDari([
+        item(4, 'Tanpa jadwal', { jadwal_pada: null }),
+        item(5, 'Gagal simpan'),
+      ]),
+      'GET /kalender/5/tahap': data({ items: [tahap('riset')] }),
+    })
+    const { halaman, klik } = await buka('/kalender')
+
+    await klik(`${detail(1)} [data-aksi="detail"]`)
+    expect(halaman.find('[data-aksi="siapkan"]').exists()).toBe(false)
+
+    await klik(`${detail(2)} [data-aksi="detail"]`)
+    const centang = halaman.get('[data-aksi="selesai"]')
+    await centang.setValue(true)
+    await flushPromises()
+    expect(halaman.text()).toContain('Server sibuk.')
+    expect((centang.element as HTMLInputElement).checked).toBe(false)
+  })
+
+  it('tidak membiarkan jawaban lambat episode lama menimpa yang dibuka', async () => {
+    const { tahan } = server({ 'GET /kalender/4/tahap': data({ items: [tahap('riset')] }) })
+    let lepas = () => {}
+    tahan.set('GET /kalender/4/tahap', new Promise<void>((r) => (lepas = r)))
+    const { halaman, klik } = await buka('/kalender')
+
+    await klik(`${detail(1)} [data-aksi="detail"]`)
+    await klik(`${detail(2)} [data-aksi="detail"]`)
+    lepas()
+    await flushPromises()
+
+    expect(halaman.get('#judul-panel').text()).toContain('Episode soto')
+    expect(useEpisodeStore().tahap.isi?.data.items).toEqual([])
+  })
+
+  it('memilih video berhalaman dan menampilkan angka, "-" untuk yang kosong', async () => {
+    const video = {
+      id: 30,
+      judul: 'Video sambal',
+      terbit_pada: '2026-12-20T03:00:00+00:00',
+      durasi: null,
+      views: null,
+      menit_ditonton: null,
+      sub_masuk: null,
+    }
+    const halamanVideo = (nomor: number): Jawaban => [
+      200,
+      {
+        data: { items: [video], halaman: nomor, total_halaman: 2, total: 2 },
+        meta: { data_sampai: '2026-12-28', kecukupan: 'cukup' },
+      },
+    ]
+    const angkaIsi = (isi: object): Jawaban => [
+      200,
+      { data: isi, meta: { data_sampai: '2026-12-28', kecukupan: 'tipis' } },
+    ]
+    const alamat = (nomor: number) =>
+      `GET /kanal/2/video?periode=28&urut=terbit_pada&halaman=${nomor}`
+    const { rute, kiriman } = server({
+      'GET /kalender?halaman=1': halamanDari([item(4, 'Episode sambal', terbit)]),
+      'GET /kalender/4/angka': angkaIsi({ video: null, hari1: null, hari7: null }),
+      'GET /kanal': data([
+        {
+          id: 2,
+          judul: 'Dapur',
+          status: 'aktif',
+          status_sebab: null,
+          terputus_pada: null,
+          dihapus_pada: null,
+          data_sampai: '2026-12-28',
+          direkam_pada: null,
+          rekam_gagal: null,
+          video_gagal: null,
+        },
+      ]),
+      [alamat(1)]: halamanVideo(1),
+      [alamat(2)]: halamanVideo(2),
+      'PATCH /kalender/4': data(item(4, 'Episode sambal', { ...terbit, video_id: 30 })),
+    })
+    const { halaman, klik } = await buka('/kalender')
+    await klik(`${detail(1)} [data-aksi="detail"]`)
+    expect(halaman.text()).toContain('Belum ada video dipilih.')
+
+    await klik('[data-aksi="pilih-video"]')
+    await klik('.panel [data-aksi="berikutnya"]')
+    expect(halaman.get('.panel nav').text()).toContain('Halaman 2 dari 2')
+
+    rute['GET /kalender/4/angka'] = angkaIsi({
+      video: { id: 30, judul: 'Video sambal' },
+      hari1: { tanggal: '2026-12-20', views: 1500, menit_ditonton: 0, sub_masuk: null },
+      hari7: null,
+    })
+    await klik('[data-aksi="video"]')
+
+    expect(kiriman['PATCH /kalender/4']).toEqual({ video_id: 30 })
+    const tabel = halaman.get('.panel table')
+    expect(tabel.findAll('thead th').map((t) => t.text())).toEqual([
+      'Angka',
+      'Hari ke-1 (20 Des 2026)',
+      'Hari ke-7 (-)',
+    ])
+    expect(tabel.findAll('tbody td').map((t) => t.text())).toEqual([
+      '1.500',
+      '-',
+      '0',
+      '-',
+      '-',
+      '-',
+    ])
+    expect(tabel.text()).toContain('Angka hari itu saja')
+    expect(tabel.text()).not.toContain('%')
+  })
+
+  it('terbuka dari kalender bulanan tanpa menghilangkan ubah, kosong saat ganti akun', async () => {
+    server({
+      'GET /kalender/bulan?bulan=2026-12': data({
+        items: [item(4, 'Episode sambal', { jadwal_pada: '2026-12-31' })],
+        terpotong: false,
+      }),
+    })
+    const { halaman, klik } = await buka('/kalender')
+    await klik('[data-tanggal="2026-12-31"] [data-aksi="item"]')
+
+    expect(halaman.get('#judul-panel').text()).toContain('Episode sambal')
+    expect(halaman.get('form h2').text()).toBe('Ubah episode')
+
+    useAkunStore().pengguna = null
+    await flushPromises()
+    expect(useEpisodeStore().item).toBeNull()
+  })
+})
+
+describe('notifikasi baru', () => {
+  it('menampilkan tahap bertenggat dan ide lama', async () => {
+    const notifikasi = (id: number, jenis: string, isi: object) => ({
+      id,
+      jenis,
+      data: isi,
+      dibaca_pada: null,
+      dibuat_pada: meta.data_sampai,
+    })
+    server({
+      'GET /notifikasi?halaman=1': data({
+        items: [
+          notifikasi(1, 'tahap_tenggat', {
+            kalender_item_id: 4,
+            judul: 'Sambal',
+            tahap: 'klip',
+            tenggat: '2027-01-03',
+          }),
+          notifikasi(2, 'ide_lama', { ide_id: 7, judul: 'Soto', hari: 30 }),
+        ],
+        halaman: 1,
+        total_halaman: 1,
+        total: 2,
+        belum_dibaca: 2,
+      }),
+    })
+    const { halaman } = await buka('/notifikasi')
+
+    expect(halaman.text()).toContain(
+      'Tahap Potong klip untuk episode "Sambal" bertenggat 3 Januari 2027.',
+    )
+    expect(halaman.text()).toContain('Ide "Soto" sudah 30 hari tidak disentuh.')
+    expect(halaman.findAll('li a').map((a) => a.attributes('href'))).toEqual(['/kalender', '/ide'])
+  })
+})
