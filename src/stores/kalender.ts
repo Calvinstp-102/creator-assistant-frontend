@@ -6,10 +6,13 @@ import {
   type BulanKalender,
   type IsianKalender,
   type KalenderItem,
+  type UbahanKalender,
 } from '../api/klien'
+import { useEpisodeStore } from './episode'
 import { awal, pemuat, type Bagian } from './pemuat'
 
 export const useKalenderStore = defineStore('kalender', () => {
+  const episode = useEpisodeStore()
   const halaman = ref(1)
   const daftar = ref<Bagian<Berhalaman<KalenderItem>>>(awal())
   const isi = pemuat<Berhalaman<KalenderItem>>(daftar)
@@ -52,13 +55,15 @@ export const useKalenderStore = defineStore('kalender', () => {
     await segarkan()
   }
 
-  async function ubah(id: number, perubahan: Partial<IsianKalender>): Promise<void> {
-    await api.ubahKalender(id, perubahan)
+  async function ubah(id: number, perubahan: UbahanKalender): Promise<void> {
+    const { data } = await api.ubahKalender(id, perubahan)
+    episode.perbarui(data)
     await segarkan()
   }
 
   async function hapus(id: number): Promise<void> {
     await api.hapusKalender(id)
+    if (episode.item?.id === id) episode.tutup()
     // Item terakhir di halaman terakhir: mundur agar tidak tampil halaman kosong.
     const items = daftar.value.isi?.data.items
     if (items?.length === 1 && items[0]?.id === id && halaman.value > 1) halaman.value--
