@@ -23,9 +23,10 @@ const akun = useAkunStore()
 const konfirmasi = ref<number>()
 
 const teks = computed({
-  get: () => (data.dipilih === null ? '' : (data.draf[data.dipilih] ?? '')),
+  get: () => (data.dipilih === null ? data.titipan : (data.draf[data.dipilih] ?? '')),
   set: (nilai: string) => {
-    if (data.dipilih !== null) data.draf[data.dipilih] = nilai
+    if (data.dipilih === null) data.titipan = nilai
+    else data.draf[data.dipilih] = nilai
   },
 })
 const kuota = computed(() => data.kuota.isi?.data)
@@ -49,7 +50,8 @@ function uraian(galat: GalatChat): string {
 }
 
 function kirim() {
-  if (bolehKirim.value) void data.kirim()
+  if (!bolehKirim.value) return
+  void (data.dipilih === null ? data.kirimTitipan() : data.kirim())
 }
 
 async function hapus(id: number) {
@@ -146,8 +148,12 @@ onMounted(data.segarkan)
 
       <section class="obrolan" aria-labelledby="judul-pesan" :aria-busy="data.pesan.memuat">
         <h2 id="judul-pesan">Pesan</h2>
-        <p v-if="data.dipilih === null">Pilih percakapan atau buat yang baru.</p>
-        <template v-else>
+        <p v-if="data.dipilih === null && !data.titipan">Pilih percakapan atau buat yang baru.</p>
+        <p v-else-if="data.dipilih === null">
+          Pertanyaan belum dikirim. Tekan Kirim untuk memulai percakapan baru, atau pilih
+          percakapan.
+        </p>
+        <template v-if="data.dipilih !== null">
           <p v-if="data.pesan.memuat" role="status">Memuat pesan...</p>
           <template v-if="data.pesan.galat">
             <p role="alert">{{ data.pesan.galat }}</p>
@@ -204,27 +210,27 @@ onMounted(data.segarkan)
               Sambungkan kanal
             </RouterLink>
           </p>
-
-          <form @submit.prevent="kirim">
-            <label for="pertanyaan">Pertanyaan</label>
-            <textarea
-              id="pertanyaan"
-              v-model="teks"
-              name="isi"
-              rows="3"
-              :maxlength="MAKS"
-              :readonly="memproses"
-              aria-describedby="hitung-huruf"
-              @keydown.ctrl.enter.prevent="kirim"
-            ></textarea>
-            <small id="hitung-huruf">{{ angka(teks.length) }} / {{ angka(MAKS) }} huruf</small>
-            <p v-if="tertutup">Chat belum bisa dipakai: kuota habis atau layanan AI belum siap.</p>
-            <p v-else-if="data.mengirim !== null && !memproses">
-              Menunggu jawaban di percakapan lain sebelum bisa mengirim lagi.
-            </p>
-            <button type="submit" :disabled="!bolehKirim">Kirim</button>
-          </form>
         </template>
+
+        <form v-if="data.dipilih !== null || data.titipan" @submit.prevent="kirim">
+          <label for="pertanyaan">Pertanyaan</label>
+          <textarea
+            id="pertanyaan"
+            v-model="teks"
+            name="isi"
+            rows="3"
+            :maxlength="MAKS"
+            :readonly="memproses"
+            aria-describedby="hitung-huruf"
+            @keydown.ctrl.enter.prevent="kirim"
+          ></textarea>
+          <small id="hitung-huruf">{{ angka(teks.length) }} / {{ angka(MAKS) }} huruf</small>
+          <p v-if="tertutup">Chat belum bisa dipakai: kuota habis atau layanan AI belum siap.</p>
+          <p v-else-if="data.mengirim !== null && !memproses">
+            Menunggu jawaban di percakapan lain sebelum bisa mengirim lagi.
+          </p>
+          <button type="submit" :disabled="!bolehKirim || data.sibuk">Kirim</button>
+        </form>
       </section>
     </div>
   </main>
