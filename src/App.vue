@@ -18,6 +18,8 @@ watch(
 
 <template>
   <nav v-if="akun.pengguna">
+    <RouterLink to="/dashboard">Dashboard</RouterLink>
+    |
     <RouterLink to="/kanal">Kanal</RouterLink>
     |
     <RouterLink to="/akun">Akun</RouterLink>
