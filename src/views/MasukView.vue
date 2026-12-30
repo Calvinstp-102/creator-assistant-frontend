@@ -16,7 +16,7 @@ async function kirim() {
   mengirim.value = true
   galat.value = ''
   await akun.masuk(email.value, sandi.value).then(
-    () => router.push('/kanal'),
+    () => router.push('/dashboard'),
     (e: unknown) => (galat.value = pesanGalat(e)),
   )
   mengirim.value = false
