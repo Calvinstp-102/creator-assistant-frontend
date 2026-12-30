@@ -3,6 +3,7 @@ import { useAkunStore } from './stores/akun'
 import AkunView from './views/AkunView.vue'
 import ChatView from './views/ChatView.vue'
 import DashboardView from './views/DashboardView.vue'
+import IdeView from './views/IdeView.vue'
 import KalenderView from './views/KalenderView.vue'
 import KanalView from './views/KanalView.vue'
 import LaporanView from './views/LaporanView.vue'
@@ -16,6 +17,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/', redirect: '/dashboard' },
   { path: '/dashboard', component: DashboardView, meta: { perluMasuk: true } },
   { path: '/chat', component: ChatView, meta: { perluMasuk: true } },
+  { path: '/ide', component: IdeView, meta: { perluMasuk: true } },
   { path: '/laporan', component: LaporanView, meta: { perluMasuk: true } },
   { path: '/notifikasi', component: NotifikasiView, meta: { perluMasuk: true } },
   { path: '/kalender', component: KalenderView, meta: { perluMasuk: true } },
