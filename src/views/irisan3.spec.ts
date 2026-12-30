@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import App from '../App.vue'
 import { buatRouter } from '../router'
@@ -73,6 +73,7 @@ function server(lain: Record<string, Jawaban> = {}) {
     'GET /laporan?halaman=1': arsip([laporan]),
     'GET /kalender?halaman=1': data(halamanIsi([episode])),
     'GET /pengaturan': data(setelan),
+    'GET /kalender/bulan?bulan=2026-12': data({ items: [], terpotong: false }, 'kosong'),
     ...lain,
   }
   const kirim: { kunci: string; isi: unknown }[] = []
@@ -99,7 +100,14 @@ async function buka(alamat: string) {
   return { halaman, router }
 }
 
-afterEach(() => vi.unstubAllGlobals())
+// Bulan yang dibuka kalender mengikuti tanggal hari ini.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T12:00:00Z') })
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 describe('laporan', () => {
   it('menyandingkan dua minggu tanpa selisih, dengan tanggal data apa adanya', async () => {
