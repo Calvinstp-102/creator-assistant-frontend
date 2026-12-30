@@ -1,17 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { pesanGalat, STATUS_KALENDER, type KalenderItem, type StatusKalender } from '../api/klien'
+import KalenderBulanan from '../components/KalenderBulanan.vue'
 import NavHalaman from '../components/NavHalaman.vue'
-import { tanggalData } from '../format'
+import { NAMA_STATUS, tanggalData } from '../format'
 import { useAkunStore } from '../stores/akun'
 import { useKalenderStore } from '../stores/kalender'
-
-const NAMA_STATUS: Record<StatusKalender, string> = {
-  ide: 'Ide',
-  dijadwalkan: 'Dijadwalkan',
-  terbit: 'Terbit',
-  batal: 'Batal',
-}
 
 const data = useKalenderStore()
 const akun = useAkunStore()
@@ -35,9 +29,20 @@ const hariIni = computed(() =>
   }).format(new Date()),
 )
 
+const isianJudul = useTemplateRef<HTMLInputElement>('isianJudul')
+
 function batal() {
   diubah.value = null
   form.value = formKosong()
+}
+
+function tambahPada(tanggal: string) {
+  batal()
+  konfirmasi.value = undefined
+  form.value.jadwal_pada = tanggal
+  // Pengingat hanya untuk yang dijadwalkan; tanggal lampau tidak perlu diingatkan.
+  if (tanggal >= hariIni.value) form.value.status = 'dijadwalkan'
+  isianJudul.value?.focus()
 }
 
 function ubah(item: KalenderItem) {
@@ -49,6 +54,7 @@ function ubah(item: KalenderItem) {
     status: item.status,
     terbit_pada: item.terbit_pada ?? '',
   }
+  isianJudul.value?.focus()
 }
 
 /** true bila berhasil. */
@@ -84,7 +90,7 @@ async function hapus(id: number) {
   if (diubah.value === id) batal()
 }
 
-onMounted(data.buka)
+onMounted(() => data.buka(hariIni.value.slice(0, 7)))
 </script>
 
 <template>
@@ -94,7 +100,9 @@ onMounted(data.buka)
 
     <form @submit.prevent="simpan">
       <h2>{{ diubah === null ? 'Tambah episode' : 'Ubah episode' }}</h2>
-      <label>Judul <input v-model="form.judul" name="judul" maxlength="200" required /></label>
+      <label
+        >Judul <input ref="isianJudul" v-model="form.judul" name="judul" maxlength="200" required
+      /></label>
       <label>Jadwal <input v-model="form.jadwal_pada" name="jadwal_pada" type="date" /></label>
       <label>
         Status
@@ -111,6 +119,21 @@ onMounted(data.buka)
         Batal
       </button>
     </form>
+
+    <KalenderBulanan
+      v-if="data.bulan"
+      :bulan="data.bulan"
+      :hari-ini="hariIni"
+      :items="data.sebulan.isi?.data.items ?? []"
+      :memuat="data.sebulan.memuat"
+      :galat="data.sebulan.galat"
+      :kosong="data.sebulan.isi?.meta.kecukupan === 'kosong'"
+      :terpotong="data.sebulan.isi?.data.terpotong ?? false"
+      @pindah="data.bukaBulan"
+      @tambah="tambahPada"
+      @ubah="ubah"
+      @ulang="data.muatBulan"
+    />
 
     <section aria-labelledby="judul-daftar" :aria-busy="data.daftar.memuat">
       <h2 id="judul-daftar">Daftar episode</h2>
@@ -181,6 +204,10 @@ onMounted(data.buka)
 
 <style scoped>
 main {
+  max-width: 60rem;
+}
+form,
+section[aria-labelledby='judul-daftar'] {
   max-width: 40rem;
 }
 form label {
@@ -191,6 +218,7 @@ input:not([type='date']),
 select {
   max-width: 100%;
 }
+/* Gaya daftar di bawah berlaku untuk halaman ini saja, bukan isi kalender bulanan. */
 ul {
   list-style: none;
   padding: 0;
