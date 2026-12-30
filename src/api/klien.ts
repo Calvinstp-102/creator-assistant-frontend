@@ -83,6 +83,66 @@ export interface HasilCabut {
   dicabut_di_google: boolean
 }
 
+export interface Berhalaman<T> {
+  items: T[]
+  halaman: number
+  total_halaman: number
+  total: number
+}
+
+export interface AngkaMinggu {
+  views: number | null
+  menit_ditonton: number | null
+  sub_masuk: number | null
+  sub_keluar: number | null
+}
+
+export interface Laporan {
+  id: number
+  kanal_id: number
+  /** Tanggal data (hari Pasifik), jangan dikonversi. */
+  minggu: string
+  sampai: string
+  minggu_ini: AngkaMinggu
+  minggu_lalu: AngkaMinggu | null
+  video_terbit: { id: number; judul: string | null; terbit_pada: string | null }[]
+  narasi: string | null
+  narasi_dari_ai: boolean
+  terkirim_pada: string | null
+}
+
+export type Notifikasi = {
+  id: number
+  dibaca_pada: string | null
+  dibuat_pada: string
+} & (
+  | { jenis: 'laporan_siap'; data: { laporan_id: number; minggu: string } }
+  | { jenis: 'lama_tidak_upload'; data: { hari: number; terakhir_terbit: string } }
+  | { jenis: 'kanal_terputus'; data: { dihapus_pada: string } }
+)
+
+export type HalamanNotifikasi = Berhalaman<Notifikasi> & { belum_dibaca: number }
+
+export interface Pengaturan {
+  hari_tanpa_upload: number
+  email_laporan: boolean
+  email_pengingat: boolean
+  email_kanal_terputus: boolean
+}
+
+export const STATUS_KALENDER = ['ide', 'dijadwalkan', 'terbit', 'batal'] as const
+export type StatusKalender = (typeof STATUS_KALENDER)[number]
+
+export interface KalenderItem {
+  id: number
+  judul: string
+  jadwal_pada: string | null
+  status: StatusKalender
+  terbit_pada: string | null
+}
+
+export type IsianKalender = Omit<KalenderItem, 'id'>
+
 export class GalatApi extends Error {
   constructor(
     readonly kode: string,
@@ -97,7 +157,7 @@ export class GalatApi extends Error {
 export const pesanGalat = (galat: unknown): string =>
   galat instanceof GalatApi ? galat.message : 'Terjadi kesalahan.'
 
-type Metode = 'GET' | 'POST' | 'DELETE'
+type Metode = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 type Penjaga<T> = (nilai: unknown) => nilai is T
 
 function objek(nilai: unknown): nilai is Record<string, unknown> {
@@ -206,6 +266,97 @@ function hasilCabut(nilai: unknown): nilai is HasilCabut {
   return objek(nilai) && typeof nilai.dicabut_di_google === 'boolean'
 }
 
+function berhalaman<T>(nilai: unknown, item: Penjaga<T>): nilai is Berhalaman<T> {
+  return (
+    objek(nilai) &&
+    Array.isArray(nilai.items) &&
+    nilai.items.every(item) &&
+    typeof nilai.halaman === 'number' &&
+    typeof nilai.total_halaman === 'number' &&
+    typeof nilai.total === 'number'
+  )
+}
+
+function angkaMinggu(nilai: unknown): nilai is AngkaMinggu {
+  return (
+    objek(nilai) &&
+    angkaAtauKosong(nilai.views) &&
+    angkaAtauKosong(nilai.menit_ditonton) &&
+    angkaAtauKosong(nilai.sub_masuk) &&
+    angkaAtauKosong(nilai.sub_keluar)
+  )
+}
+
+function laporan(nilai: unknown): nilai is Laporan {
+  return (
+    objek(nilai) &&
+    typeof nilai.id === 'number' &&
+    typeof nilai.kanal_id === 'number' &&
+    typeof nilai.minggu === 'string' &&
+    typeof nilai.sampai === 'string' &&
+    angkaMinggu(nilai.minggu_ini) &&
+    (nilai.minggu_lalu === null || angkaMinggu(nilai.minggu_lalu)) &&
+    Array.isArray(nilai.video_terbit) &&
+    nilai.video_terbit.every(
+      (v: unknown) =>
+        objek(v) &&
+        typeof v.id === 'number' &&
+        teksAtauKosong(v.judul) &&
+        teksAtauKosong(v.terbit_pada),
+    ) &&
+    teksAtauKosong(nilai.narasi) &&
+    typeof nilai.narasi_dari_ai === 'boolean' &&
+    teksAtauKosong(nilai.terkirim_pada)
+  )
+}
+
+const halamanLaporan = (nilai: unknown): nilai is Berhalaman<Laporan> => berhalaman(nilai, laporan)
+
+function notifikasi(nilai: unknown): nilai is Notifikasi {
+  if (!objek(nilai) || !objek(nilai.data)) return false
+  const { jenis, data } = nilai
+  return (
+    typeof nilai.id === 'number' &&
+    teksAtauKosong(nilai.dibaca_pada) &&
+    typeof nilai.dibuat_pada === 'string' &&
+    ((jenis === 'laporan_siap' &&
+      typeof data.laporan_id === 'number' &&
+      typeof data.minggu === 'string') ||
+      (jenis === 'lama_tidak_upload' &&
+        typeof data.hari === 'number' &&
+        typeof data.terakhir_terbit === 'string') ||
+      (jenis === 'kanal_terputus' && typeof data.dihapus_pada === 'string'))
+  )
+}
+
+function halamanNotifikasi(nilai: unknown): nilai is HalamanNotifikasi {
+  return objek(nilai) && typeof nilai.belum_dibaca === 'number' && berhalaman(nilai, notifikasi)
+}
+
+function pengaturan(nilai: unknown): nilai is Pengaturan {
+  return (
+    objek(nilai) &&
+    typeof nilai.hari_tanpa_upload === 'number' &&
+    typeof nilai.email_laporan === 'boolean' &&
+    typeof nilai.email_pengingat === 'boolean' &&
+    typeof nilai.email_kanal_terputus === 'boolean'
+  )
+}
+
+function kalenderItem(nilai: unknown): nilai is KalenderItem {
+  return (
+    objek(nilai) &&
+    typeof nilai.id === 'number' &&
+    typeof nilai.judul === 'string' &&
+    teksAtauKosong(nilai.jadwal_pada) &&
+    (STATUS_KALENDER as readonly unknown[]).includes(nilai.status) &&
+    teksAtauKosong(nilai.terbit_pada)
+  )
+}
+
+const halamanKalender = (nilai: unknown): nilai is Berhalaman<KalenderItem> =>
+  berhalaman(nilai, kalenderItem)
+
 let belumMasuk = () => {}
 
 /** Dipanggil tiap server menjawab 401, misalnya saat sesi habis. */
@@ -295,4 +446,16 @@ export const api = {
       halamanVideo,
       metaData,
     ),
+  laporan: (halaman: number) =>
+    mintaDengan('GET', `/laporan?halaman=${halaman}`, halamanLaporan, metaData),
+  notifikasi: (halaman: number) =>
+    minta('GET', `/notifikasi?halaman=${halaman}`, halamanNotifikasi),
+  bacaNotifikasi: async (id: number) => void (await panggil('POST', `/notifikasi/${id}/baca`)),
+  pengaturan: () => minta('GET', '/pengaturan', pengaturan),
+  simpanPengaturan: (isi: Pengaturan) => minta('PUT', '/pengaturan', pengaturan, isi),
+  kalender: (halaman: number) => minta('GET', `/kalender?halaman=${halaman}`, halamanKalender),
+  buatKalender: (isi: IsianKalender) => minta('POST', '/kalender', kalenderItem, isi),
+  ubahKalender: (id: number, isi: Partial<IsianKalender>) =>
+    minta('PATCH', `/kalender/${id}`, kalenderItem, isi),
+  hapusKalender: async (id: number) => void (await panggil('DELETE', `/kalender/${id}`)),
 }
