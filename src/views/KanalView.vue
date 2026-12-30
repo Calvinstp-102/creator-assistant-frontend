@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { pesanGalat } from '../api/klien'
+import { pesanGalat, type SebabRekam } from '../api/klien'
 import { useAkunStore } from '../stores/akun'
 import { useKanalStore } from '../stores/kanal'
 
@@ -15,6 +15,13 @@ const PESAN_HASIL: Record<string, string> = {
   kanal_berbeda: 'Kanal yang dipilih berbeda. Putuskan kanal lama dulu untuk menggantinya.',
   gagal_google: 'Google tidak dapat dihubungi. Coba lagi nanti.',
   belum_siap: 'Sambungan ke Google belum tersedia. Coba lagi nanti.',
+}
+
+const PESAN_REKAM: Record<SebabRekam, string> = {
+  gagal_google: 'Google tidak dapat dihubungi.',
+  kuota_google: 'Jatah permintaan ke Google sedang habis.',
+  ditolak_google: 'Google menolak permintaan.',
+  galat_lain: 'Terjadi kesalahan di aplikasi.',
 }
 
 const kanal = useKanalStore()
@@ -37,6 +44,10 @@ const waktu = (iso: string) =>
     timeStyle: 'short',
     timeZone: akun.pengguna?.zona_waktu ?? 'Asia/Jakarta',
   })
+
+// Tanggal data tidak digeser ke zona pengguna.
+const tanggal = (iso: string) =>
+  new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'long', timeZone: 'UTC' })
 
 async function putus(id: number) {
   memutus.value = true
@@ -94,6 +105,15 @@ onMounted(kanal.muat)
           <p>Selama aplikasi Google ini berstatus Testing, sambungan perlu diulang tiap 7 hari.</p>
           <p><a href="/api/kanal/oauth/mulai">Sambungkan lagi</a></p>
         </template>
+
+        <p v-if="item.data_sampai">Data sampai tanggal {{ tanggal(item.data_sampai) }}.</p>
+        <p v-else-if="item.direkam_pada">Belum ada angka harian dari YouTube.</p>
+        <p v-if="item.direkam_pada">Terakhir direkam {{ waktu(item.direkam_pada) }}.</p>
+        <p v-else>Angka kanal belum pernah direkam.</p>
+        <p v-if="item.rekam_gagal" role="alert">
+          Rekaman terakhir gagal. {{ PESAN_REKAM[item.rekam_gagal] }}
+        </p>
+        <p v-if="item.video_gagal">Angka per video belum terambil.</p>
 
         <template v-if="konfirmasi === item.id">
           <p>Akses di Google dicabut dan data kanal dihapus. Tidak bisa dibatalkan.</p>
