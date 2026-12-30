@@ -17,7 +17,7 @@ async function kirim() {
   mengirim.value = true
   galat.value = ''
   await akun.terimaUndangan(token, nama.value, sandi.value).then(
-    () => router.replace('/kanal'),
+    () => router.replace('/dashboard'),
     (e: unknown) => (galat.value = pesanGalat(e)),
   )
   mengirim.value = false
