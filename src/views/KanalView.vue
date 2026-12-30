@@ -1,0 +1,115 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { pesanGalat } from '../api/klien'
+import { useAkunStore } from '../stores/akun'
+import { useKanalStore } from '../stores/kanal'
+
+const PESAN_HASIL: Record<string, string> = {
+  tersambung: 'Kanal tersambung.',
+  ditolak_pengguna: 'Anda membatalkan pemberian izin.',
+  state_tidak_sah: 'Permintaan sambungan sudah tidak berlaku. Coba hubungkan lagi.',
+  izin_tidak_lengkap: 'Izin belum lengkap. Coba lagi dan centang semua izin yang diminta.',
+  tanpa_refresh_token: 'Google tidak memberi akses jangka panjang. Coba hubungkan lagi.',
+  tanpa_kanal: 'Akun Google ini tidak punya kanal YouTube.',
+  kanal_berbeda: 'Kanal yang dipilih berbeda. Putuskan kanal lama dulu untuk menggantinya.',
+  gagal_google: 'Google tidak dapat dihubungi. Coba lagi nanti.',
+  belum_siap: 'Sambungan ke Google belum tersedia. Coba lagi nanti.',
+}
+
+const kanal = useKanalStore()
+const akun = useAkunStore()
+const route = useRoute()
+const router = useRouter()
+const pesanHasil = computed(() => {
+  const hasil = String(route.query.hasil ?? '')
+  return Object.hasOwn(PESAN_HASIL, hasil) ? PESAN_HASIL[hasil] : ''
+})
+
+const konfirmasi = ref<number>()
+const memutus = ref(false)
+const galat = ref('')
+const belumTercabut = ref(false)
+
+const waktu = (iso: string) =>
+  new Date(iso).toLocaleString('id-ID', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    timeZone: akun.pengguna?.zona_waktu ?? 'Asia/Jakarta',
+  })
+
+async function putus(id: number) {
+  memutus.value = true
+  galat.value = ''
+  await kanal.putus(id).then(
+    (dicabut) => {
+      belumTercabut.value = !dicabut
+      konfirmasi.value = undefined
+      // Pesan hasil sambungan sudah basi, termasuk bila halaman dimuat ulang.
+      return router.replace('/kanal')
+    },
+    (e: unknown) => (galat.value = pesanGalat(e)),
+  )
+  memutus.value = false
+}
+
+onMounted(kanal.muat)
+</script>
+
+<template>
+  <main>
+    <h1>Kanal YouTube</h1>
+    <p v-if="pesanHasil" role="status">{{ pesanHasil }}</p>
+    <p v-if="belumTercabut" role="alert">
+      Data kanal sudah dihapus, tetapi akses di Google belum tercabut. Cabut sendiri di
+      <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener"
+        >izin akun Google</a
+      >.
+    </p>
+    <p v-if="galat" role="alert">{{ galat }}</p>
+
+    <p v-if="kanal.keadaan.jenis === 'memuat'" role="status">Memuat kanal...</p>
+    <template v-else-if="kanal.keadaan.jenis === 'gagal'">
+      <p role="alert">{{ kanal.keadaan.pesan }}</p>
+      <button type="button" @click="kanal.muat">Coba lagi</button>
+    </template>
+    <template v-else>
+      <template v-if="kanal.keadaan.daftar.length === 0">
+        <p>Belum ada kanal yang tersambung. Akses yang diminta hanya untuk membaca.</p>
+        <a href="/api/kanal/oauth/mulai">Hubungkan kanal YouTube</a>
+      </template>
+
+      <section v-for="item in kanal.keadaan.daftar" :key="item.id">
+        <h2>{{ item.judul ?? 'Kanal tanpa judul' }}</h2>
+        <p v-if="item.status === 'aktif'">Status: tersambung.</p>
+        <template v-else>
+          <p>
+            Status: terputus<span v-if="item.status_sebab === 'token_mati'">
+              karena izin dari Google tidak berlaku lagi</span
+            >.
+          </p>
+          <p v-if="item.dihapus_pada">
+            Data kanal dihapus pada {{ waktu(item.dihapus_pada) }} bila tidak disambung lagi.
+          </p>
+          <p>Selama aplikasi Google ini berstatus Testing, sambungan perlu diulang tiap 7 hari.</p>
+          <p><a href="/api/kanal/oauth/mulai">Sambungkan lagi</a></p>
+        </template>
+
+        <template v-if="konfirmasi === item.id">
+          <p>Akses di Google dicabut dan data kanal dihapus. Tidak bisa dibatalkan.</p>
+          <button type="button" data-aksi="ya" :disabled="memutus" @click="putus(item.id)">
+            Ya, putuskan dan hapus data
+          </button>
+          <button type="button" :disabled="memutus" @click="konfirmasi = undefined">Batal</button>
+        </template>
+        <button v-else type="button" data-aksi="putus" @click="konfirmasi = item.id">
+          Putuskan kanal
+        </button>
+      </section>
+
+      <p>
+        <small>Diperiksa {{ waktu(kanal.keadaan.diperiksa) }}.</small>
+      </p>
+    </template>
+  </main>
+</template>
