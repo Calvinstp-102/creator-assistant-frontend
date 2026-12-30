@@ -4,9 +4,50 @@ export interface Meta {
   kecukupan: 'cukup' | 'tipis' | 'kosong'
 }
 
-export interface Sukses<T> {
+/** Meta endpoint data: data_sampai tanggal saja (hari Pasifik), jangan dikonversi. */
+export interface MetaData {
+  data_sampai: string | null
+  kecukupan: Meta['kecukupan']
+}
+
+export interface Sukses<T, M = Meta> {
   data: T
-  meta: Meta
+  meta: M
+}
+
+export const PERIODE = [7, 28, 90] as const
+export type Periode = (typeof PERIODE)[number]
+
+export type UrutVideo = 'views' | 'menit_ditonton' | 'sub_masuk' | 'terbit_pada'
+
+export interface Ringkasan {
+  periode: Periode
+  sampai_tanggal: string | null
+  agregat: {
+    views: number | null
+    menit_ditonton: number | null
+    sub_masuk: number | null
+    sub_keluar: number | null
+  } | null
+  sub_total: { nilai: number; tanggal: string } | null
+  harian: { tanggal: string; views: number | null; menit_ditonton: number | null }[]
+}
+
+export interface Video {
+  id: number
+  judul: string | null
+  terbit_pada: string | null
+  durasi: number | null
+  views: number | null
+  menit_ditonton: number | null
+  sub_masuk: number | null
+}
+
+export interface HalamanVideo {
+  items: Video[]
+  halaman: number
+  total_halaman: number
+  total: number
 }
 
 export interface Kesehatan {
@@ -67,11 +108,63 @@ const teksAtauKosong = (nilai: unknown) => nilai === null || typeof nilai === 's
 const sebabAtauKosong = (nilai: unknown) =>
   nilai === null || (SEBAB_REKAM as readonly unknown[]).includes(nilai)
 
+const angkaAtauKosong = (nilai: unknown) => nilai === null || typeof nilai === 'number'
+const kecukupan = (nilai: unknown) => ['cukup', 'tipis', 'kosong'].includes(nilai as string)
+
 function meta(nilai: unknown): nilai is Meta {
+  return objek(nilai) && typeof nilai.data_sampai === 'string' && kecukupan(nilai.kecukupan)
+}
+
+function metaData(nilai: unknown): nilai is MetaData {
+  return objek(nilai) && teksAtauKosong(nilai.data_sampai) && kecukupan(nilai.kecukupan)
+}
+
+function ringkasan(nilai: unknown): nilai is Ringkasan {
+  if (!objek(nilai)) return false
+  const { agregat, sub_total: total, harian } = nilai
+  return (
+    (PERIODE as readonly unknown[]).includes(nilai.periode) &&
+    teksAtauKosong(nilai.sampai_tanggal) &&
+    (agregat === null ||
+      (objek(agregat) &&
+        angkaAtauKosong(agregat.views) &&
+        angkaAtauKosong(agregat.menit_ditonton) &&
+        angkaAtauKosong(agregat.sub_masuk) &&
+        angkaAtauKosong(agregat.sub_keluar))) &&
+    (total === null ||
+      (objek(total) && typeof total.nilai === 'number' && typeof total.tanggal === 'string')) &&
+    Array.isArray(harian) &&
+    harian.every(
+      (h: unknown) =>
+        objek(h) &&
+        typeof h.tanggal === 'string' &&
+        angkaAtauKosong(h.views) &&
+        angkaAtauKosong(h.menit_ditonton),
+    )
+  )
+}
+
+function video(nilai: unknown): nilai is Video {
   return (
     objek(nilai) &&
-    typeof nilai.data_sampai === 'string' &&
-    ['cukup', 'tipis', 'kosong'].includes(nilai.kecukupan as string)
+    typeof nilai.id === 'number' &&
+    teksAtauKosong(nilai.judul) &&
+    teksAtauKosong(nilai.terbit_pada) &&
+    angkaAtauKosong(nilai.durasi) &&
+    angkaAtauKosong(nilai.views) &&
+    angkaAtauKosong(nilai.menit_ditonton) &&
+    angkaAtauKosong(nilai.sub_masuk)
+  )
+}
+
+function halamanVideo(nilai: unknown): nilai is HalamanVideo {
+  return (
+    objek(nilai) &&
+    Array.isArray(nilai.items) &&
+    nilai.items.every(video) &&
+    typeof nilai.halaman === 'number' &&
+    typeof nilai.total_halaman === 'number' &&
+    typeof nilai.total === 'number'
   )
 }
 
@@ -164,20 +257,24 @@ async function panggil(
   return respons
 }
 
-async function minta<T>(
+async function mintaDengan<T, M>(
   metode: Metode,
   alamat: string,
   penjaga: Penjaga<T>,
+  penjagaMeta: Penjaga<M>,
   isi?: object,
-): Promise<Sukses<T>> {
+): Promise<Sukses<T, M>> {
   const respons = await panggil(metode, alamat, isi)
   const jawaban: unknown = await respons.json().catch(() => null)
 
-  if (objek(jawaban) && penjaga(jawaban.data) && meta(jawaban.meta)) {
+  if (objek(jawaban) && penjaga(jawaban.data) && penjagaMeta(jawaban.meta)) {
     return { data: jawaban.data, meta: jawaban.meta }
   }
   throw new GalatApi('respons_tidak_dikenal', 'Jawaban server tidak dikenali.', respons.status)
 }
+
+const minta = <T>(metode: Metode, alamat: string, penjaga: Penjaga<T>, isi?: object) =>
+  mintaDengan(metode, alamat, penjaga, meta, isi)
 
 export const api = {
   kesehatan: () => minta('GET', '/kesehatan', kesehatan),
@@ -189,4 +286,13 @@ export const api = {
   hapusAkun: (sandi: string) => minta('DELETE', '/akun', hasilCabut, { sandi }),
   kanal: () => minta('GET', '/kanal', daftarKanal),
   putusKanal: (id: number) => minta('DELETE', `/kanal/${id}`, hasilCabut),
+  ringkasan: (id: number, periode: Periode) =>
+    mintaDengan('GET', `/kanal/${id}/ringkasan?periode=${periode}`, ringkasan, metaData),
+  video: (id: number, periode: Periode, urut: UrutVideo, halaman: number) =>
+    mintaDengan(
+      'GET',
+      `/kanal/${id}/video?periode=${periode}&urut=${urut}&halaman=${halaman}`,
+      halamanVideo,
+      metaData,
+    ),
 }
