@@ -128,6 +128,15 @@ export type Notifikasi = {
       data: { kalender_item_id: number; judul: string; tahap: NamaTahap; tenggat: string }
     }
   | { jenis: 'ide_lama'; data: { ide_id: number; judul: string; hari: number } }
+  | {
+      jenis: 'momen_dekat'
+      data: { nama: string; tanggal: string; hari_lagi: number; perkiraan: boolean }
+    }
+  | {
+      jenis: 'target_belum'
+      data: { periode: PeriodeTarget; target: number; terbit: number; sampai: string }
+    }
+  | { jenis: 'tonggak_subscriber'; data: { jumlah: number } }
 )
 
 export type HalamanNotifikasi = Berhalaman<Notifikasi> & { belum_dibaca: number }
@@ -137,6 +146,29 @@ export interface Pengaturan {
   email_laporan: boolean
   email_pengingat: boolean
   email_kanal_terputus: boolean
+  /** null berarti target mati. */
+  target_jumlah: number | null
+  target_periode: PeriodeTarget
+  ingatkan_momen: boolean
+}
+
+const PERIODE_TARGET = ['minggu', 'bulan'] as const
+export type PeriodeTarget = (typeof PERIODE_TARGET)[number]
+
+export interface Momen {
+  nama: string
+  tanggal: string
+  /** true berarti tanggalnya belum dipastikan. */
+  perkiraan: boolean
+}
+
+/** Periode yang sedang berjalan, bukan bulan yang sedang dilihat. */
+export interface Target {
+  periode: PeriodeTarget
+  jumlah: number
+  terbit: number
+  mulai: string
+  sampai: string
 }
 
 export const STATUS_KALENDER = ['ide', 'dijadwalkan', 'terbit', 'batal'] as const
@@ -209,6 +241,8 @@ export interface BulanKalender {
   items: KalenderItem[]
   /** true bila item bulan itu lebih dari batas server. */
   terpotong: boolean
+  momen: Momen[]
+  target: Target | null
 }
 
 export interface Percakapan {
@@ -444,9 +478,22 @@ function notifikasi(nilai: unknown): nilai is Notifikasi {
       (jenis === 'ide_lama' &&
         typeof data.ide_id === 'number' &&
         typeof data.judul === 'string' &&
-        typeof data.hari === 'number'))
+        typeof data.hari === 'number') ||
+      (jenis === 'momen_dekat' &&
+        typeof data.nama === 'string' &&
+        typeof data.tanggal === 'string' &&
+        typeof data.hari_lagi === 'number' &&
+        typeof data.perkiraan === 'boolean') ||
+      (jenis === 'target_belum' &&
+        periodeTarget(data.periode) &&
+        typeof data.target === 'number' &&
+        typeof data.terbit === 'number' &&
+        typeof data.sampai === 'string') ||
+      (jenis === 'tonggak_subscriber' && typeof data.jumlah === 'number'))
   )
 }
+
+const periodeTarget = (nilai: unknown) => (PERIODE_TARGET as readonly unknown[]).includes(nilai)
 
 function halamanNotifikasi(nilai: unknown): nilai is HalamanNotifikasi {
   return objek(nilai) && typeof nilai.belum_dibaca === 'number' && berhalaman(nilai, notifikasi)
@@ -458,7 +505,10 @@ function pengaturan(nilai: unknown): nilai is Pengaturan {
     typeof nilai.hari_tanpa_upload === 'number' &&
     typeof nilai.email_laporan === 'boolean' &&
     typeof nilai.email_pengingat === 'boolean' &&
-    typeof nilai.email_kanal_terputus === 'boolean'
+    typeof nilai.email_kanal_terputus === 'boolean' &&
+    angkaAtauKosong(nilai.target_jumlah) &&
+    periodeTarget(nilai.target_periode) &&
+    typeof nilai.ingatkan_momen === 'boolean'
   )
 }
 
@@ -534,7 +584,30 @@ function bulanKalender(nilai: unknown): nilai is BulanKalender {
     objek(nilai) &&
     Array.isArray(nilai.items) &&
     nilai.items.every(kalenderItem) &&
-    typeof nilai.terpotong === 'boolean'
+    typeof nilai.terpotong === 'boolean' &&
+    Array.isArray(nilai.momen) &&
+    nilai.momen.every(momen) &&
+    (nilai.target === null || target(nilai.target))
+  )
+}
+
+function momen(nilai: unknown): nilai is Momen {
+  return (
+    objek(nilai) &&
+    typeof nilai.nama === 'string' &&
+    typeof nilai.tanggal === 'string' &&
+    typeof nilai.perkiraan === 'boolean'
+  )
+}
+
+function target(nilai: unknown): nilai is Target {
+  return (
+    objek(nilai) &&
+    periodeTarget(nilai.periode) &&
+    typeof nilai.jumlah === 'number' &&
+    typeof nilai.terbit === 'number' &&
+    typeof nilai.mulai === 'string' &&
+    typeof nilai.sampai === 'string'
   )
 }
 
