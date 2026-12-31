@@ -197,20 +197,26 @@ describe('notifikasi', () => {
     expect(halaman.text()).toContain('untuk minggu mulai 14 Desember 2026.')
     expect(halaman.text()).toContain('Sudah 15 hari sejak episode terakhir terbit (15 Desember')
     expect(halaman.text()).toContain('Datanya dihapus pada 5 Januari 2027')
-    expect(halaman.get('nav').text()).toContain('Notifikasi (3 belum dibaca)')
+    expect(halaman.get('header a[href="/notifikasi"]').attributes('aria-label')).toContain(
+      'Notifikasi, 3 belum dibaca',
+    )
 
     rute['GET /notifikasi?halaman=1'] = daftarNotifikasi(items, 2)
     await halaman.get('[data-aksi="baca"]').trigger('click')
     await flushPromises()
 
     expect(kirim.map((k) => k.kunci)).toContain('POST /notifikasi/1/baca')
-    expect(halaman.get('nav').text()).toContain('(2 belum dibaca)')
+    expect(halaman.get('header a[href="/notifikasi"]').attributes('aria-label')).toContain(
+      '2 belum dibaca',
+    )
   })
 
   it('tidak menyisakan jumlah akun lama sesudah ganti akun', async () => {
     const { rute } = server({ 'GET /notifikasi?halaman=1': daftarNotifikasi(items, 3) })
     const { halaman } = await buka('/pengaturan')
-    expect(halaman.get('nav').text()).toContain('(3 belum dibaca)')
+    expect(halaman.get('header a[href="/notifikasi"]').attributes('aria-label')).toContain(
+      '3 belum dibaca',
+    )
 
     rute['GET /notifikasi?halaman=1'] = gagal
     const akun = useAkunStore()
@@ -219,7 +225,9 @@ describe('notifikasi', () => {
     akun.pengguna = { ...orang, id: 2 }
     await flushPromises()
 
-    expect(halaman.get('nav').text()).not.toContain('belum dibaca')
+    expect(halaman.get('header a[href="/notifikasi"]').attributes('aria-label')).not.toContain(
+      'belum dibaca',
+    )
   })
 })
 
