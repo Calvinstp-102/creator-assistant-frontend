@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { api, type Butir, type Tahap, type UbahanTahap } from '../api/klien'
+import { api, type Butir, type KalenderItem, type Tahap, type UbahanTahap } from '../api/klien'
 import { angka, NAMA_STATUS, NAMA_TAHAP, tanggalData, waktuZona } from '../format'
 import { useAkunStore } from '../stores/akun'
 import { useDrafStore } from '../stores/draf'
@@ -16,6 +16,8 @@ const BARIS = [
   ['menit_ditonton', 'Menit ditonton'],
   ['sub_masuk', 'Subscriber masuk'],
 ] as const
+
+const emit = defineEmits<{ ubah: [item: KalenderItem] }>()
 
 const data = useEpisodeStore()
 const akun = useAkunStore()
@@ -68,7 +70,8 @@ function aksiTahap(aksi: (id: number) => Promise<unknown>): Promise<boolean> {
   if (id === undefined) return Promise.resolve(false)
   return data.jalankan(async () => {
     await aksi(id)
-    if (data.item?.id === id) await data.muatTahap()
+    // Papan membaca tahap dari jawaban kalender, jadi ikut disegarkan.
+    if (data.item?.id === id) await Promise.all([data.muatTahap(), kalender.muatPapan()])
   })
 }
 
@@ -112,6 +115,19 @@ async function pilihVideo(video_id: number | null) {
   if (await data.jalankan(() => kalender.ubah(id, { video_id }))) data.memilih = false
 }
 
+/** Tab hanya dipakai di layar sempit; di layar lebar ketiga bangku tampil berdampingan. */
+const TAB = ['Persiapan', 'Kerangka', 'Paket terbit']
+const tab = ref(0)
+watch(
+  () => data.item?.id,
+  () => (tab.value = 0),
+)
+
+function tandaiTerbit() {
+  const id = data.item?.id
+  if (id !== undefined) void data.jalankan(() => kalender.ubah(id, { status: 'terbit' }))
+}
+
 const siapkan = () => aksiTahap((id) => api.siapkanTahap(id))
 
 const hari = computed(() => [
@@ -123,129 +139,173 @@ const judulVideo = (judul: string | null) => judul ?? 'Video tanpa judul'
 
 <template>
   <section v-if="data.item" class="panel" aria-labelledby="judul-panel">
-    <h2 id="judul-panel" ref="judulPanel" tabindex="-1">Detail episode: {{ data.item.judul }}</h2>
-    <p>
-      {{ NAMA_STATUS[data.item.status] }}. Jadwal:
-      {{ data.item.jadwal_pada ? tanggalData(data.item.jadwal_pada) : '-' }}.
-    </p>
-    <button type="button" data-aksi="tutup-panel" @click="data.tutup">Tutup detail</button>
+    <header>
+      <div>
+        <h2 id="judul-panel" ref="judulPanel" tabindex="-1">
+          Detail episode: {{ data.item.judul }}
+        </h2>
+        <p class="kecil">
+          {{ NAMA_STATUS[data.item.status] }}. Jadwal:
+          {{ data.item.jadwal_pada ? tanggalData(data.item.jadwal_pada) : '-' }}.
+        </p>
+      </div>
+      <div class="alat">
+        <button type="button" data-aksi="ubah-jadwal" @click="emit('ubah', data.item)">
+          Ubah jadwal
+        </button>
+        <button
+          v-if="data.item.status === 'ide' || data.item.status === 'dijadwalkan'"
+          type="button"
+          data-aksi="panel-terbit"
+          :disabled="data.sibuk"
+          @click="tandaiTerbit"
+        >
+          Tandai terbit
+        </button>
+        <button type="button" data-aksi="tutup-panel" @click="data.tutup">Tutup detail</button>
+      </div>
+    </header>
     <p v-if="data.galat" role="alert">{{ data.galat }}</p>
 
-    <h3>Persiapan</h3>
-    <p v-if="data.tahap.memuat" role="status">Memuat persiapan...</p>
-    <template v-if="data.tahap.galat">
-      <p role="alert">{{ data.tahap.galat }}</p>
-      <button type="button" data-aksi="ulang-tahap" @click="data.muatTahap">Coba lagi</button>
-    </template>
-    <template v-if="data.tahap.isi">
-      <p v-if="!items.length">Belum ada persiapan.</p>
+    <div class="tab">
       <button
-        v-if="bolehSiapkan"
+        v-for="(nama, i) in TAB"
+        :key="nama"
         type="button"
-        data-aksi="siapkan"
-        :disabled="terkunci"
-        @click="siapkan"
+        :aria-pressed="tab === i"
+        @click="tab = i"
       >
-        Siapkan persiapan
+        {{ nama }}
       </button>
-      <p v-else-if="!items.length && data.item.status !== 'terbit'">
-        Persiapan hanya untuk episode berstatus Dijadwalkan yang punya jadwal.
-      </p>
+    </div>
 
-      <ul class="tahap">
-        <li v-for="t in items" :key="t.tahap" :data-tahap="t.tahap">
-          <h4>{{ NAMA_TAHAP[t.tahap] }}</h4>
-          <p>
-            Tenggat: {{ tanggalData(t.tenggat) }}.
-            <template v-if="t.selesai_pada">Sudah selesai.</template>
+    <div class="bangku">
+      <div class="meja" :class="{ pilih: tab === 0 }">
+        <h3>Persiapan</h3>
+        <p v-if="data.tahap.memuat" role="status">Memuat persiapan...</p>
+        <template v-if="data.tahap.galat">
+          <p role="alert">{{ data.tahap.galat }}</p>
+          <button type="button" data-aksi="ulang-tahap" @click="data.muatTahap">Coba lagi</button>
+        </template>
+        <template v-if="data.tahap.isi">
+          <p v-if="!items.length">Belum ada persiapan.</p>
+          <button
+            v-if="bolehSiapkan"
+            type="button"
+            data-aksi="siapkan"
+            :disabled="terkunci"
+            @click="siapkan"
+          >
+            Siapkan persiapan
+          </button>
+          <p v-else-if="!items.length && data.item.status !== 'terbit'">
+            Persiapan hanya untuk episode berstatus Dijadwalkan yang punya jadwal.
           </p>
-          <label>
-            <input
-              type="checkbox"
-              data-aksi="selesai"
-              :checked="t.selesai_pada !== null"
-              :disabled="terkunci"
-              @change="ubahTahap(t, { selesai: centang($event) })"
-            />
-            Tahap {{ NAMA_TAHAP[t.tahap] }} selesai
-          </label>
-          <form class="baris" data-form="tenggat" @submit.prevent="simpanTenggat(t)">
-            <label>
-              Ubah tenggat {{ NAMA_TAHAP[t.tahap] }}
-              <input
-                type="date"
-                name="tenggat"
-                required
-                :value="tenggatBaru[t.tahap] ?? t.tenggat"
-                @input="tenggatBaru[t.tahap] = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-            <button type="submit" :disabled="terkunci">Simpan tenggat</button>
-          </form>
 
-          <p v-if="!t.daftar_periksa.length">Daftar periksa kosong.</p>
-          <ul v-else>
-            <li v-for="(butir, i) in t.daftar_periksa" :key="i" class="baris">
+          <ul class="tahap">
+            <li v-for="t in items" :key="t.tahap" :data-tahap="t.tahap">
+              <h4>{{ NAMA_TAHAP[t.tahap] }}</h4>
+              <p>
+                Tenggat: {{ tanggalData(t.tenggat) }}.
+                <template v-if="t.selesai_pada">Sudah selesai.</template>
+              </p>
               <label>
                 <input
                   type="checkbox"
-                  data-aksi="butir"
-                  :checked="butir.selesai"
+                  data-aksi="selesai"
+                  :checked="t.selesai_pada !== null"
                   :disabled="terkunci"
-                  @change="centangButir(t, i, $event)"
+                  @change="ubahTahap(t, { selesai: centang($event) })"
                 />
-                {{ butir.teks }}
+                Tahap {{ NAMA_TAHAP[t.tahap] }} selesai
               </label>
-              <button
-                type="button"
-                data-aksi="hapus-butir"
-                :aria-label="`Hapus butir ${butir.teks}`"
-                :disabled="terkunci"
-                @click="hapusButir(t, i)"
+              <form class="baris" data-form="tenggat" @submit.prevent="simpanTenggat(t)">
+                <label>
+                  Ubah tenggat {{ NAMA_TAHAP[t.tahap] }}
+                  <input
+                    type="date"
+                    name="tenggat"
+                    required
+                    :value="tenggatBaru[t.tahap] ?? t.tenggat"
+                    @input="tenggatBaru[t.tahap] = ($event.target as HTMLInputElement).value"
+                  />
+                </label>
+                <button type="submit" :disabled="terkunci">Simpan tenggat</button>
+              </form>
+
+              <p v-if="!t.daftar_periksa.length">Daftar periksa kosong.</p>
+              <ul v-else>
+                <li v-for="(butir, i) in t.daftar_periksa" :key="i" class="baris">
+                  <label>
+                    <input
+                      type="checkbox"
+                      data-aksi="butir"
+                      :checked="butir.selesai"
+                      :disabled="terkunci"
+                      @change="centangButir(t, i, $event)"
+                    />
+                    {{ butir.teks }}
+                  </label>
+                  <button
+                    type="button"
+                    data-aksi="hapus-butir"
+                    :aria-label="`Hapus butir ${butir.teks}`"
+                    :disabled="terkunci"
+                    @click="hapusButir(t, i)"
+                  >
+                    Hapus
+                  </button>
+                </li>
+              </ul>
+              <form
+                v-if="t.daftar_periksa.length < MAKS_BUTIR"
+                class="baris"
+                data-form="butir"
+                @submit.prevent="tambahButir(t)"
               >
-                Hapus
-              </button>
+                <label>
+                  Butir baru {{ NAMA_TAHAP[t.tahap] }}
+                  <input v-model="butirBaru[t.tahap]" name="butir" maxlength="200" required />
+                </label>
+                <button type="submit" :disabled="terkunci">Tambah</button>
+              </form>
             </li>
           </ul>
-          <form
-            v-if="t.daftar_periksa.length < MAKS_BUTIR"
-            class="baris"
-            data-form="butir"
-            @submit.prevent="tambahButir(t)"
-          >
-            <label>
-              Butir baru {{ NAMA_TAHAP[t.tahap] }}
-              <input v-model="butirBaru[t.tahap]" name="butir" maxlength="200" required />
-            </label>
-            <button type="submit" :disabled="terkunci">Tambah</button>
-          </form>
-        </li>
-      </ul>
-    </template>
-
-    <template v-if="entriDraf">
-      <p v-if="entriDraf.keadaan.memuat" role="status">Memuat draf...</p>
-      <template v-if="entriDraf.keadaan.galat">
-        <p role="alert">{{ entriDraf.keadaan.galat }}</p>
-        <button type="button" data-aksi="ulang-draf" @click="draf.muat(data.item.id)">
-          Coba lagi
-        </button>
-      </template>
-      <div v-if="entriDraf.keadaan.isi && kuotaDraf" :key="data.item.id">
-        <p data-uji="kuota-draf">
-          Sisa kuota (bersama chat): {{ sisa(kuotaDraf.harian) }} dari
-          {{ angka(kuotaDraf.harian.batas) }} hari ini, {{ sisa(kuotaDraf.bulanan) }} dari
-          {{ angka(kuotaDraf.bulanan.batas) }} bulan ini. Tiap draf memakai satu.
-        </p>
-        <p v-if="!entriDraf.keadaan.isi.data.tersedia">
-          Draf baru belum bisa dibuat: kuota habis atau layanan AI belum siap.
-        </p>
-        <DrafKerangka :id="data.item.id" />
-        <DrafPaket :id="data.item.id" />
+        </template>
       </div>
-    </template>
 
-    <template v-if="data.item.status === 'terbit'">
+      <div v-if="entriDraf" :key="data.item.id" class="draf">
+        <div class="status-draf">
+          <p v-if="entriDraf.keadaan.memuat" role="status">Memuat draf...</p>
+          <template v-if="entriDraf.keadaan.galat">
+            <p role="alert">{{ entriDraf.keadaan.galat }}</p>
+            <button type="button" data-aksi="ulang-draf" @click="draf.muat(data.item.id)">
+              Coba lagi
+            </button>
+          </template>
+          <template v-if="entriDraf.keadaan.isi && kuotaDraf">
+            <p data-uji="kuota-draf" class="kecil">
+              Sisa kuota (bersama chat): {{ sisa(kuotaDraf.harian) }} dari
+              {{ angka(kuotaDraf.harian.batas) }} hari ini, {{ sisa(kuotaDraf.bulanan) }} dari
+              {{ angka(kuotaDraf.bulanan.batas) }} bulan ini. Tiap draf memakai satu.
+            </p>
+            <p v-if="!entriDraf.keadaan.isi.data.tersedia" role="note">
+              Draf baru belum bisa dibuat: kuota habis atau layanan AI belum siap.
+            </p>
+          </template>
+        </div>
+        <template v-if="entriDraf.keadaan.isi && kuotaDraf">
+          <div class="meja" :class="{ pilih: tab === 1 }">
+            <DrafKerangka :id="data.item.id" />
+          </div>
+          <div class="meja" :class="{ pilih: tab === 2 }">
+            <DrafPaket :id="data.item.id" />
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <div v-if="data.item.status === 'terbit'" class="sesudah">
       <h3>Sesudah terbit</h3>
       <p v-if="data.angka.memuat" role="status">Memuat angka...</p>
       <template v-if="data.angka.galat">
@@ -374,23 +434,75 @@ const judulVideo = (judul: string | null) => judul ?? 'Video tanpa judul'
           </template>
         </template>
       </template>
-    </template>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .panel {
-  max-width: 40rem;
-  border: 1px solid #e7e7e7;
-  padding: 0 0.75rem 0.75rem;
+  margin-top: 1rem;
+  background: var(--kertas);
+  border: 2px solid var(--fokus);
+  border-radius: var(--sudut);
   overflow-wrap: anywhere;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--bingkai);
+}
+header h2,
+header p {
+  margin: 0;
+}
+.alat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.panel > [role='alert'] {
+  margin: 0.75rem 1rem;
+}
+.tab {
+  display: none;
+}
+.bangku {
+  display: grid;
+  grid-template-columns: 19rem minmax(0, 1fr);
+}
+.bangku > .meja {
+  border-right: 1px solid var(--bingkai);
+}
+.meja {
+  min-width: 0;
+  padding: 0 1rem 1rem;
+}
+.draf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-rows: auto 1fr;
+}
+.status-draf {
+  grid-column: 1 / -1;
+  padding: 0 1rem;
+}
+.draf .meja + .meja {
+  border-left: 1px solid var(--bingkai);
+}
+.sesudah {
+  border-top: 1px solid var(--bingkai);
+  padding: 0 1rem 1rem;
 }
 ul {
   list-style: none;
   padding: 0;
 }
 .tahap > li {
-  border-bottom: 1px solid #e7e7e7;
+  border-bottom: 1px solid var(--garis);
   padding-bottom: 0.5rem;
 }
 .baris {
@@ -400,21 +512,36 @@ ul {
   align-items: center;
   margin: 0.25rem 0;
 }
-input:not([type='date']):not([type='checkbox']),
-select {
-  max-width: 100%;
-}
-table {
-  border-collapse: collapse;
-  width: 100%;
-}
-th,
-td {
-  border: 1px solid #e7e7e7;
-  padding: 0.25rem 0.5rem;
-  text-align: left;
-}
-button {
+.sesudah button {
   margin-right: 0.5rem;
+}
+@media (max-width: 1100px) {
+  .bangku,
+  .draf {
+    display: block;
+  }
+  .bangku > .meja,
+  .draf .meja + .meja {
+    border: 0;
+  }
+  .meja {
+    display: none;
+  }
+  .meja.pilih {
+    display: block;
+  }
+  .tab {
+    display: flex;
+  }
+  .tab button {
+    flex: 1;
+    border-width: 0 1px 1px 0;
+    border-radius: 0;
+    font-family: var(--sempit);
+  }
+  .tab [aria-pressed='true'] {
+    background: var(--kopi);
+    color: var(--kertas);
+  }
 }
 </style>
