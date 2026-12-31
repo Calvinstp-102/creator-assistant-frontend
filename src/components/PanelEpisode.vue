@@ -12,9 +12,9 @@ import NavHalaman from './NavHalaman.vue'
 
 const MAKS_BUTIR = 30
 const BARIS = [
-  ['views', 'Views'],
-  ['menit_ditonton', 'Menit ditonton'],
-  ['sub_masuk', 'Subscriber masuk'],
+  ['views', 'Penayangan'],
+  ['menit_ditonton', 'Waktu tonton (menit)'],
+  ['sub_masuk', 'Subscriber didapat'],
 ] as const
 
 const emit = defineEmits<{ ubah: [item: KalenderItem] }>()
@@ -235,7 +235,7 @@ const judulVideo = (judul: string | null) => judul ?? 'Video tanpa judul'
 
               <p v-if="!t.daftar_periksa.length">Daftar periksa kosong.</p>
               <ul v-else>
-                <li v-for="(butir, i) in t.daftar_periksa" :key="i" class="baris">
+                <li v-for="(butir, i) in t.daftar_periksa" :key="i" class="baris butir">
                   <label>
                     <input
                       type="checkbox"
@@ -472,7 +472,7 @@ header p {
 }
 .bangku {
   display: grid;
-  grid-template-columns: 19rem minmax(0, 1fr);
+  grid-template-columns: 23rem minmax(0, 1fr);
 }
 .bangku > .meja {
   border-right: 1px solid var(--bingkai);
@@ -511,6 +511,13 @@ ul {
   gap: 0.5rem;
   align-items: center;
   margin: 0.25rem 0;
+}
+.butir {
+  flex-wrap: nowrap;
+}
+.butir label {
+  flex: 1;
+  min-width: 0;
 }
 .sesudah button {
   margin-right: 0.5rem;
