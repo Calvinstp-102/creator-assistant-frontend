@@ -1,13 +1,21 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { pesanGalat, type Pengaturan } from '../api/klien'
+import BagianAkun from '../components/BagianAkun.vue'
+import KeadaanMemuat from '../components/KeadaanMemuat.vue'
+import KotakGagal from '../components/KotakGagal.vue'
 import { usePengaturanStore } from '../stores/pengaturan'
 import { pilihTema, tema, TEMA, type Tema } from '../tema'
 
 const SAKELAR = [
-  ['email_laporan', 'Email laporan mingguan'],
-  ['email_pengingat', 'Email pengingat harian (jadwal, persiapan, ide, momen, target, tonggak)'],
-  ['email_kanal_terputus', 'Email bila kanal terputus'],
+  ['email_laporan', 'Email laporan mingguan', ''],
+  ['email_pengingat', 'Email pengingat harian', 'Jadwal, persiapan, ide, momen, target, tonggak'],
+  ['email_kanal_terputus', 'Email bila kanal terputus', ''],
+] as const
+
+const PERIODE = [
+  ['minggu', 'Per minggu'],
+  ['bulan', 'Per bulan'],
 ] as const
 
 const toko = usePengaturanStore()
@@ -20,6 +28,15 @@ watch(
   () => toko.data.isi,
   (isi) => (form.value = isi ? { ...isi.data } : undefined),
 )
+
+function pakaiTarget(isi: Pengaturan, peristiwa: Event) {
+  isi.target_jumlah = (peristiwa.target as HTMLInputElement).checked ? 1 : null
+}
+
+function pilihPeriode(isi: Pengaturan, periode: Pengaturan['target_periode']) {
+  isi.target_periode = periode
+  tersimpan.value = false
+}
 
 async function simpan(isi: Pengaturan) {
   mengirim.value = true
@@ -39,98 +56,206 @@ onMounted(toko.buka)
 
 <template>
   <main :aria-busy="toko.data.memuat">
-    <h1>Pengaturan</h1>
-    <nav class="tautan-lain" aria-label="Terkait">
-      <RouterLink to="/akun">Akun</RouterLink>
-    </nav>
-    <fieldset>
-      <legend>Tema di perangkat ini</legend>
-      <label v-for="(nama, kunci) in TEMA" :key="kunci" class="pilih">
-        <input
-          type="radio"
-          name="tema"
-          :value="kunci"
-          :checked="tema === kunci"
-          @change="pilihTema(kunci as Tema)"
-        />
-        {{ nama }}
-      </label>
-    </fieldset>
-    <p v-if="toko.data.memuat" role="status">Memuat pengaturan...</p>
-    <template v-if="toko.data.galat">
-      <p role="alert">{{ toko.data.galat }}</p>
-      <button type="button" data-aksi="ulang" @click="toko.muat">Coba lagi</button>
-    </template>
+    <h1>Pengaturan dan akun</h1>
 
-    <form v-if="form" class="lembar" @submit.prevent="simpan(form)" @input="tersimpan = false">
-      <p>
-        <label>
-          Ingatkan bila tidak mengunggah selama (hari)
-          <input
-            v-model.number="form.hari_tanpa_upload"
-            name="hari_tanpa_upload"
-            type="number"
-            min="1"
-            max="365"
-            step="1"
-            required
-          />
-        </label>
-      </p>
-      <p v-for="[kunci, nama] in SAKELAR" :key="kunci">
-        <label class="pilih"
-          ><input v-model="form[kunci]" :name="kunci" type="checkbox" /> {{ nama }}</label
-        >
-      </p>
-      <p>Notifikasi di aplikasi tetap muncul walau emailnya dimatikan.</p>
-      <fieldset>
-        <legend>Target terbit</legend>
-        <p>
-          <label>
-            Jumlah episode (1-31)
+    <section class="bagian" aria-labelledby="judul-tema">
+      <h2 id="judul-tema">Tema</h2>
+      <div class="isian">
+        <div class="seg" role="group" aria-label="Tema di perangkat ini">
+          <button
+            v-for="(nama, kunci) in TEMA"
+            :key="kunci"
+            type="button"
+            :data-tema-pilih="kunci"
+            :aria-pressed="tema === kunci"
+            @click="pilihTema(kunci as Tema)"
+          >
+            {{ nama }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <KeadaanMemuat v-if="toko.data.memuat">Memuat pengaturan...</KeadaanMemuat>
+    <KotakGagal
+      v-if="toko.data.galat"
+      judul="Pengaturan gagal dimuat"
+      :pesan="toko.data.galat"
+      @ulang="toko.muat"
+    />
+
+    <form v-if="form" @submit.prevent="simpan(form)" @input="tersimpan = false">
+      <section class="bagian" aria-labelledby="judul-pengingat">
+        <h2 id="judul-pengingat">Pengingat</h2>
+        <div class="isian">
+          <label class="bidang">
+            Ingatkan bila tidak mengunggah selama (hari)
             <input
-              v-model.number="form.target_jumlah"
-              name="target_jumlah"
+              v-model.number="form.hari_tanpa_upload"
+              name="hari_tanpa_upload"
               type="number"
               min="1"
-              max="31"
+              max="365"
               step="1"
-              aria-describedby="bantuan-target"
+              required
             />
           </label>
-        </p>
-        <p>
-          <label>
-            Periode
-            <select v-model="form.target_periode" name="target_periode">
-              <option value="minggu">Per minggu (Senin sampai Minggu)</option>
-              <option value="bulan">Per bulan</option>
-            </select>
+          <label v-for="[kunci, nama, ket] in SAKELAR" :key="kunci" class="sakelar">
+            <span>
+              <b>{{ nama }}</b>
+              <small v-if="ket">{{ ket }}</small>
+            </span>
+            <span class="keadaan-sakelar" aria-hidden="true">
+              {{ form[kunci] ? 'Nyala' : 'Mati' }}
+            </span>
+            <input v-model="form[kunci]" :name="kunci" type="checkbox" role="switch" />
           </label>
-        </p>
-        <p id="bantuan-target">Kosongkan jumlah untuk mematikan target.</p>
-      </fieldset>
-      <p>
-        <label class="pilih">
-          <input v-model="form.ingatkan_momen" name="ingatkan_momen" type="checkbox" />
-          Ingatkan momen dan hari besar, dan tampilkan di kalender
-        </label>
-      </p>
+          <p>Notifikasi di aplikasi tetap muncul walau emailnya dimatikan.</p>
+        </div>
+      </section>
+
+      <section class="bagian" aria-labelledby="judul-target">
+        <h2 id="judul-target">Target terbit</h2>
+        <div class="isian">
+          <label class="sakelar">
+            <span><b>Pakai target</b></span>
+            <span class="keadaan-sakelar" aria-hidden="true">
+              {{ typeof form.target_jumlah === 'number' ? 'Nyala' : 'Mati' }}
+            </span>
+            <input
+              :checked="typeof form.target_jumlah === 'number'"
+              name="pakai_target"
+              type="checkbox"
+              role="switch"
+              @change="pakaiTarget(form, $event)"
+            />
+          </label>
+          <div class="target">
+            <label class="bidang">
+              Jumlah episode (1-31)
+              <input
+                v-model.number="form.target_jumlah"
+                name="target_jumlah"
+                type="number"
+                min="1"
+                max="31"
+                step="1"
+                aria-describedby="bantuan-target"
+              />
+            </label>
+            <div class="seg" role="group" aria-label="Periode target">
+              <button
+                v-for="[nilai, nama] in PERIODE"
+                :key="nilai"
+                type="button"
+                :data-periode="nilai"
+                :aria-pressed="form.target_periode === nilai"
+                @click="pilihPeriode(form, nilai)"
+              >
+                {{ nama }}
+              </button>
+            </div>
+          </div>
+          <p id="bantuan-target">
+            Kosongkan jumlah untuk mematikan target. Minggu dihitung Senin sampai Minggu.
+          </p>
+        </div>
+      </section>
+
+      <section class="bagian" aria-labelledby="judul-momen">
+        <h2 id="judul-momen">Momen</h2>
+        <div class="isian">
+          <label class="sakelar">
+            <span>
+              <b>Ingatkan momen dan hari besar</b>
+              <small>Juga ditampilkan di kalender</small>
+            </span>
+            <span class="keadaan-sakelar" aria-hidden="true">
+              {{ form.ingatkan_momen ? 'Nyala' : 'Mati' }}
+            </span>
+            <input
+              v-model="form.ingatkan_momen"
+              name="ingatkan_momen"
+              type="checkbox"
+              role="switch"
+            />
+          </label>
+        </div>
+      </section>
+
       <p v-if="galat" role="alert">{{ galat }}</p>
       <p v-if="tersimpan" role="status">Pengaturan disimpan.</p>
-      <button type="submit" :disabled="mengirim">Simpan</button>
+      <button type="submit" class="btn go simpan" :disabled="mengirim">Simpan pengaturan</button>
     </form>
+
+    <BagianAkun />
   </main>
 </template>
 
 <style scoped>
 main {
-  max-width: 40rem;
+  max-width: 960px;
+  padding-top: 2.5rem;
 }
-fieldset {
-  margin: 0 0 0.75rem;
+.simpan {
+  margin-bottom: 2rem;
 }
-p {
-  margin: 0.25rem 0;
+.sakelar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--hair);
+  margin-bottom: 0.5rem;
+  cursor: pointer;
+}
+.sakelar > :first-child {
+  flex: 1;
+}
+.sakelar small {
+  display: block;
+}
+.keadaan-sakelar {
+  font-size: 12px;
+  font-weight: 600;
+}
+.sakelar input[type='checkbox'] {
+  appearance: none;
+  display: flex;
+  width: 52px;
+  height: 28px;
+  margin: 0;
+  padding: 3px;
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+.sakelar input[type='checkbox']::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background: var(--mut);
+}
+.sakelar input[type='checkbox']:checked {
+  justify-content: flex-end;
+  background: var(--lime);
+}
+.sakelar input[type='checkbox']:checked::before {
+  background: var(--di-terang);
+}
+.target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.target .bidang {
+  width: 180px;
+  margin-bottom: 0;
+}
+@media (max-width: 700px) {
+  main {
+    padding-top: 1.5rem;
+  }
 }
 </style>
