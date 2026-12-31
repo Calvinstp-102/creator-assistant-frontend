@@ -111,6 +111,8 @@ async function buka(alamat: string) {
 }
 
 const detail = (urutan: number) => `[aria-labelledby="judul-daftar"] li:nth-child(${urutan})`
+/** Kembali ke Jadwal, seperti memakai tautan di kepala episode. */
+const keJadwal = '.balik'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T03:00:00Z') })
@@ -242,8 +244,7 @@ describe('detail episode', () => {
     expect(halaman.find('[data-aksi="siapkan"]').exists()).toBe(false)
 
     const kunci = 'PATCH /kalender/4/tahap/riset'
-    await halaman.get('[data-aksi="selesai"]').setValue(true)
-    await flushPromises()
+    await klik('[data-aksi="selesai"]')
     expect(kiriman[kunci]).toEqual({ selesai: true })
 
     await halaman.get('[data-aksi="butir"]').setValue(true)
@@ -280,8 +281,9 @@ describe('detail episode', () => {
     await klik(`${detail(1)} [data-aksi="detail"]`)
     expect(halaman.find('[data-aksi="siapkan"]').exists()).toBe(false)
 
+    await klik(keJadwal)
     await klik(`${detail(2)} [data-aksi="detail"]`)
-    const centang = halaman.get('[data-aksi="selesai"]')
+    const centang = halaman.get('[data-aksi="butir"]')
     await centang.setValue(true)
     await flushPromises()
     expect(halaman.text()).toContain('Server sibuk.')
@@ -295,11 +297,12 @@ describe('detail episode', () => {
     const { halaman, klik } = await buka('/kalender')
 
     await klik(`${detail(1)} [data-aksi="detail"]`)
+    await klik(keJadwal)
     await klik(`${detail(2)} [data-aksi="detail"]`)
     lepas()
     await flushPromises()
 
-    expect(halaman.get('#judul-panel').text()).toContain('Episode soto')
+    expect(halaman.get('#judul-episode').text()).toContain('Episode soto')
     expect(useEpisodeStore().tahap.isi?.data.items).toEqual([])
   })
 
@@ -352,8 +355,8 @@ describe('detail episode', () => {
     expect(halaman.text()).toContain('Belum ada video dipilih.')
 
     await klik('[data-aksi="pilih-video"]')
-    await klik('.panel [data-aksi="berikutnya"]')
-    expect(halaman.get('.panel nav').text()).toContain('Halaman 2 dari 2')
+    await klik('.sesudah [data-aksi="berikutnya"]')
+    expect(halaman.get('.sesudah nav').text()).toContain('Halaman 2 dari 2')
 
     rute['GET /kalender/4/angka'] = angkaIsi({
       video: { id: 30, judul: 'Video sambal' },
@@ -363,7 +366,7 @@ describe('detail episode', () => {
     await klik('[data-aksi="video"]')
 
     expect(kiriman['PATCH /kalender/4']).toEqual({ video_id: 30 })
-    const tabel = halaman.get('.panel table')
+    const tabel = halaman.get('.sesudah table')
     expect(tabel.findAll('thead th').map((t) => t.text())).toEqual([
       'Angka',
       'Hari ke-1 (20 Des 2026)',
@@ -379,6 +382,53 @@ describe('detail episode', () => {
     ])
     expect(tabel.text()).toContain('Angka hari itu saja')
     expect(tabel.text()).not.toContain('%')
+  })
+
+  it('menampilkan tidak ditemukan, dan gagal muat bisa dicoba lagi', async () => {
+    const { rute } = server()
+    const hilang = await buka('/episode/999')
+    expect(hilang.halaman.text()).toContain('Episode tidak ditemukan')
+    hilang.halaman.unmount()
+
+    const benar = rute['GET /kalender?halaman=1']!
+    rute['GET /kalender?halaman=1'] = [500, { kode: 'x', pesan: 'Server sibuk.' }]
+    const { halaman, klik } = await buka('/episode/4')
+    expect(halaman.get('[role="alert"]').text()).toBe('Server sibuk.')
+
+    rute['GET /kalender?halaman=1'] = benar
+    await klik('[data-aksi="ulang-episode"]')
+    expect(halaman.get('#judul-episode').text()).toBe('Episode sambal')
+  })
+
+  it('mencari di halaman daftar berikutnya, berpindah tab, lalu menghapus', async () => {
+    const { kiriman, rute } = server({
+      'GET /kalender?halaman=1': data({
+        items: [item(4, 'Episode sambal')],
+        halaman: 1,
+        total_halaman: 2,
+        total: 2,
+      }),
+      'GET /kalender?halaman=2': data({
+        items: [item(5, 'Episode soto')],
+        halaman: 2,
+        total_halaman: 2,
+        total: 2,
+      }),
+      'DELETE /kalender/5': [204],
+    })
+    const { halaman, router, klik } = await buka('/episode/5')
+    expect(halaman.get('#judul-episode').text()).toBe('Episode soto')
+    expect(halaman.get('header nav a[aria-current="page"]').text()).toBe('Jadwal')
+
+    await klik('[data-tab="paket"]')
+    expect(router.currentRoute.value.query).toEqual({ tab: 'paket' })
+    expect(halaman.get('[data-tab="paket"]').attributes('aria-current')).toBe('step')
+
+    rute['GET /kalender?halaman=1'] = halamanDari([item(4, 'Episode sambal')])
+    await klik('[data-aksi="hapus-episode"]')
+    expect(kiriman).toEqual({})
+    await klik('[data-aksi="ya"]')
+    expect(router.currentRoute.value.path).toBe('/kalender')
   })
 
   it('terbuka dari papan tanpa menghilangkan ubah, kosong saat ganti akun', async () => {
@@ -397,7 +447,7 @@ describe('detail episode', () => {
     const { halaman, klik } = await buka('/kalender')
     await klik('[data-item="4"]')
 
-    expect(halaman.get('#judul-panel').text()).toContain('Episode sambal')
+    expect(halaman.get('#judul-episode').text()).toContain('Episode sambal')
     await klik('[data-aksi="ubah-jadwal"]')
     expect(halaman.get('dialog h2').text()).toBe('Ubah episode')
 
@@ -439,6 +489,6 @@ describe('notifikasi baru', () => {
       'Tahap Potong klip untuk episode "Sambal" bertenggat 3 Januari 2027.',
     )
     expect(halaman.text()).toContain('Ide "Soto" sudah 30 hari tidak disentuh.')
-    expect(halaman.findAll('li a').map((a) => a.attributes('href'))).toEqual(['/kalender', '/ide'])
+    expect(halaman.findAll('li a').map((a) => a.attributes('href'))).toEqual(['/episode/4', '/ide'])
   })
 })
