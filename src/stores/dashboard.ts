@@ -21,12 +21,15 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
   /** Video menurut tanggal terbit, hanya untuk menandai hari terbit di grafik. */
   const terbaru = ref<Bagian<HalamanVideo, MetaData>>(awal())
-  const { muat: isiTerbaru } = pemuat<HalamanVideo, MetaData>(terbaru)
+  const { muat: isiTerbaru, kosongkan: buangTerbaru } = pemuat<HalamanVideo, MetaData>(terbaru)
   const muatTerbaru = () =>
     isiTerbaru(() => api.video(kanalId.value, periode.value, 'terbit_pada', 1))
 
-  const { muat: isiRingkasan } = pemuat<Ringkasan, MetaData>(ringkasan)
-  const { muat: isiVideo } = pemuat<HalamanVideo & { periode: Periode }, MetaData>(video)
+  const { muat: isiRingkasan, kosongkan: buangRingkasan } = pemuat<Ringkasan, MetaData>(ringkasan)
+  const { muat: isiVideo, kosongkan: buangVideo } = pemuat<
+    HalamanVideo & { periode: Periode },
+    MetaData
+  >(video)
 
   const muatRingkasan = () => isiRingkasan(() => api.ringkasan(kanalId.value, periode.value))
   const muatVideo = () => {
@@ -35,6 +38,17 @@ export const useDashboardStore = defineStore('dashboard', () => {
       const jawaban = await api.video(kanalId.value, diminta, urut.value, halaman.value)
       return { ...jawaban, data: { ...jawaban.data, periode: diminta } }
     })
+  }
+
+  /** Dipanggil App.vue saat akun berganti. */
+  function kosongkan(): void {
+    kanalId.value = 0
+    periode.value = 28
+    urut.value = 'views'
+    halaman.value = 1
+    buangTerbaru()
+    buangRingkasan()
+    buangVideo()
   }
 
   /** Ganti kanal atau halaman dibuka lagi: data sebelumnya tidak boleh ikut tampil. */
@@ -78,5 +92,6 @@ export const useDashboardStore = defineStore('dashboard', () => {
     keHalaman,
     muatRingkasan,
     muatVideo,
+    kosongkan,
   }
 })
