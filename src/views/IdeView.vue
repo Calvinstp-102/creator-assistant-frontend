@@ -21,7 +21,7 @@ const router = useRouter()
 
 const form = ref({ judul: '', catatan: '' })
 /** null berarti form dipakai untuk menambah. */
-const diubah = ref<number | null>(null)
+const diubah = ref<string | null>(null)
 const akanDihapus = ref<Ide>()
 /** Ide yang sedang akan dijadikan episode. */
 const dijadikan = ref<Ide>()
