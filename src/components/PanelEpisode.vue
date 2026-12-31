@@ -3,8 +3,11 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import { api, type Butir, type Tahap, type UbahanTahap } from '../api/klien'
 import { angka, NAMA_STATUS, NAMA_TAHAP, tanggalData, waktuZona } from '../format'
 import { useAkunStore } from '../stores/akun'
+import { useDrafStore } from '../stores/draf'
 import { useEpisodeStore } from '../stores/episode'
 import { useKalenderStore } from '../stores/kalender'
+import DrafKerangka from './DrafKerangka.vue'
+import DrafPaket from './DrafPaket.vue'
 import NavHalaman from './NavHalaman.vue'
 
 const MAKS_BUTIR = 30
@@ -17,6 +20,18 @@ const BARIS = [
 const data = useEpisodeStore()
 const akun = useAkunStore()
 const kalender = useKalenderStore()
+const draf = useDrafStore()
+
+watch(
+  () => data.item?.id,
+  (id) => {
+    if (id !== undefined) void draf.muat(id)
+  },
+  { immediate: true },
+)
+const entriDraf = computed(() => (data.item ? draf.daftar[data.item.id] : undefined))
+const kuotaDraf = computed(() => entriDraf.value?.keadaan.isi?.data.kuota)
+const sisa = (h: { terpakai: number; batas: number }) => angka(Math.max(0, h.batas - h.terpakai))
 
 /** Ketikan yang belum disimpan, per tahap. */
 const butirBaru = ref<Record<string, string>>({})
@@ -206,6 +221,28 @@ const judulVideo = (judul: string | null) => judul ?? 'Video tanpa judul'
           </form>
         </li>
       </ul>
+    </template>
+
+    <template v-if="entriDraf">
+      <p v-if="entriDraf.keadaan.memuat" role="status">Memuat draf...</p>
+      <template v-if="entriDraf.keadaan.galat">
+        <p role="alert">{{ entriDraf.keadaan.galat }}</p>
+        <button type="button" data-aksi="ulang-draf" @click="draf.muat(data.item.id)">
+          Coba lagi
+        </button>
+      </template>
+      <div v-if="entriDraf.keadaan.isi && kuotaDraf" :key="data.item.id">
+        <p data-uji="kuota-draf">
+          Sisa kuota (bersama chat): {{ sisa(kuotaDraf.harian) }} dari
+          {{ angka(kuotaDraf.harian.batas) }} hari ini, {{ sisa(kuotaDraf.bulanan) }} dari
+          {{ angka(kuotaDraf.bulanan.batas) }} bulan ini. Tiap draf memakai satu.
+        </p>
+        <p v-if="!entriDraf.keadaan.isi.data.tersedia">
+          Draf baru belum bisa dibuat: kuota habis atau layanan AI belum siap.
+        </p>
+        <DrafKerangka :id="data.item.id" />
+        <DrafPaket :id="data.item.id" />
+      </div>
     </template>
 
     <template v-if="data.item.status === 'terbit'">
