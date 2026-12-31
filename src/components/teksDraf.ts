@@ -12,6 +12,19 @@ export function angkaDiTeks(teks: string, daftar: string[]): string[] {
   })
 }
 
+/** Teks dipotong di angka yang perlu dicek, untuk disorot. `cek` true = potongan disorot. */
+export function potongAngka(teks: string, daftar: string[]): { teks: string; cek: boolean }[] {
+  const pola = angkaDiTeks(teks, daftar)
+    .sort((a, b) => b.length - a.length)
+    // Titik ribuan di teks boleh ada walau server menyebutnya tanpa titik.
+    .map((a) => [...a].map((h) => h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(?:\\.(?=\\d))?'))
+  if (!pola.length) return [{ teks, cek: false }]
+  return teks
+    .split(new RegExp(`(?<![\\p{N}]|\\p{N}[.,])(${pola.join('|')})(?!\\p{N}|[.,]\\p{N})`, 'iu'))
+    .map((t, i) => ({ teks: t, cek: i % 2 === 1 }))
+    .filter((p) => p.teks)
+}
+
 /** Status tombol Salin; teks disalin apa adanya sebagai teks biasa. */
 export function pakaiSalin() {
   const pesan = ref('')
