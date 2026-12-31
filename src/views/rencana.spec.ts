@@ -1,3 +1,4 @@
+import { u } from '../uji'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,7 +9,7 @@ import { useAkunStore } from '../stores/akun'
 import { useRencanaStore } from '../stores/rencana'
 
 const meta = { data_sampai: '2026-12-31T03:00:00+00:00', kecukupan: 'cukup' }
-const orang = { id: 1, nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
+const orang = { id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
 
 type Jawaban = [number, object?]
 const data = (isi: unknown, status = 200): Jawaban => [status, { data: isi, meta }]
@@ -24,7 +25,7 @@ const keadaan = (usulan: unknown[] | null, lain: object = {}, status = 'usul') =
   minggu: '2027-01-04',
   sisa_buat: 2,
   tersedia: true,
-  rencana: usulan === null ? null : { id: 9, status, usulan },
+  rencana: usulan === null ? null : { id: u(9), status, usulan },
   ...lain,
 })
 
@@ -84,7 +85,7 @@ describe('rencana minggu depan', () => {
         keadaan(
           [
             usul('<b>Tebal</b>', { alasan: '<i>miring</i>' }),
-            usul('Dari bank', { ide_id: 3, asal: 'ide' }),
+            usul('Dari bank', { ide_id: u(3), asal: 'ide' }),
           ],
           { sisa_buat: 1 },
         ),
@@ -117,8 +118,8 @@ describe('rencana minggu depan', () => {
 
   it('mengirim hasil ubahan tanpa usul yang dibuang, lalu hanya baca', async () => {
     const { rute, kiriman } = server({
-      'GET /rencana': data(keadaan([usul('Satu'), usul('Dua', { ide_id: 3, asal: 'ide' })])),
-      'POST /rencana/9/setujui': data({ items: [] }),
+      'GET /rencana': data(keadaan([usul('Satu'), usul('Dua', { ide_id: u(3), asal: 'ide' })])),
+      [`POST /rencana/${u(9)}/setujui`]: data({ items: [] }),
     })
     const { halaman, tombol } = await buka()
     const tanggal = halaman.get('[name="tanggal"]')
@@ -134,8 +135,8 @@ describe('rencana minggu depan', () => {
     await halaman.get('form').trigger('submit')
     await flushPromises()
 
-    expect(kiriman['POST /rencana/9/setujui']).toEqual({
-      usulan: [{ tanggal: '2027-01-08', judul: 'Dua baru', ide_id: 3 }],
+    expect(kiriman[`POST /rencana/${u(9)}/setujui`]).toEqual({
+      usulan: [{ tanggal: '2027-01-08', judul: 'Dua baru', ide_id: u(3) }],
     })
     expect(halaman.find('input').exists()).toBe(false)
     expect(halaman.find('[data-aksi="usulkan"]').exists()).toBe(false)
@@ -198,7 +199,7 @@ describe('rencana minggu depan', () => {
     let lepas = () => {}
     tahan.janji = new Promise((r) => (lepas = r))
     await tombol('usulkan').trigger('click')
-    useAkunStore().pengguna = { ...orang, id: 2 }
+    useAkunStore().pengguna = { ...orang, id: u(2) }
     await flushPromises()
     lepas()
     await flushPromises()
