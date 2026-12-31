@@ -1,35 +1,36 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
-import { pesanGalat, STATUS_KALENDER, type KalenderItem, type StatusKalender } from '../api/klien'
+import { pesanGalat, type KalenderItem } from '../api/klien'
+import DialogBingkai from '../components/DialogBingkai.vue'
+import DialogEpisode from '../components/DialogEpisode.vue'
+import KalenderBulan from '../components/KalenderBulan.vue'
+import KotakKeadaan from '../components/KotakKeadaan.vue'
 import NavHalaman from '../components/NavHalaman.vue'
 import PanelEpisode from '../components/PanelEpisode.vue'
-import PapanKalender from '../components/PapanKalender.vue'
+import PapanMinggu from '../components/PapanMinggu.vue'
 import { NAMA_STATUS, tanggalData } from '../format'
-import { gabung, hariIniDi, tambahHari } from '../jadwal'
+import { agenda, bulanMinggu, gabung, hariIniDi, seninDari } from '../jadwal'
 import { useAkunStore } from '../stores/akun'
 import { useEpisodeStore } from '../stores/episode'
-import { HARI_PAPAN, useKalenderStore } from '../stores/kalender'
+import { useKalenderStore } from '../stores/kalender'
 
 const data = useKalenderStore()
 const akun = useAkunStore()
 const episode = useEpisodeStore()
 const panel = useTemplateRef('panel')
+const papan = useTemplateRef('papan')
+const judulEpisode = useTemplateRef<HTMLElement>('judulEpisode')
 const rute = useRoute()
 
-const formKosong = () => ({
-  judul: '',
-  jadwal_pada: '',
-  status: 'ide' as StatusKalender,
-  terbit_pada: '',
-})
-const form = ref(formKosong())
-/** null berarti form dipakai untuk menambah. */
-const diubah = ref<number | null>(null)
-const konfirmasi = ref<number>()
+type Dialog =
+  | { jenis: 'baru'; tanggal: string }
+  | { jenis: 'ubah'; item: KalenderItem; beriTanggal: boolean }
+  | { jenis: 'hapus'; item: KalenderItem }
+const dialog = ref<Dialog>()
 const mengirim = ref(false)
-/** Pesan ditampilkan di dekat tombol yang ditekan: form, atau kartu episode (ID-nya). */
-const galat = ref<{ di: number | 'form'; pesan: string }>()
+/** Pesan ditampilkan di dekat tombol yang ditekan: dialog hapus, atau baris episode (ID-nya). */
+const galat = ref<{ di: number | 'hapus'; pesan: string }>()
 
 const hariIni = computed(() => hariIniDi(akun.pengguna?.zona_waktu))
 
@@ -41,48 +42,15 @@ const belumBerjadwal = computed(() => {
   return isi.items.filter((i) => !i.jadwal_pada && !i.terbit_pada && i.status !== 'batal')
 })
 
-/** Yang lewat tenggat hanya ditambahkan ke papan yang memuat hari ini. */
+/** Yang lewat tenggat hanya ditambahkan pada minggu yang memuat hari ini. */
 const itemPapan = computed(() => {
   const items = data.papan.isi?.data.items ?? []
-  const memuatHariIni =
-    data.awalPapan <= hariIni.value && hariIni.value <= tambahHari(data.awalPapan, HARI_PAPAN - 1)
-  return memuatHariIni ? gabung(items, data.tunggakan.isi?.data.items ?? []) : items
+  return data.awalPapan === seninDari(hariIni.value)
+    ? gabung(items, data.tunggakan.isi?.data.items ?? [])
+    : items
 })
-
-const isianJudul = useTemplateRef<HTMLInputElement>('isianJudul')
-
-function batal() {
-  diubah.value = null
-  form.value = formKosong()
-  if (galat.value?.di === 'form') galat.value = undefined
-}
-
-function tambahPada(tanggal: string) {
-  batal()
-  konfirmasi.value = undefined
-  form.value.jadwal_pada = tanggal
-  // Pengingat hanya untuk yang dijadwalkan; tanggal lampau tidak perlu diingatkan.
-  if (tanggal >= hariIni.value) form.value.status = 'dijadwalkan'
-  isianJudul.value?.focus()
-}
-
-const isianDari = (item: KalenderItem) => ({
-  judul: item.judul,
-  jadwal_pada: item.jadwal_pada ?? '',
-  status: item.status,
-  terbit_pada: item.terbit_pada ?? '',
-})
-/** Nilai server saat form diisi atau terakhir disegarkan. */
-let asal = formKosong()
-
-function ubah(item: KalenderItem) {
-  if (galat.value?.di === 'form') galat.value = undefined
-  diubah.value = item.id
-  konfirmasi.value = undefined
-  asal = isianDari(item)
-  form.value = { ...asal }
-  isianJudul.value?.focus()
-}
+const acara = computed(() => agenda(itemPapan.value, hariIni.value))
+const momen = computed(() => data.papan.isi?.data.momen ?? [])
 
 async function detail(item: KalenderItem) {
   void episode.buka(item)
@@ -90,29 +58,31 @@ async function detail(item: KalenderItem) {
   panel.value?.fokus()
 }
 
-/** Dari papan: isi form ubah, sekaligus tampilkan detailnya. */
-async function bukaItem(item: KalenderItem) {
-  ubah(item)
-  await detail(item)
+function tambah(tanggal: string) {
+  dialog.value = { jenis: 'baru', tanggal }
+}
+function ubah(item: KalenderItem, beriTanggal = false) {
+  dialog.value = { jenis: 'ubah', item, beriTanggal }
+}
+function mintaHapus(item: KalenderItem) {
+  galat.value = undefined
+  dialog.value = { jenis: 'hapus', item }
+}
+function tutupDialog() {
+  dialog.value = undefined
 }
 
-// Item diubah dari panel atau daftar: form ubah jangan menimpanya dengan nilai lama.
-// Status dan tanggal terbit selalu mengikuti server; ketikan judul dan jadwal dipertahankan.
-watch(
-  () => data.terubah,
-  (item) => {
-    if (!item || item.id !== diubah.value) return
-    const baru = isianDari(item)
-    if (form.value.judul === asal.judul) form.value.judul = baru.judul
-    if (form.value.jadwal_pada === asal.jadwal_pada) form.value.jadwal_pada = baru.jadwal_pada
-    if (baru.status !== asal.status) form.value.status = baru.status
-    if (baru.terbit_pada !== asal.terbit_pada) form.value.terbit_pada = baru.terbit_pada
-    asal = baru
-  },
-)
+async function pindah(senin: string, keMinggu = false) {
+  const selesai = data.bukaPapan(senin)
+  if (keMinggu) {
+    await nextTick()
+    papan.value?.fokus()
+  }
+  await selesai
+}
 
 /** true bila berhasil. */
-async function jalankan(di: number | 'form', aksi: () => Promise<void>): Promise<boolean> {
+async function jalankan(di: number | 'hapus', aksi: () => Promise<void>): Promise<boolean> {
   mengirim.value = true
   galat.value = undefined
   const berhasil = await aksi().then(
@@ -126,57 +96,49 @@ async function jalankan(di: number | 'form', aksi: () => Promise<void>): Promise
   return berhasil
 }
 
-async function simpan() {
-  const { judul, jadwal_pada, status, terbit_pada } = form.value
-  const isi = {
-    judul,
-    status,
-    jadwal_pada: jadwal_pada || null,
-    terbit_pada: status === 'terbit' ? terbit_pada || null : null,
-  }
-  const id = diubah.value
-  if (await jalankan('form', () => (id === null ? data.buat(isi) : data.ubah(id, isi)))) batal()
+async function hapus(id: number) {
+  if (!(await jalankan('hapus', () => data.hapus(id)))) return
+  tutupDialog()
+  // Tombol pembuka dialog ikut hilang bersama itemnya.
+  await nextTick()
+  judulEpisode.value?.focus()
 }
 
-async function hapus(id: number) {
-  if (!(await jalankan(id, () => data.hapus(id)))) return
-  konfirmasi.value = undefined
-  if (diubah.value === id) batal()
+function keterangan(item: KalenderItem): string {
+  if (item.terbit_pada) return `Terbit ${tanggalData(item.terbit_pada)}`
+  if (!item.jadwal_pada) return 'Belum ada tanggal'
+  const awalan = item.status === 'batal' ? 'Dulu dijadwalkan' : 'Dijadwalkan'
+  return `${awalan} ${tanggalData(item.jadwal_pada)}`
 }
 
 onMounted(async () => {
   episode.tutup()
   await data.buka(hariIni.value)
-  // Dari strip dasbor: ?episode=ID langsung membuka episodenya.
+  // Dari Hari ini: ?episode=ID langsung membuka episodenya.
   const id = Number(rute.query.episode)
   const item = [...itemPapan.value, ...(data.daftar.isi?.data.items ?? [])].find((i) => i.id === id)
-  if (item) await bukaItem(item)
+  if (item) await detail(item)
 })
 onUnmounted(episode.tutup)
 </script>
 
 <template>
   <main>
-    <h1>Jadwal</h1>
-    <nav class="tautan-lain" aria-label="Terkait">
-      <RouterLink to="/rencana">Rencana minggu ini</RouterLink>
-      <RouterLink to="/laporan">Laporan mingguan</RouterLink>
-    </nav>
-
-    <PapanKalender
+    <PapanMinggu
       v-if="data.awalPapan"
+      ref="papan"
       :awal="data.awalPapan"
       :hari-ini="hariIni"
-      :items="itemPapan"
-      :momen="data.papan.isi?.data.momen ?? []"
+      :acara="acara"
+      :momen="momen"
       :target="data.papan.isi?.data.target ?? null"
       :memuat="data.papan.memuat"
       :galat="data.papan.galat"
       :terbuka="episode.item?.id ?? null"
       :terpotong="data.papan.isi?.data.terpotong ?? false"
-      @pindah="data.bukaPapan"
-      @tambah="tambahPada"
-      @ubah="bukaItem"
+      @pindah="pindah"
+      @tambah="tambah"
+      @buka="detail"
       @ulang="data.muatPapan"
     />
 
@@ -188,176 +150,230 @@ onUnmounted(episode.tutup)
       Lebih dari 50 episode lewat tenggat, hanya 50 yang diambil.
     </p>
 
-    <div v-if="belumBerjadwal.length" class="nampan">
-      <h2>Belum berjadwal</h2>
-      <button
-        v-for="item in belumBerjadwal"
-        :key="item.id"
-        type="button"
-        data-aksi="belum-berjadwal"
-        :aria-expanded="episode.item?.id === item.id"
-        @click="bukaItem(item)"
-      >
-        {{ item.judul }}
-      </button>
-    </div>
-
-    <form class="lembar isian" @submit.prevent="simpan">
-      <h2>{{ diubah === null ? 'Tambah episode' : 'Ubah episode' }}</h2>
-      <label
-        >Judul <input ref="isianJudul" v-model="form.judul" name="judul" maxlength="200" required
-      /></label>
-      <label>Jadwal <input v-model="form.jadwal_pada" name="jadwal_pada" type="date" /></label>
-      <label>
-        Status
-        <select v-model="form.status" name="status">
-          <option v-for="s in STATUS_KALENDER" :key="s" :value="s">{{ NAMA_STATUS[s] }}</option>
-        </select>
-      </label>
-      <label v-if="form.status === 'terbit'">
-        Tanggal terbit (kosong berarti hari ini)
-        <input v-model="form.terbit_pada" name="terbit_pada" type="date" :max="hariIni" />
-      </label>
-      <p v-if="galat?.di === 'form'" class="pesan" role="alert">{{ galat.pesan }}</p>
-      <button type="submit" :disabled="mengirim">Simpan</button>
-      <button v-if="diubah !== null" type="button" data-aksi="batal-ubah" @click="batal">
-        Batal
-      </button>
-    </form>
-
     <PanelEpisode ref="panel" @ubah="ubah" />
 
-    <section aria-labelledby="judul-daftar" :aria-busy="data.daftar.memuat">
-      <details :open="!!data.daftar.galat">
-        <summary><h2 id="judul-daftar">Daftar episode</h2></summary>
-        <p v-if="data.daftar.memuat" role="status">Memuat kalender...</p>
-        <template v-if="data.daftar.galat">
-          <p role="alert">{{ data.daftar.galat }}</p>
-          <button type="button" data-aksi="ulang" @click="data.muat">Coba lagi</button>
-        </template>
+    <KalenderBulan
+      v-if="data.awalPapan && !data.papan.galat"
+      :bulan="bulanMinggu(data.awalPapan)"
+      :hari-ini="hariIni"
+      :acara="acara"
+      :momen="momen"
+      :aria-busy="data.papan.memuat"
+      @pindah="pindah"
+    />
 
-        <template v-if="data.daftar.isi">
-          <p v-if="data.daftar.isi.meta.kecukupan === 'kosong'">Belum ada episode.</p>
-          <template v-else>
-            <ul class="daftar-kartu">
-              <li v-for="item in data.daftar.isi.data.items" :key="item.id" class="kartu">
-                <h3>{{ item.judul }}</h3>
-                <p>
-                  {{ NAMA_STATUS[item.status] }}. Jadwal:
-                  {{ item.jadwal_pada ? tanggalData(item.jadwal_pada) : '-' }}.
-                  <template v-if="item.terbit_pada">
-                    Terbit: {{ tanggalData(item.terbit_pada) }}.
-                  </template>
-                </p>
-                <p v-if="galat?.di === item.id" role="alert">{{ galat.pesan }}</p>
-                <template v-if="konfirmasi === item.id">
-                  <p>Hapus "{{ item.judul }}"? Tidak bisa dibatalkan.</p>
-                  <button
-                    type="button"
-                    class="bahaya"
-                    data-aksi="ya"
-                    :disabled="mengirim"
-                    @click="hapus(item.id)"
-                  >
-                    Ya, hapus
-                  </button>
-                  <button type="button" :disabled="mengirim" @click="konfirmasi = undefined">
-                    Batal
-                  </button>
-                </template>
-                <template v-else>
-                  <button
-                    v-if="item.status === 'ide' || item.status === 'dijadwalkan'"
-                    type="button"
-                    data-aksi="terbit"
-                    :disabled="mengirim"
-                    @click="jalankan(item.id, () => data.ubah(item.id, { status: 'terbit' }))"
-                  >
-                    Tandai terbit
-                  </button>
-                  <button type="button" data-aksi="detail" @click="detail(item)">Detail</button>
-                  <button type="button" data-aksi="ubah" :disabled="mengirim" @click="ubah(item)">
-                    Ubah
-                  </button>
-                  <button
-                    type="button"
-                    data-aksi="hapus"
-                    :disabled="mengirim"
-                    @click="konfirmasi = item.id"
-                  >
-                    Hapus
-                  </button>
-                </template>
-              </li>
-            </ul>
-            <NavHalaman
-              :halaman="data.daftar.isi.data.halaman"
-              :total-halaman="data.daftar.isi.data.total_halaman"
-              :total="data.daftar.isi.data.total"
-              :sibuk="data.daftar.memuat"
-              @ke="data.keHalaman"
-            />
-          </template>
+    <section aria-labelledby="judul-daftar" :aria-busy="data.daftar.memuat">
+      <h2 id="judul-daftar" ref="judulEpisode" tabindex="-1">Episode</h2>
+      <p v-if="data.daftar.memuat" role="status">Memuat episode...</p>
+      <KotakKeadaan v-if="data.daftar.galat" nada="gagal" judul="Daftar episode gagal dimuat">
+        <p role="alert">{{ data.daftar.galat }}</p>
+        <template #aksi>
+          <button type="button" class="btn" data-aksi="ulang" @click="data.muat">Coba lagi</button>
         </template>
-      </details>
+      </KotakKeadaan>
+
+      <template v-if="data.daftar.isi">
+        <KotakKeadaan v-if="data.daftar.isi.meta.kecukupan === 'kosong'" judul="Belum ada episode.">
+          <p>Mulai dari satu episode, atau susun rencana minggu depan.</p>
+          <template #aksi>
+            <button type="button" class="btn utama" @click="tambah('')">Episode baru</button>
+          </template>
+        </KotakKeadaan>
+        <template v-else>
+          <ul class="baris-episode">
+            <li v-for="item in data.daftar.isi.data.items" :key="item.id">
+              <div class="nama">
+                <button
+                  type="button"
+                  class="judul"
+                  data-aksi="detail"
+                  :aria-expanded="episode.item?.id === item.id"
+                  @click="detail(item)"
+                >
+                  {{ item.judul }}
+                </button>
+                <span class="redup">{{ keterangan(item) }}</span>
+              </div>
+              <span class="tag" :class="item.status === 'terbit' ? 'ink' : 'soft'">
+                <span v-if="item.status === 'terbit'" aria-hidden="true">✓</span>
+                <span v-if="item.status === 'batal'" aria-hidden="true">✕</span>
+                {{ NAMA_STATUS[item.status] }}
+              </span>
+              <div class="aksi">
+                <button
+                  v-if="item.status === 'ide' || item.status === 'dijadwalkan'"
+                  type="button"
+                  class="btn thin"
+                  data-aksi="terbit"
+                  :disabled="mengirim"
+                  @click="jalankan(item.id, () => data.ubah(item.id, { status: 'terbit' }))"
+                >
+                  Tandai terbit
+                </button>
+                <button
+                  type="button"
+                  class="btn thin"
+                  data-aksi="ubah"
+                  :disabled="mengirim"
+                  @click="ubah(item)"
+                >
+                  Ubah
+                </button>
+                <button
+                  type="button"
+                  class="btn bahaya"
+                  data-aksi="hapus"
+                  :disabled="mengirim"
+                  @click="mintaHapus(item)"
+                >
+                  Hapus
+                </button>
+              </div>
+              <p v-if="galat?.di === item.id" role="alert">{{ galat.pesan }}</p>
+            </li>
+          </ul>
+          <NavHalaman
+            :halaman="data.daftar.isi.data.halaman"
+            :total-halaman="data.daftar.isi.data.total_halaman"
+            :total="data.daftar.isi.data.total"
+            :sibuk="data.daftar.memuat"
+            @ke="data.keHalaman"
+          />
+        </template>
+      </template>
     </section>
+
+    <section v-if="belumBerjadwal.length" aria-labelledby="judul-lepas">
+      <h2 id="judul-lepas">Potongan lepas · belum berjadwal</h2>
+      <ul class="baris-episode">
+        <li v-for="item in belumBerjadwal" :key="item.id">
+          <div class="nama">
+            <button
+              type="button"
+              class="judul"
+              data-aksi="belum-berjadwal"
+              :aria-expanded="episode.item?.id === item.id"
+              @click="detail(item)"
+            >
+              {{ item.judul }}
+            </button>
+            <span class="redup">{{ NAMA_STATUS[item.status] }}, belum ada tanggal</span>
+          </div>
+          <div class="aksi">
+            <button
+              type="button"
+              class="btn thin"
+              data-aksi="beri-tanggal"
+              :disabled="mengirim"
+              @click="ubah(item, true)"
+            >
+              Beri tanggal
+            </button>
+            <button
+              type="button"
+              class="btn bahaya"
+              data-aksi="hapus-lepas"
+              :disabled="mengirim"
+              @click="mintaHapus(item)"
+            >
+              Hapus
+            </button>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <DialogEpisode
+      v-if="dialog?.jenis === 'baru'"
+      :tanggal="dialog.tanggal"
+      :hari-ini="hariIni"
+      @tutup="tutupDialog"
+    />
+    <DialogEpisode
+      v-else-if="dialog?.jenis === 'ubah'"
+      :key="dialog.item.id"
+      :item="dialog.item"
+      :beri-tanggal="dialog.beriTanggal"
+      :hari-ini="hariIni"
+      @tutup="tutupDialog"
+    />
+    <DialogBingkai
+      v-else-if="dialog?.jenis === 'hapus'"
+      judul="Hapus episode?"
+      nada="bahaya"
+      @tutup="mengirim || tutupDialog()"
+    >
+      <p>
+        "{{ dialog.item.judul }}" akan dihapus beserta persiapan, kerangka, paket terbit, dan
+        pengingatnya. Tidak bisa dibatalkan.
+      </p>
+      <p v-if="galat?.di === 'hapus'" role="alert">{{ galat.pesan }}</p>
+      <div class="aksi-dialog">
+        <button type="button" class="btn thin" data-fokus :disabled="mengirim" @click="tutupDialog">
+          Batal
+        </button>
+        <button
+          type="button"
+          class="btn bahaya"
+          data-aksi="ya"
+          :disabled="mengirim"
+          @click="hapus(dialog.item.id)"
+        >
+          Hapus episode
+        </button>
+      </div>
+    </DialogBingkai>
   </main>
 </template>
 
 <style scoped>
-.nampan {
+section {
+  margin-top: 2rem;
+}
+main > section:first-child {
+  margin-top: 0;
+}
+h2 {
+  font-size: 19px;
+}
+.redup {
+  color: var(--mut);
+}
+.baris-episode {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.baris-episode li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 0.6rem 1rem;
-  border: 1px dashed var(--bingkai);
-  border-radius: var(--sudut);
-  padding: 0.6rem 0.8rem;
-  margin: 1rem 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--hair);
 }
-.nampan h2 {
-  margin: 0;
-  font-size: 1.05rem;
+.nama {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.nampan button {
-  border-left: 9px solid var(--garis);
-  font: 600 1rem/1.2 var(--sempit);
+.judul {
+  justify-content: flex-start;
+  padding: 0;
+  border: 0;
+  font-weight: 800;
   text-align: left;
 }
-.nampan button[aria-expanded='true'] {
-  border-color: var(--fokus);
-}
-.isian {
+.aksi {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0 1rem;
-  margin-top: 1rem;
+  gap: 0.5rem;
 }
-.isian h2 {
+.baris-episode [role='alert'] {
   width: 100%;
-  margin: 0 0 0.5rem;
-}
-.isian .pesan {
-  width: 100%;
-}
-.isian label:first-of-type {
-  flex: 1 1 16rem;
-}
-.isian button {
-  margin-bottom: 0.6rem;
-}
-summary {
-  min-height: 44px;
-  cursor: pointer;
-}
-summary h2 {
-  display: inline-block;
-}
-li h3 {
-  margin: 0;
-}
-li button {
-  margin-right: 0.5rem;
 }
 </style>
