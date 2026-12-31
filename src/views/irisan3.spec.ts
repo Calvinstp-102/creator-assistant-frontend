@@ -64,6 +64,9 @@ const setelan = {
   email_laporan: true,
   email_pengingat: true,
   email_kanal_terputus: false,
+  target_jumlah: null,
+  target_periode: 'minggu',
+  ingatkan_momen: true,
 }
 
 function server(lain: Record<string, Jawaban> = {}) {
@@ -74,7 +77,10 @@ function server(lain: Record<string, Jawaban> = {}) {
     'GET /laporan?halaman=1': arsip([laporan]),
     'GET /kalender?halaman=1': data(halamanIsi([episode])),
     'GET /pengaturan': data(setelan),
-    'GET /kalender/bulan?bulan=2026-12': data({ items: [], terpotong: false }, 'kosong'),
+    'GET /kalender/bulan?bulan=2026-12': data(
+      { items: [], terpotong: false, momen: [], target: null },
+      'kosong',
+    ),
     ...lain,
   }
   const kirim: { kunci: string; isi: unknown }[] = []
