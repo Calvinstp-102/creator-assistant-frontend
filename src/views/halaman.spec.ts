@@ -1,3 +1,4 @@
+import { u } from '../uji'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -6,9 +7,9 @@ import App from '../App.vue'
 import { buatRouter } from '../router'
 
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
-const orang = { id: 1, nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
+const orang = { id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
 const aktif = {
-  id: 7,
+  id: u(7),
   judul: 'Dapur Ani',
   status: 'aktif',
   status_sebab: null,
@@ -180,7 +181,7 @@ describe('halaman', () => {
     server({
       'GET /saya': data(orang),
       'GET /kanal': data([aktif]),
-      'DELETE /kanal/7': data({ dicabut_di_google: true }),
+      [`DELETE /kanal/${u(7)}`]: data({ dicabut_di_google: true }),
     })
     const { halaman, router } = await buka('/kanal?hasil=tersambung')
 
@@ -206,7 +207,7 @@ describe('halaman', () => {
     const tiruan = server({
       'GET /saya': data(orang),
       'GET /kanal': data([aktif]),
-      'DELETE /kanal/7': data({ dicabut_di_google: false }),
+      [`DELETE /kanal/${u(7)}`]: data({ dicabut_di_google: false }),
     })
     const { halaman } = await buka('/kanal?tab=sambungan')
     const terhapus = () => tiruan.mock.calls.some(([, p]) => p?.method === 'DELETE')
