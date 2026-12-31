@@ -96,16 +96,42 @@ watch(
 <template>
   <header v-if="akun.pengguna" class="bilah">
     <div class="merek">
-      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-        <circle cx="17" cy="17" r="17" style="fill: var(--ink)" />
-        <circle cx="17" cy="17" r="5" style="fill: var(--lime)" />
-        <g style="fill: var(--bg)">
-          <circle cx="17" cy="7" r="3.2" />
-          <circle cx="8.3" cy="22" r="3.2" />
-          <circle cx="25.7" cy="22" r="3.2" />
+      <span class="lengkap">
+        <img
+          class="hanya-terang"
+          src="./assets/merek/logo-horizontal_terang.svg"
+          alt="Creator Assistant"
+        />
+        <img
+          class="hanya-gelap"
+          src="./assets/merek/logo-horizontal_gelap.svg"
+          alt="Creator Assistant"
+        />
+      </span>
+      <!-- Versi kecil (di bawah 48 px), bentuk sama persis dengan public/favicon.svg. -->
+      <svg class="simbol" width="32" height="32" viewBox="0 0 64 64" role="img">
+        <title>Creator Assistant</title>
+        <g transform="scale(0.64)">
+          <g style="fill: light-dark(#11130f, #f2f4ec)">
+            <path
+              d="M50.000 6.000A44 44 0 0 1 86.043 24.763L69.660 36.234A24 24 0 0 0 50.000 26.000Z"
+            />
+            <path
+              d="M91.846 36.403A44 44 0 0 1 85.140 76.480L69.167 64.444A24 24 0 0 0 72.825 42.584Z"
+            />
+            <path
+              d="M75.863 85.597A44 44 0 0 1 35.675 91.603L42.186 72.692A24 24 0 0 0 64.107 69.416Z"
+            />
+            <path
+              d="M24.137 85.597A44 44 0 0 1 6.007 49.232L26.004 49.581A24 24 0 0 0 35.893 69.416Z"
+            />
+          </g>
+          <path
+            fill="#C8F532"
+            d="M3.398 34.858A49 49 0 0 1 35.674 3.141L43.860 29.918A21 21 0 0 0 30.028 43.511Z"
+          />
         </g>
       </svg>
-      <span class="wide">Creator Assistant</span>
     </div>
     <nav class="atas" aria-label="Utama">
       <RouterLink
@@ -175,11 +201,15 @@ watch(
 .merek {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex: none;
 }
-.merek .wide {
-  font-size: 14px;
-  white-space: nowrap;
+/* Berkasnya sudah memuat ruang kosong; lebar minimum logo mendatar 120 px. */
+.lengkap img {
+  width: 173px;
+  height: auto;
+}
+.simbol {
+  display: none;
 }
 .atas {
   display: flex;
@@ -239,8 +269,11 @@ watch(
     gap: 12px;
     padding: 0 18px;
   }
-  .merek .wide {
+  .lengkap {
     display: none;
+  }
+  .simbol {
+    display: block;
   }
   .atas a {
     padding: 0 10px;
@@ -252,9 +285,17 @@ watch(
     min-height: 64px;
     border: 0;
   }
-  .merek .wide {
-    display: inline;
-    font-size: 12px;
+  .lengkap {
+    display: block;
+  }
+  .lengkap img {
+    width: 160px;
+  }
+  .simbol {
+    display: none;
+  }
+  .bilah {
+    padding-left: 6px;
   }
   .atas,
   .tema {
