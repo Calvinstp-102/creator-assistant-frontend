@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { PLATFORM, type Platform } from '../api/klien'
 import { angka } from '../format'
 import { berubah, byte, MAKS_TRANSKRIP_BYTE, useDrafStore } from '../stores/draf'
 import { useEpisodeStore } from '../stores/episode'
 import { useKalenderStore } from '../stores/kalender'
-import BidangBaca from './BidangBaca.vue'
+import DialogBingkai from './DialogBingkai.vue'
+import KotakKeadaan from './KotakKeadaan.vue'
 import { angkaDiTeks, pakaiSalin } from './teksDraf'
 
 const NAMA_PLATFORM: Record<Platform, string> = {
@@ -17,7 +18,8 @@ const NAMA_PLATFORM: Record<Platform, string> = {
 }
 const MAKS_CATATAN = 4000
 
-const props = defineProps<{ id: number }>()
+/** aktif: tabnya sedang tampil. */
+const props = defineProps<{ id: number; aktif: boolean }>()
 const data = useDrafStore()
 const episode = useEpisodeStore()
 const kalender = useKalenderStore()
@@ -26,13 +28,13 @@ const server = computed(() => entri.value.keadaan.isi!.data)
 const isi = computed(() => entri.value.paket)
 
 const konfirmasi = ref(false)
-/** Bidang yang sedang jadi isian; satu saja. */
-const buka = ref('')
-const petunjuk = computed(() => `petunjuk-paket-${props.id}`)
-
+// Dialog di tab tersembunyi akan mengunci halaman, jadi ditutup saat tab ditinggalkan.
+watch(
+  () => props.aktif,
+  () => (konfirmasi.value = false),
+)
 async function simpan() {
   await data.simpan(props.id, 'paket')
-  if (!entri.value?.galat.paket) buka.value = ''
 }
 const judulDiganti = ref('')
 const { pesan, salin } = pakaiSalin()
@@ -130,6 +132,31 @@ function timpa() {
   void data.buat(props.id, 'paket')
 }
 
+/** Semua judul tampil bersama sebagai satu saluran. */
+const SALURAN_JUDUL = 'judul'
+const saluran = ref(SALURAN_JUDUL)
+const kelompok = (b: Bidang) => (b.judul ? SALURAN_JUDUL : b.kunci)
+const lebih = (b: Bidang) => b.batas !== null && b.huruf > b.batas
+const daftarSaluran = computed(() => {
+  const [judul, lain] = [bidang.value.filter((b) => b.judul), bidang.value.filter((b) => !b.judul)]
+  return [
+    {
+      kunci: SALURAN_JUDUL,
+      nama: 'Judul YouTube',
+      hitung: `{angka(judul.length)} pilihan`,
+      lebih: judul.some(lebih),
+      berubah: judul.some((b) => b.berubah),
+    },
+    ...lain.map((b) => ({
+      kunci: b.kunci,
+      nama: b.nama,
+      hitung: b.batas === null ? `{angka(b.huruf)} huruf` : `{angka(b.huruf)} / {angka(b.batas)}`,
+      lebih: lebih(b),
+      berubah: b.berubah,
+    })),
+  ]
+})
+
 async function pakaiJudul(judul: string) {
   judulDiganti.value = ''
   const id = props.id
@@ -141,17 +168,13 @@ async function pakaiJudul(judul: string) {
 
 <template>
   <section aria-labelledby="judul-paket">
-    <h3 id="judul-paket">Sesudah rekaman: Paket terbit</h3>
+    <h2 id="judul-paket" class="sr">Paket terbit</h2>
+    <p role="note"><b>Tidak ada yang diunggah otomatis.</b> Salin sendiri ke tiap platform.</p>
 
-    <details :open="!server.paket">
-      <summary>
-        Bahan paket (catatan, transkrip) dan buat ulang{{
-          entri.form.transkrip ? ' - ada transkrip terisi' : ''
-        }}
-      </summary>
-      <form data-form="paket" @submit.prevent="minta">
-        <label
-          >Catatan isi episode (minimal 30 huruf bila tanpa transkrip)
+    <form data-form="paket" @submit.prevent="minta">
+      <div class="bahan">
+        <label>
+          Catatan isi episode (minimal 30 huruf bila tanpa transkrip)
           <textarea
             v-model="entri.form.catatan"
             name="catatan"
@@ -159,137 +182,219 @@ async function pakaiJudul(judul: string) {
             :maxlength="MAKS_CATATAN"
             :readonly="dibuat"
           ></textarea>
-        </label>
-        <p>
           <small>{{ angka(entri.form.catatan.length) }} / {{ angka(MAKS_CATATAN) }} huruf</small>
-        </p>
-        <label
-          >Transkrip (boleh kosong)
+        </label>
+        <label>
+          Transkrip (boleh kosong)
           <textarea
             v-model="entri.form.transkrip"
             name="transkrip"
-            rows="6"
+            rows="4"
             aria-describedby="ket-transkrip"
             :readonly="dibuat"
           ></textarea>
+          <small id="ket-transkrip">
+            {{ angka(ukuran) }} / {{ angka(MAKS_TRANSKRIP_BYTE) }} byte. Transkrip dan catatan
+            dikirim ke Claude. Transkrip tidak disimpan. Hapus dulu hal pribadi tamu.
+          </small>
         </label>
-        <p id="ket-transkrip">
-          <small
-            >{{ angka(ukuran) }} / {{ angka(MAKS_TRANSKRIP_BYTE) }} byte. Transkrip dan catatan
-            dikirim ke Claude. Transkrip tidak disimpan. Hapus dulu hal pribadi tamu.</small
-          >
-        </p>
-        <p v-if="ukuran > MAKS_TRANSKRIP_BYTE" role="alert">
-          Transkrip terlalu panjang. Potong dulu sebelum membuat paket.
-        </p>
-
-        <div v-if="konfirmasi">
-          <p>Paket yang ada akan ditimpa, termasuk ubahan yang belum disimpan. Kuota terpotong.</p>
-          <button type="button" data-aksi="timpa" :disabled="!bolehBuat" @click="timpa">
-            Ya, buat ulang
-          </button>
-          <button type="button" @click="konfirmasi = false">Batal</button>
-        </div>
-        <button v-else type="submit" :disabled="!bolehBuat">
-          {{ server.paket ? 'Buat ulang paket' : 'Buat paket terbit' }}
+      </div>
+      <p v-if="ukuran > MAKS_TRANSKRIP_BYTE" role="alert">
+        Transkrip terlalu panjang. Potong dulu sebelum membuat paket.
+      </p>
+      <button type="submit" class="btn" :class="{ go: !server.paket }" :disabled="!bolehBuat">
+        {{ server.paket ? 'Buat ulang paket' : 'Buat paket terbit' }}
+      </button>
+    </form>
+    <DialogBingkai v-if="konfirmasi" judul="Buat ulang paket?" @tutup="konfirmasi = false">
+      <p>Paket yang ada akan ditimpa, termasuk ubahan yang belum disimpan. Kuota terpotong.</p>
+      <div class="aksi-dialog">
+        <button type="button" class="btn thin" data-fokus @click="konfirmasi = false">Batal</button>
+        <button
+          type="button"
+          class="btn go"
+          data-aksi="timpa"
+          :disabled="!bolehBuat"
+          @click="timpa"
+        >
+          Ya, buat ulang
         </button>
-      </form>
-    </details>
+      </div>
+    </DialogBingkai>
 
-    <p v-if="memproses" role="status">
-      Sedang menyusun paket terbit. Bisa lebih dari satu menit...
-    </p>
+    <KotakKeadaan v-if="memproses" nada="proses" judul="Paket terbit sedang dibuat">
+      <p role="status">
+        Sedang menyusun paket terbit. Bisa lebih dari satu menit. Transkrip tidak disimpan.
+      </p>
+    </KotakKeadaan>
     <p v-else-if="data.membuat">Menunggu draf lain selesai dibuat.</p>
     <p v-if="entri.galat.paket" role="alert">{{ entri.galat.paket }}</p>
 
     <p v-if="!isi">Belum ada paket terbit.</p>
-    <form v-else data-form="isi-paket" @submit.prevent="simpan">
-      <p>Tidak ada yang diunggah otomatis. Baca dulu sebelum dipakai.</p>
-      <p :id="petunjuk" class="kecil">
-        Klik teks untuk mengubah (keyboard: Tab ke teks lalu Enter, Esc untuk selesai).
-      </p>
+    <form v-else class="hasil" data-form="isi-paket" @submit.prevent="simpan">
       <div v-if="entri.bentrok.paket" data-uji="bentrok">
         <p role="alert">
           Paket terbit di server sudah berubah, sedangkan ubahan Anda belum disimpan. Pilih salah
           satu sebelum menyimpan.
         </p>
+        <div class="baris">
+          <button
+            type="button"
+            class="btn thin"
+            data-aksi="pakai-server"
+            :disabled="terkunci"
+            @click="data.pakaiServer(id, 'paket')"
+          >
+            Pakai versi server (ubahan saya dibuang)
+          </button>
+          <button
+            type="button"
+            class="btn go"
+            data-aksi="pakai-lokal"
+            :disabled="terkunci"
+            @click="data.pakaiLokal(id, 'paket')"
+          >
+            Pertahankan ubahan saya
+          </button>
+        </div>
+      </div>
+      <div v-if="berubah(entri, 'paket')" class="belum">
+        <p role="status">Ada ubahan yang belum disimpan.</p>
         <button
-          type="button"
-          data-aksi="pakai-lokal"
-          :disabled="terkunci"
-          @click="data.pakaiLokal(id, 'paket')"
+          type="submit"
+          class="btn simpan"
+          :disabled="terkunci || entri.bentrok.paket || !berubah(entri, 'paket')"
         >
-          Pertahankan ubahan saya
-        </button>
-        <button
-          type="button"
-          data-aksi="pakai-server"
-          :disabled="terkunci"
-          @click="data.pakaiServer(id, 'paket')"
-        >
-          Pakai versi server (ubahan saya dibuang)
+          Simpan ubahan
         </button>
       </div>
       <p v-if="angkaLain" class="cek">cek angka ini: {{ angkaLain }}</p>
-
-      <div v-for="b in bidang" :key="b.kunci" :data-bidang="b.kunci">
-        <BidangBaca
-          :nama="b.nama"
-          :petunjuk="petunjuk"
-          :terbuka="buka === b.kunci"
-          :berubah="b.berubah"
-          @buka="buka = b.kunci"
-          @tutup="buka = ''"
-        >
-          <template #baca>{{ b.teks || '(kosong)' }}</template>
-          <label
-            >{{ b.nama }}
-            <textarea
-              :value="b.teks"
-              :rows="b.judul ? 2 : b.kunci === 'deskripsi' ? 8 : 4"
-              :readonly="terkunci"
-              @input="b.ubah(($event.target as HTMLTextAreaElement).value)"
-            ></textarea>
-          </label>
-        </BidangBaca>
-        <small data-uji="hitung">
-          {{ angka(b.huruf) }}<template v-if="b.batas !== null"> / {{ angka(b.batas) }}</template>
-          huruf
-        </small>
-        <p v-if="b.batas !== null && b.huruf > b.batas" class="lebih">
-          kelebihan {{ angka(b.huruf - b.batas) }} huruf
-        </p>
-        <p v-if="b.cek" class="cek">cek angka ini: {{ b.cek }}</p>
-        <p>
-          <button
-            type="button"
-            data-aksi="salin"
-            :aria-label="`Salin ${b.nama}`"
-            @click="salin(b.teks, b.nama)"
-          >
-            Salin
-          </button>
-          <button
-            v-if="b.judul"
-            type="button"
-            data-aksi="pakai-judul"
-            :aria-label="`Pakai judul ini: ${b.nama}`"
-            :disabled="episode.sibuk || !b.teks.trim()"
-            @click="pakaiJudul(b.teks.trim())"
-          >
-            Pakai judul ini
-          </button>
-        </p>
-      </div>
-
       <p v-if="pesan" role="status">{{ pesan }}</p>
       <p v-if="judulDiganti" role="status">{{ judulDiganti }}</p>
-      <p v-if="berubah(entri, 'paket')" role="status">Ada ubahan yang belum disimpan.</p>
-      <button type="submit" :disabled="terkunci || entri.bentrok.paket || !berubah(entri, 'paket')">
-        Simpan ubahan
-      </button>
+
+      <div class="dua">
+        <ul class="saluran">
+          <li v-for="s in daftarSaluran" :key="s.kunci">
+            <button
+              type="button"
+              :data-saluran="s.kunci"
+              :aria-pressed="saluran === s.kunci"
+              @click="saluran = s.kunci"
+            >
+              <b>{{ s.nama }}</b>
+              <span class="mono" :class="{ cek: s.lebih }">
+                <span v-if="s.lebih" aria-hidden="true">▲ </span>{{ s.hitung }}
+              </span>
+              <small v-if="s.berubah">Belum disimpan</small>
+            </button>
+          </li>
+        </ul>
+
+        <div>
+          <div
+            v-for="b in bidang"
+            v-show="saluran === kelompok(b)"
+            :key="b.kunci"
+            class="satu"
+            :data-bidang="b.kunci"
+          >
+            <label>
+              {{ b.nama }}
+              <textarea
+                :value="b.teks"
+                :rows="b.judul ? 2 : b.kunci === 'deskripsi' ? 12 : 7"
+                :readonly="terkunci"
+                @input="b.ubah(($event.target as HTMLTextAreaElement).value)"
+              ></textarea>
+            </label>
+            <small data-uji="hitung" class="mono">
+              {{ angka(b.huruf)
+              }}<template v-if="b.batas !== null"> / {{ angka(b.batas) }}</template>
+              huruf
+            </small>
+            <p v-if="b.batas !== null && b.huruf > b.batas" class="lebih">
+              ▲ kelebihan {{ angka(b.huruf - b.batas) }} huruf
+            </p>
+            <p v-if="b.cek" class="cek">cek angka ini: {{ b.cek }}</p>
+            <div class="baris">
+              <button
+                type="button"
+                class="btn"
+                :class="{ go: !b.judul }"
+                data-aksi="salin"
+                :aria-label="`Salin ${b.nama}`"
+                @click="salin(b.teks, b.nama)"
+              >
+                Salin
+              </button>
+              <button
+                v-if="b.judul"
+                type="button"
+                class="btn"
+                data-aksi="pakai-judul"
+                :aria-label="`Pakai judul ini: ${b.nama}`"
+                :disabled="episode.sibuk || !b.teks.trim()"
+                @click="pakaiJudul(b.teks.trim())"
+              >
+                Pakai judul ini
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </form>
   </section>
 </template>
 
 <style scoped src="./draf.css"></style>
+<style scoped>
+.bahan {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+.hasil {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 2px solid var(--ink);
+}
+.dua {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.saluran button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+  text-align: left;
+  font-weight: 400;
+}
+.saluran button[aria-pressed='true'] .cek {
+  color: inherit;
+}
+.satu {
+  margin-bottom: 1.25rem;
+}
+.lebih {
+  margin: 0.25rem 0;
+}
+@media (max-width: 900px) {
+  .bahan,
+  .dua {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>
