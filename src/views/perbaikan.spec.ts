@@ -46,6 +46,8 @@ function server(lain: Record<string, Jawaban> = {}) {
     'GET /kalender/bulan?bulan=2026-11': bulan(),
     'GET /kalender/bulan?bulan=2027-02': bulan(),
     'GET /kalender/tertunggak': data({ items: [], terpotong: false }),
+    'GET /kalender/4': data(item(4, 'Episode sambal')),
+    'GET /kalender/30': data(lama),
     'GET /kalender/4/tahap': data({ items: [] }),
     ...lain,
   }
