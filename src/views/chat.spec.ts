@@ -1,3 +1,4 @@
+import { u } from '../uji'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -7,7 +8,7 @@ import { buatRouter } from '../router'
 import { useAkunStore } from '../stores/akun'
 
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
-const orang = { id: 1, nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
+const orang = { id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
 
 type Jawaban = [number, object?]
 const data = (isi: unknown, kecukupan = 'cukup', status = 200): Jawaban => [
@@ -17,7 +18,7 @@ const data = (isi: unknown, kecukupan = 'cukup', status = 200): Jawaban => [
 const galat = (status: number, kode: string): Jawaban => [status, { kode, pesan: 'Pesan server.' }]
 
 const percakapan = (id: number, judul: string | null) => ({
-  id,
+  id: u(id),
   judul,
   diperbarui_pada: meta.data_sampai,
 })
@@ -27,7 +28,7 @@ const daftar = (items: unknown[]) =>
     items.length ? 'cukup' : 'kosong',
   )
 const pesan = (id: number, peran: string, isi: string, lain: object = {}) => ({
-  id,
+  id: u(id),
   peran,
   isi,
   ditolak: false,
@@ -64,8 +65,8 @@ function server(lain: Record<string, Jawaban> = {}) {
       belum_dibaca: 0,
     }),
     'GET /percakapan?halaman=1': daftar([percakapan(1, 'Soal views'), percakapan(2, null)]),
-    'GET /percakapan/1/pesan': riwayat([]),
-    'GET /percakapan/2/pesan': riwayat([pesan(20, 'pengguna', 'Isi percakapan dua')]),
+    [`GET /percakapan/${u(1)}/pesan`]: riwayat([]),
+    [`GET /percakapan/${u(2)}/pesan`]: riwayat([pesan(20, 'pengguna', 'Isi percakapan dua')]),
     'GET /kuota': data(kuota()),
     ...lain,
   }
@@ -137,14 +138,16 @@ describe('chat', () => {
   it('mengirim sekali saja dan menampilkan jawaban sebagai teks biasa', async () => {
     const lambat = tunda()
     const { rute, kirim } = server()
-    rute['POST /percakapan/1/pesan'] = lambat.janji
+    rute[`POST /percakapan/${u(1)}/pesan`] = lambat.janji
     const { halaman, percakapanKe, tanya, kotak } = await buka()
     await percakapanKe(0)
 
     await tanya('  Berapa views?  ')
     await halaman.get('form').trigger('submit')
     await flushPromises()
-    expect(kirim).toEqual([{ kunci: 'POST /percakapan/1/pesan', isi: { isi: 'Berapa views?' } }])
+    expect(kirim).toEqual([
+      { kunci: `POST /percakapan/${u(1)}/pesan`, isi: { isi: 'Berapa views?' } },
+    ])
     expect(halaman.text()).toContain('Sedang memproses')
     expect(halaman.get('button[type="submit"]').attributes('disabled')).toBeDefined()
 
@@ -163,7 +166,7 @@ describe('chat', () => {
     [503, 'ai_tidak_tersedia', 'Layanan AI sedang mati'],
     [422, 'tanpa_kanal', 'Sambungkan kanal YouTube'],
   ])('galat %i %s: pesan jelas dan teks tetap di kotak', async (status, kode, teks) => {
-    server({ 'POST /percakapan/1/pesan': galat(status, kode) })
+    server({ [`POST /percakapan/${u(1)}/pesan`]: galat(status, kode) })
     const { halaman, percakapanKe, tanya, kotak } = await buka()
     await percakapanKe(0)
     await tanya()
@@ -175,7 +178,7 @@ describe('chat', () => {
   it('tidak menampilkan jawaban lambat di percakapan lain', async () => {
     const lambat = tunda()
     const { rute } = server()
-    rute['POST /percakapan/1/pesan'] = lambat.janji
+    rute[`POST /percakapan/${u(1)}/pesan`] = lambat.janji
     const { halaman, percakapanKe, tanya } = await buka()
     await percakapanKe(0)
     await tanya()
@@ -191,7 +194,7 @@ describe('chat', () => {
   it('membuang riwayat lambat dari percakapan yang sudah ditinggalkan', async () => {
     const lambat = tunda()
     const { rute } = server()
-    rute['GET /percakapan/1/pesan'] = lambat.janji
+    rute[`GET /percakapan/${u(1)}/pesan`] = lambat.janji
     const { halaman, percakapanKe } = await buka()
     await percakapanKe(0)
     await percakapanKe(1)
@@ -205,7 +208,7 @@ describe('chat', () => {
   it('mengosongkan semua saat ganti akun, termasuk jawaban yang masih ditunggu', async () => {
     const lambat = tunda()
     const { rute } = server()
-    rute['POST /percakapan/1/pesan'] = lambat.janji
+    rute[`POST /percakapan/${u(1)}/pesan`] = lambat.janji
     const { halaman, percakapanKe, tanya } = await buka()
     await percakapanKe(0)
     await tanya('Rahasia akun satu')
@@ -214,7 +217,7 @@ describe('chat', () => {
     const akun = useAkunStore()
     akun.pengguna = null
     await flushPromises()
-    akun.pengguna = { ...orang, id: 2 }
+    akun.pengguna = { ...orang, id: u(2) }
     await flushPromises()
     lambat.selesai(terkirim())
     await flushPromises()
@@ -228,7 +231,7 @@ describe('chat', () => {
 
   it('merender data mentah sebagai tabel dengan "-" untuk null', async () => {
     server({
-      'GET /percakapan/1/pesan': riwayat([
+      [`GET /percakapan/${u(1)}/pesan`]: riwayat([
         pesan(1, 'asisten', 'Pesan baku.', {
           ditolak: true,
           data_mentah: [
@@ -266,20 +269,23 @@ describe('chat', () => {
   it('memulai percakapan dari pertanyaan pertama tanpa memilih dulu', async () => {
     const { kirim } = server({
       'POST /percakapan': data(percakapan(3, null), 'cukup', 201),
-      'GET /percakapan/3/pesan': riwayat([]),
-      'POST /percakapan/3/pesan': terkirim(),
+      [`GET /percakapan/${u(3)}/pesan`]: riwayat([]),
+      [`POST /percakapan/${u(3)}/pesan`]: terkirim(),
     })
     const { halaman, tanya } = await buka()
     await tanya()
 
-    expect(kirim.map((k) => k.kunci)).toEqual(['POST /percakapan', 'POST /percakapan/3/pesan'])
+    expect(kirim.map((k) => k.kunci)).toEqual([
+      'POST /percakapan',
+      `POST /percakapan/${u(3)}/pesan`,
+    ])
     expect(halaman.find('article.asisten').exists()).toBe(true)
   })
 
   it('membuat percakapan, lalu menghapus sesudah konfirmasi', async () => {
     const { kirim } = server({
       'POST /percakapan': data(percakapan(2, null), 'cukup', 201),
-      'DELETE /percakapan/1': [204],
+      [`DELETE /percakapan/${u(1)}`]: [204],
     })
     const { halaman } = await buka()
 
@@ -291,7 +297,7 @@ describe('chat', () => {
     expect(kirim).toHaveLength(1)
     await halaman.get('[data-aksi="ya"]').trigger('click')
     await flushPromises()
-    expect(kirim.at(-1)?.kunci).toBe('DELETE /percakapan/1')
+    expect(kirim.at(-1)?.kunci).toBe(`DELETE /percakapan/${u(1)}`)
   })
 
   it('menjelaskan bila percakapan tidak bisa dibuat karena tanpa kanal', async () => {
