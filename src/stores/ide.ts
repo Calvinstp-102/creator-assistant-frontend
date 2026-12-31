@@ -1,18 +1,29 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
-import { api, type Berhalaman, type Ide, type IsianIde } from '../api/klien'
+import { ref, watch } from 'vue'
+import { api, type HalamanIde, type IsianIde, type SaringanIde } from '../api/klien'
 import { awal, pemuat, type Bagian } from './pemuat'
 
 export const useIdeStore = defineStore('ide', () => {
+  const status = ref<SaringanIde>('aktif')
   const halaman = ref(1)
-  const daftar = ref<Bagian<Berhalaman<Ide>>>(awal())
-  const isi = pemuat<Berhalaman<Ide>>(daftar)
+  const daftar = ref<Bagian<HalamanIde>>(awal())
+  const isi = pemuat<HalamanIde>(daftar)
+  /** Jumlah per tab; disimpan terpisah agar tab tetap ada selagi daftar dimuat atau gagal. */
+  const jumlah = ref<HalamanIde['jumlah'] | null>(null)
+  watch(
+    () => daftar.value.isi,
+    (baru) => {
+      if (baru) jumlah.value = baru.data.jumlah
+    },
+  )
 
-  const muat = () => isi.muat(() => api.ide(halaman.value))
+  const muat = () => isi.muat(() => api.ide(status.value, halaman.value))
 
   /** Dipanggil App.vue saat akun berganti. */
   function kosongkan(): void {
+    status.value = 'aktif'
     halaman.value = 1
+    jumlah.value = null
     isi.kosongkan()
   }
 
@@ -21,31 +32,54 @@ export const useIdeStore = defineStore('ide', () => {
     return muat()
   }
 
+  /** Daftar tab lain dibuang agar tidak sempat tampil di tab yang baru. */
+  function pilihStatus(nilai: SaringanIde): Promise<void> {
+    if (nilai !== status.value) isi.kosongkan()
+    status.value = nilai
+    return keHalaman(1)
+  }
+
+  /** Ide keluar dari tab ini: bila ia satu-satunya di halaman terakhir, mundur dulu. */
+  function muatTanpa(id: number): Promise<void> {
+    const items = daftar.value.isi?.data.items
+    if (items?.length === 1 && items[0]?.id === id && halaman.value > 1) halaman.value--
+    return muat()
+  }
+
   async function buat(baru: IsianIde): Promise<void> {
     await api.buatIde(baru)
-    await keHalaman(1)
+    await pilihStatus('aktif')
   }
 
   async function ubah(
     id: number,
-    perubahan: Partial<IsianIde> & { status?: 'aktif' | 'arsip' },
+    perubahan: Partial<IsianIde> & { status?: SaringanIde },
   ): Promise<void> {
     await api.ubahIde(id, perubahan)
-    await muat()
+    await (perubahan.status ? muatTanpa(id) : muat())
   }
 
   async function hapus(id: number): Promise<void> {
     await api.hapusIde(id)
-    // Item terakhir di halaman terakhir: mundur agar tidak tampil halaman kosong.
-    const items = daftar.value.isi?.data.items
-    if (items?.length === 1 && items[0]?.id === id && halaman.value > 1) halaman.value--
-    await muat()
+    await muatTanpa(id)
   }
 
   async function jadikanEpisode(id: number, jadwal: string | null): Promise<void> {
     await api.jadikanEpisode(id, jadwal)
-    await muat()
+    await muatTanpa(id)
   }
 
-  return { daftar, muat, kosongkan, keHalaman, buat, ubah, hapus, jadikanEpisode }
+  return {
+    status,
+    daftar,
+    jumlah,
+    muat,
+    kosongkan,
+    keHalaman,
+    pilihStatus,
+    buat,
+    ubah,
+    hapus,
+    jadikanEpisode,
+  }
 })
