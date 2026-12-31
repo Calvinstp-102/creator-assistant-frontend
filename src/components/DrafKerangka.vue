@@ -9,7 +9,7 @@ import TeksTandai from './TeksTandai.vue'
 import { angkaDiTeks, pakaiSalin } from './teksDraf'
 
 /** aktif: tabnya sedang tampil. */
-const props = defineProps<{ id: number; aktif: boolean }>()
+const props = defineProps<{ id: string; aktif: boolean }>()
 const data = useDrafStore()
 const entri = computed(() => data.daftar[props.id]!)
 const server = computed(() => entri.value.keadaan.isi!.data)
