@@ -73,6 +73,7 @@ const setelan = {
 function server(lain: Record<string, Jawaban> = {}) {
   const rute: Record<string, Jawaban> = {
     'GET /saya': data(orang),
+    'GET /kalender/tertunggak': data({ items: [], terpotong: false }),
     'GET /kanal': data([]),
     'GET /notifikasi?halaman=1': daftarNotifikasi([], 0),
     'GET /laporan?halaman=1': arsip([laporan]),
