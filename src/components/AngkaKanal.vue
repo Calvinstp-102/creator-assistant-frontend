@@ -1,5 +1,8 @@
 <script setup lang="ts">
 // Grafik harian, angka periode, dan tabel video satu kanal.
+import KotakKeadaan from './KotakKeadaan.vue'
+import KotakGagal from './KotakGagal.vue'
+import KeadaanMemuat from './KeadaanMemuat.vue'
 import { computed, onMounted, ref } from 'vue'
 import GrafikHarian from './GrafikHarian.vue'
 import type { UrutVideo } from '../api/klien'
@@ -99,13 +102,14 @@ onMounted(() => {
 <template>
   <div>
     <section :aria-busy="data.ringkasan.memuat" aria-label="Ringkasan">
-      <p v-if="data.ringkasan.memuat" role="status">Memuat ringkasan...</p>
-      <template v-if="data.ringkasan.galat">
-        <p role="alert">{{ data.ringkasan.galat }}</p>
-        <button type="button" data-aksi="ulang-ringkasan" @click="data.muatRingkasan">
-          Coba lagi
-        </button>
-      </template>
+      <KeadaanMemuat v-if="data.ringkasan.memuat">Memuat ringkasan...</KeadaanMemuat>
+      <KotakGagal
+        v-if="data.ringkasan.galat"
+        judul="Angka gagal dimuat"
+        :pesan="data.ringkasan.galat"
+        aksi="ulang-ringkasan"
+        @ulang="data.muatRingkasan"
+      />
 
       <div v-if="ringkasan" :class="{ basi: data.ringkasan.memuat }">
         <p v-if="ringkasan.meta.data_sampai" class="kecil">
@@ -184,11 +188,14 @@ onMounted(() => {
       <p v-if="dipilih?.video_gagal">
         Sebagian data per video gagal diambil pada rekaman terakhir.
       </p>
-      <p v-if="data.video.memuat" role="status">Memuat video...</p>
-      <template v-if="data.video.galat">
-        <p role="alert">{{ data.video.galat }}</p>
-        <button type="button" data-aksi="ulang-video" @click="data.muatVideo">Coba lagi</button>
-      </template>
+      <KeadaanMemuat v-if="data.video.memuat">Memuat video...</KeadaanMemuat>
+      <KotakGagal
+        v-if="data.video.galat"
+        judul="Video gagal dimuat"
+        :pesan="data.video.galat"
+        aksi="ulang-video"
+        @ulang="data.muatVideo"
+      />
 
       <label class="urut">
         Urutkan (terbesar atau terbaru dulu)
@@ -208,7 +215,7 @@ onMounted(() => {
         </p>
         <p v-else class="kecil">Belum ada tanggal data.</p>
 
-        <p v-if="video.meta.kecukupan === 'kosong'">Belum ada video.</p>
+        <KotakKeadaan v-if="video.meta.kecukupan === 'kosong'" judul="Belum ada video." />
         <template v-else>
           <p v-if="video.meta.kecukupan === 'tipis'" role="note">Data video masih tipis.</p>
           <!-- Bisa difokus agar tabel lebar dapat digeser dengan papan ketik. -->
