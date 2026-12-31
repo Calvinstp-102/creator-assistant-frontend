@@ -17,7 +17,7 @@ const data = (isi: unknown, kecukupan = 'cukup'): Jawaban => [
   { data: isi, meta: { ...meta, kecukupan } },
 ]
 const sebulan = (items: unknown[], terpotong = false) =>
-  data({ items, terpotong }, items.length ? 'cukup' : 'kosong')
+  data({ items, terpotong, momen: [], target: null }, items.length ? 'cukup' : 'kosong')
 const gagal: Jawaban = [500, { kode: 'x', pesan: 'Server sibuk.' }]
 
 const item = (id: number, judul: string, isi: object = {}) => ({
