@@ -90,6 +90,13 @@ export interface Berhalaman<T> {
   total: number
 }
 
+export type SaringanIde = 'aktif' | 'arsip'
+
+export interface HalamanIde extends Berhalaman<Ide> {
+  /** Seluruh ide milik pengguna, tidak ikut saringan. */
+  jumlah: Record<SaringanIde, number>
+}
+
 export interface AngkaMinggu {
   views: number | null
   menit_ditonton: number | null
@@ -618,7 +625,12 @@ function ide(nilai: unknown): nilai is Ide {
   )
 }
 
-const halamanIde = (nilai: unknown): nilai is Berhalaman<Ide> => berhalaman(nilai, ide)
+const halamanIde = (nilai: unknown): nilai is HalamanIde =>
+  objek(nilai) &&
+  objek(nilai.jumlah) &&
+  typeof nilai.jumlah.aktif === 'number' &&
+  typeof nilai.jumlah.arsip === 'number' &&
+  berhalaman(nilai, ide)
 
 const namaTahap = (nilai: unknown) => (NAMA_TAHAP_API as readonly unknown[]).includes(nilai)
 
@@ -976,13 +988,15 @@ export const api = {
   simpanPengaturan: (isi: Pengaturan) => minta('PUT', '/pengaturan', pengaturan, isi),
   kalender: (halaman: number) => minta('GET', `/kalender?halaman=${halaman}`, halamanKalender),
   kalenderBulan: (bulan: string) => minta('GET', `/kalender/bulan?bulan=${bulan}`, bulanKalender),
+  satuKalender: (id: number) => minta('GET', `/kalender/${id}`, kalenderItem),
   buatKalender: (isi: IsianKalender) => minta('POST', '/kalender', kalenderItem, isi),
   ubahKalender: (id: number, isi: UbahanKalender) =>
     minta('PATCH', `/kalender/${id}`, kalenderItem, isi),
   hapusKalender: async (id: number) => void (await panggil('DELETE', `/kalender/${id}`)),
-  ide: (halaman: number) => minta('GET', `/ide?halaman=${halaman}`, halamanIde),
+  ide: (status: SaringanIde, halaman: number) =>
+    minta('GET', `/ide?status=${status}&halaman=${halaman}`, halamanIde),
   buatIde: (isi: IsianIde) => minta('POST', '/ide', ide, isi),
-  ubahIde: (id: number, isi: Partial<IsianIde> & { status?: 'aktif' | 'arsip' }) =>
+  ubahIde: (id: number, isi: Partial<IsianIde> & { status?: SaringanIde }) =>
     minta('PATCH', `/ide/${id}`, ide, isi),
   hapusIde: async (id: number) => void (await panggil('DELETE', `/ide/${id}`)),
   jadikanEpisode: (id: number, jadwal_pada: string | null) =>
