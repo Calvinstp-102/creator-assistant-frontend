@@ -1,23 +1,37 @@
 label {
   display: block;
   margin-bottom: 0.5rem;
+  font-family: var(--sempit);
+  font-weight: 600;
+}
+label:has(input[type='radio']) {
+  display: inline-block;
+  margin-right: 1rem;
+  min-height: 2rem;
+  font-family: inherit;
+  font-weight: normal;
 }
 input:not([type='radio']),
 textarea {
   display: block;
-  box-sizing: border-box;
   width: 100%;
+  font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+  font-weight: normal;
 }
 fieldset {
   min-width: 0;
-  border: 1px solid #e7e7e7;
   margin: 0 0 0.5rem;
+}
+form[data-form^='isi'] > label,
+[data-bidang] {
+  border-top: 1px solid var(--garis);
+  padding-top: 0.5rem;
 }
 button {
   margin-right: 0.5rem;
 }
 .cek,
 .lebih {
-  color: #8a4b00;
+  color: #7a4100;
   font-weight: bold;
 }
