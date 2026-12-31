@@ -257,7 +257,7 @@ async function hapus() {
           </template>
           <template v-if="server">
             <p data-uji="kuota-draf" class="kecil">
-              Sisa kuota (bersama chat): {{ sisa(server.kuota.harian) }} dari
+              Sisa kuota (bersama Tanya): {{ sisa(server.kuota.harian) }} dari
               {{ angka(server.kuota.harian.batas) }} hari ini, {{ sisa(server.kuota.bulanan) }} dari
               {{ angka(server.kuota.bulanan.batas) }} bulan ini. Tiap draf memakai satu.
             </p>
