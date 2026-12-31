@@ -1,3 +1,4 @@
+import { u } from '../uji'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,12 +8,12 @@ import { buatRouter } from '../router'
 import { useKalenderStore } from '../stores/kalender'
 
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
-const orang = { id: 1, nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
+const orang = { id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
 
 type Jawaban = [number, object?]
 const data = (isi: unknown): Jawaban => [200, { data: isi, meta }]
 const item = (id: number, judul: string, isi: object = {}) => ({
-  id,
+  id: u(id),
   judul,
   jadwal_pada: '2027-01-02',
   status: 'dijadwalkan',
@@ -46,9 +47,9 @@ function server(lain: Record<string, Jawaban> = {}) {
     'GET /kalender/bulan?bulan=2026-11': bulan(),
     'GET /kalender/bulan?bulan=2027-02': bulan(),
     'GET /kalender/tertunggak': data({ items: [], terpotong: false }),
-    'GET /kalender/4': data(item(4, 'Episode sambal')),
-    'GET /kalender/30': data(lama),
-    'GET /kalender/4/tahap': data({ items: [] }),
+    [`GET /kalender/${u(4)}`]: data(item(4, 'Episode sambal')),
+    [`GET /kalender/${u(30)}`]: data(lama),
+    [`GET /kalender/${u(4)}/tahap`]: data({ items: [] }),
     ...lain,
   }
   const kiriman: Record<string, unknown> = {}
@@ -94,8 +95,8 @@ describe('form ubah mengikuti perubahan dari luar form', () => {
   const terbit = item(4, 'Episode sambal', { status: 'terbit', terbit_pada: '2026-12-30' })
 
   it('Simpan sesudah Tandai terbit di halaman episode tidak membatalkan terbit', async () => {
-    const { kiriman } = server({ 'PATCH /kalender/4': data(terbit) })
-    const { klik, kirim, nilai } = await buka('/episode/4')
+    const { kiriman } = server({ [`PATCH /kalender/${u(4)}`]: data(terbit) })
+    const { klik, kirim, nilai } = await buka(`/episode/${u(4)}`)
     await klik('[data-aksi="ubah-jadwal"]')
     expect(nilai('status')).toBe('dijadwalkan')
 
@@ -104,14 +105,14 @@ describe('form ubah mengikuti perubahan dari luar form', () => {
     expect(nilai('terbit_pada')).toBe('2026-12-30')
 
     await kirim('form.isian')
-    expect(kiriman['PATCH /kalender/4']).toMatchObject({
+    expect(kiriman[`PATCH /kalender/${u(4)}`]).toMatchObject({
       status: 'terbit',
       terbit_pada: '2026-12-30',
     })
   })
 
   it('mempertahankan ketikan judul yang belum disimpan', async () => {
-    server({ 'PATCH /kalender/4': data(terbit) })
+    server({ [`PATCH /kalender/${u(4)}`]: data(terbit) })
     const { halaman, klik, nilai } = await buka('/kalender')
     await klik('[data-aksi="ubah"]')
     await halaman.get('[name="judul"]').setValue('Ketikan saya')
@@ -132,27 +133,27 @@ describe('tunggakan bulan lalu', () => {
     const tagihan = halaman.get('[data-bagian="tagihan"]').text().replace(/\s+/g, ' ')
     expect(tagihan).toContain('Tenggat editnya Rabu, 18 November.')
     expect(halaman.findAll('.lajur .kotak').map((s) => s.attributes('href'))).toContain(
-      '/episode/30',
+      `/episode/${u(30)}`,
     )
   })
 
   it('muncul di papan yang memuat hari ini, tidak di papan lain', async () => {
     server(rute)
     const { halaman, klik } = await buka('/kalender')
-    expect(halaman.find('[data-item="30"]').exists()).toBe(true)
+    expect(halaman.find(`[data-item="${u(30)}"]`).exists()).toBe(true)
 
     for (let i = 0; i < 3; i++) await klik('[data-aksi="mundur"]')
-    expect(halaman.find('[data-item="30"]').exists()).toBe(false)
+    expect(halaman.find(`[data-item="${u(30)}"]`).exists()).toBe(false)
   })
 
   it('mengalihkan alamat lama ?episode= ke halaman episode', async () => {
     server({
       ...rute,
       'GET /kalender?halaman=1': halamanDari([lama]),
-      'GET /kalender/30/tahap': data({ items: [] }),
+      [`GET /kalender/${u(30)}/tahap`]: data({ items: [] }),
     })
-    const { halaman, router } = await buka('/kalender?episode=30')
-    expect(router.currentRoute.value.path).toBe('/episode/30')
+    const { halaman, router } = await buka(`/kalender?episode=${u(30)}`)
+    expect(router.currentRoute.value.path).toBe(`/episode/${u(30)}`)
 
     expect(halaman.get('#judul-episode').text()).toContain('Episode lama')
     expect(halaman.find('dialog').exists()).toBe(false)
@@ -191,17 +192,17 @@ it('tabel bukti chat memakai istilah dasbor dan tanggal Indonesia', async () => 
   }
   server({
     'GET /percakapan?halaman=1': halamanDari([
-      { id: 1, judul: 'Soal', diperbarui_pada: meta.data_sampai },
+      { id: u(1), judul: 'Soal', diperbarui_pada: meta.data_sampai },
     ]),
     'GET /kuota': data({
       harian: { terpakai: 1, batas: 30 },
       bulanan: { terpakai: 1, batas: 200 },
       tersedia: true,
     }),
-    'GET /percakapan/1/pesan': data({
+    [`GET /percakapan/${u(1)}/pesan`]: data({
       items: [
         {
-          id: 2,
+          id: u(2),
           peran: 'asisten',
           isi: 'Ditolak.',
           ditolak: true,
