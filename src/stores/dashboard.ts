@@ -19,6 +19,12 @@ export const useDashboardStore = defineStore('dashboard', () => {
   // Jawaban video tidak memuat periodenya, jadi dicatat dari permintaannya.
   const video = ref<Bagian<HalamanVideo & { periode: Periode }, MetaData>>(awal())
 
+  /** Video menurut tanggal terbit, hanya untuk menandai hari terbit di grafik. */
+  const terbaru = ref<Bagian<HalamanVideo, MetaData>>(awal())
+  const { muat: isiTerbaru } = pemuat<HalamanVideo, MetaData>(terbaru)
+  const muatTerbaru = () =>
+    isiTerbaru(() => api.video(kanalId.value, periode.value, 'terbit_pada', 1))
+
   const { muat: isiRingkasan } = pemuat<Ringkasan, MetaData>(ringkasan)
   const { muat: isiVideo } = pemuat<HalamanVideo & { periode: Periode }, MetaData>(video)
 
@@ -37,13 +43,14 @@ export const useDashboardStore = defineStore('dashboard', () => {
     halaman.value = 1
     ringkasan.value = awal()
     video.value = awal()
-    await Promise.all([muatRingkasan(), muatVideo()])
+    terbaru.value = awal()
+    await Promise.all([muatTerbaru(), muatRingkasan(), muatVideo()])
   }
 
   async function pilihPeriode(nilai: Periode): Promise<void> {
     periode.value = nilai
     halaman.value = 1
-    await Promise.all([muatRingkasan(), muatVideo()])
+    await Promise.all([muatTerbaru(), muatRingkasan(), muatVideo()])
   }
 
   async function pilihUrut(nilai: UrutVideo): Promise<void> {
@@ -64,6 +71,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     halaman,
     ringkasan,
     video,
+    terbaru,
     buka,
     pilihPeriode,
     pilihUrut,
