@@ -25,14 +25,15 @@ async function kirim() {
 </script>
 
 <template>
-  <main>
+  <main class="pintu">
+    <p class="merek-pintu">Creator Assistant</p>
     <h1>Terima undangan</h1>
     <p v-if="!token" role="alert">
       Tautan undangan tidak lengkap. Buka lagi tautan yang Anda terima.
     </p>
     <template v-else>
       <p v-if="galat" role="alert">{{ galat }}</p>
-      <form @submit.prevent="kirim">
+      <form class="lembar" @submit.prevent="kirim">
         <p>
           <label
             >Nama <input v-model="nama" name="nama" autocomplete="name" maxlength="100" required
