@@ -43,6 +43,8 @@ function server(lain: Record<string, Jawaban> = {}) {
     'GET /kalender?halaman=1': halamanDari([item(4, 'Episode sambal')]),
     'GET /kalender/bulan?bulan=2026-12': bulan(),
     'GET /kalender/bulan?bulan=2027-01': bulan([item(4, 'Episode sambal')]),
+    'GET /kalender/bulan?bulan=2026-11': bulan(),
+    'GET /kalender/bulan?bulan=2027-02': bulan(),
     'GET /kalender/tertunggak': data({ items: [], terpotong: false }),
     'GET /kalender/4/tahap': data({ items: [] }),
     ...lain,
@@ -95,6 +97,7 @@ describe('form ubah mengikuti perubahan dari luar form', () => {
       const { kiriman } = server({ 'PATCH /kalender/4': data(terbit) })
       const { klik, kirim, nilai } = await buka('/kalender')
       await klik('[data-item="4"]')
+      await klik('[data-aksi="ubah-jadwal"]')
       expect(nilai('status')).toBe('dijadwalkan')
 
       await klik(tombol)
@@ -113,6 +116,7 @@ describe('form ubah mengikuti perubahan dari luar form', () => {
     server({ 'PATCH /kalender/4': data(terbit) })
     const { halaman, klik, nilai } = await buka('/kalender')
     await klik('[data-item="4"]')
+    await klik('[data-aksi="ubah-jadwal"]')
     await halaman.get('[name="judul"]').setValue('Ketikan saya')
 
     await klik('[data-aksi="terbit"]')
@@ -146,10 +150,10 @@ describe('tunggakan bulan lalu', () => {
 
   it('membuka episode dari alamat', async () => {
     server({ ...rute, 'GET /kalender/30/tahap': data({ items: [] }) })
-    const { halaman, nilai } = await buka('/kalender?episode=30')
+    const { halaman } = await buka('/kalender?episode=30')
 
     expect(halaman.get('#judul-panel').text()).toContain('Episode lama')
-    expect(nilai('judul')).toBe('Episode lama')
+    expect(halaman.find('dialog').exists()).toBe(false)
   })
 
   it('memberi tahu bila gagal dimuat', async () => {
