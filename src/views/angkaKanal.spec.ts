@@ -1,3 +1,4 @@
+import { u } from '../uji'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,9 +8,9 @@ import { buatRouter } from '../router'
 
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
 // Zona di barat UTC: tanggal data tidak boleh mundur sehari.
-const orang = { id: 1, nama: 'Ani', email: 'ani@example.com', zona_waktu: 'America/Los_Angeles' }
+const orang = { id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'America/Los_Angeles' }
 const aktif = {
-  id: 7,
+  id: u(7),
   judul: 'Dapur Ani',
   status: 'aktif',
   status_sebab: null,
@@ -36,7 +37,7 @@ const video = {
   total: 26,
   items: [
     {
-      id: 1,
+      id: u(1),
       judul: 'Sambal bawang',
       terbit_pada: '2026-12-20T03:00:00+00:00',
       durasi: 3725,
@@ -45,7 +46,7 @@ const video = {
       sub_masuk: 0,
     },
     {
-      id: 2,
+      id: u(2),
       judul: null,
       terbit_pada: null,
       durasi: null,
@@ -63,8 +64,8 @@ const angkaData = (isi: unknown, kecukupan = 'cukup', sampai: string | null = '2
   [200, { data: isi, meta: { data_sampai: sampai, kecukupan } }] as Jawaban
 const gagal: Jawaban = [500, { kode: 'x', pesan: 'Server sibuk.' }]
 
-const R = 'GET /kanal/7/ringkasan?periode=28'
-const V = 'GET /kanal/7/video?periode=28&urut=views&halaman=1'
+const R = `GET /kanal/${u(7)}/ringkasan?periode=28`
+const V = `GET /kanal/${u(7)}/video?periode=28&urut=views&halaman=1`
 
 const bulanKosong = data({ items: [], terpotong: false, momen: [], target: null })
 
@@ -183,7 +184,7 @@ describe('angka di halaman Kanal', () => {
   it('menandai hari terbit dari video menurut tanggal terbit', async () => {
     const terbit = [{ ...video.items[0], terbit_pada: '2026-12-26T20:00:00+00:00' }]
     server({
-      'GET /kanal/7/video?periode=28&urut=terbit_pada&halaman=1': angkaData({
+      [`GET /kanal/${u(7)}/video?periode=28&urut=terbit_pada&halaman=1`]: angkaData({
         ...video,
         items: terbit,
       }),
@@ -287,9 +288,9 @@ describe('angka di halaman Kanal', () => {
 
   it('meminta ulang menurut periode, urutan, dan halaman', async () => {
     const { rute, tiruan } = server()
-    rute['GET /kanal/7/ringkasan?periode=7'] = angkaData({ ...ringkasan, periode: 7 })
+    rute[`GET /kanal/${u(7)}/ringkasan?periode=7`] = angkaData({ ...ringkasan, periode: 7 })
     for (const sisa of ['views&halaman=1', 'views&halaman=2', 'sub_masuk&halaman=1']) {
-      rute[`GET /kanal/7/video?periode=7&urut=${sisa}`] = angkaData({
+      rute[`GET /kanal/${u(7)}/video?periode=7&urut=${sisa}`] = angkaData({
         ...video,
         halaman: Number(sisa.at(-1)),
       })
@@ -303,17 +304,17 @@ describe('angka di halaman Kanal', () => {
 
     await halaman.get('[data-aksi="berikutnya"]').trigger('click')
     await flushPromises()
-    expect(terakhir()).toBe('/api/kanal/7/video?periode=7&urut=views&halaman=2')
+    expect(terakhir()).toBe(`/api/kanal/${u(7)}/video?periode=7&urut=views&halaman=2`)
     expect(halaman.text()).toContain('Halaman 2 dari 2')
 
     await halaman.get('select[name="urut"]').setValue('sub_masuk')
     await flushPromises()
-    expect(terakhir()).toBe('/api/kanal/7/video?periode=7&urut=sub_masuk&halaman=1')
+    expect(terakhir()).toBe(`/api/kanal/${u(7)}/video?periode=7&urut=sub_masuk&halaman=1`)
   })
 
   it('membuang jawaban periode lama yang datang belakangan', async () => {
     server({
-      'GET /kanal/7/ringkasan?periode=90': angkaData({ ...ringkasan, periode: 90 }),
+      [`GET /kanal/${u(7)}/ringkasan?periode=90`]: angkaData({ ...ringkasan, periode: 90 }),
     })
     const asli = globalThis.fetch
     let lepas = () => {}
