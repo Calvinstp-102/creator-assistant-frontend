@@ -1,3 +1,4 @@
+import { u } from '../uji'
 import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,9 +11,9 @@ import { useDrafStore } from '../stores/draf'
 import { useKalenderStore } from '../stores/kalender'
 
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
-const orang = { id: 1, nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
+const orang = { id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
 const episode = (id: number, judul: string) => ({
-  id,
+  id: u(id),
   judul,
   jadwal_pada: '2026-12-31',
   status: 'ide',
@@ -100,12 +101,12 @@ function server(lain: Record<string, Jawaban> = {}) {
       momen: [],
       target: null,
     }),
-    'GET /kalender/7': data(episode(7, 'Episode tujuh')),
-    'GET /kalender/8': data(episode(8, 'Episode delapan')),
-    'GET /kalender/7/tahap': data({ items: [] }),
-    'GET /kalender/8/tahap': data({ items: [] }),
-    'GET /kalender/7/draf': keadaan(),
-    'GET /kalender/8/draf': keadaan(),
+    [`GET /kalender/${u(7)}`]: data(episode(7, 'Episode tujuh')),
+    [`GET /kalender/${u(8)}`]: data(episode(8, 'Episode delapan')),
+    [`GET /kalender/${u(7)}/tahap`]: data({ items: [] }),
+    [`GET /kalender/${u(8)}/tahap`]: data({ items: [] }),
+    [`GET /kalender/${u(7)}/draf`]: keadaan(),
+    [`GET /kalender/${u(8)}/draf`]: keadaan(),
     ...lain,
   }
   const kiriman: Record<string, unknown> = {}
@@ -125,11 +126,11 @@ async function buka() {
   const pinia = createPinia()
   setActivePinia(pinia)
   const router = buatRouter(createMemoryHistory())
-  await router.push('/episode/7')
+  await router.push(`/episode/${u(7)}`)
   const halaman = mount(App, { global: { plugins: [pinia, router] } })
   await flushPromises()
   const detail = async (urutan = 0) => {
-    await router.push(`/episode/${7 + urutan}`)
+    await router.push(`/episode/${u(7 + urutan)}`)
     await flushPromises()
   }
   const isian = (pemilih: string) => halaman.get<HTMLTextAreaElement>(pemilih).element.value
@@ -174,8 +175,8 @@ describe('ubahan tidak hilang', () => {
 
   it('sesi habis saat Simpan: draf dan transkrip tetap ada untuk akun yang sama', async () => {
     server({
-      'GET /kalender/7/draf': keadaan({ kerangka }),
-      'PUT /kalender/7/draf/kerangka': habis,
+      [`GET /kalender/${u(7)}/draf`]: keadaan({ kerangka }),
+      [`PUT /kalender/${u(7)}/draf/kerangka`]: habis,
       'POST /login': data(orang),
     })
     const { halaman, kirim } = await buka()
@@ -188,7 +189,7 @@ describe('ubahan tidak hilang', () => {
 
     await useAkunStore().masuk('ani@example.com', 'x')
     await flushPromises()
-    const entri = useDrafStore().daftar[7]!
+    const entri = useDrafStore().daftar[u(7)]!
     expect(entri.kerangka?.pembuka).toBe('Ubahan saya')
     expect(entri.form.transkrip).toBe('obrolan')
     expect(entri.galat.kerangka).toBe('')
@@ -202,8 +203,8 @@ describe('ubahan tidak hilang', () => {
 
     useAkunStore().pengguna = null
     await flushPromises()
-    expect(useDrafStore().daftar[7]?.form.transkrip).toBe('rahasia')
-    useAkunStore().pengguna = { ...orang, id: 2 }
+    expect(useDrafStore().daftar[u(7)]?.form.transkrip).toBe('rahasia')
+    useAkunStore().pengguna = { ...orang, id: u(2) }
     await flushPromises()
     expect(useDrafStore().daftar).toEqual({})
     halaman.unmount()
@@ -229,11 +230,11 @@ describe('ubahan tidak hilang', () => {
     ['pakai-lokal', 'Ubahan saya', true],
     ['pakai-server', 'Dari perangkat lain', false],
   ])('server berubah: menunggu pilihan (%s)', async (aksi, hasil, belum) => {
-    const { rute } = server({ 'GET /kalender/7/draf': keadaan({ kerangka }) })
+    const { rute } = server({ [`GET /kalender/${u(7)}/draf`]: keadaan({ kerangka }) })
     const { halaman, detail, isian, klik } = await buka()
     await halaman.get('[name="pembuka"]').setValue('Ubahan saya')
 
-    rute['GET /kalender/7/draf'] = keadaan({ kerangka: ubahServer })
+    rute[`GET /kalender/${u(7)}/draf`] = keadaan({ kerangka: ubahServer })
     await detail(1)
     await detail(0)
     expect(isian('[name="pembuka"]')).toBe('Ubahan saya')
@@ -249,11 +250,11 @@ describe('ubahan tidak hilang', () => {
   })
 
   it('muat ulang gagal: isi tetap tampil dan tutup tab tetap ditahan', async () => {
-    const { rute } = server({ 'GET /kalender/7/draf': keadaan({ kerangka }) })
+    const { rute } = server({ [`GET /kalender/${u(7)}/draf`]: keadaan({ kerangka }) })
     const { halaman, detail, isian } = await buka()
     await halaman.get('[name="pembuka"]').setValue('Ubahan saya')
 
-    rute['GET /kalender/7/draf'] = [500, { kode: 'x', pesan: 'Server sibuk.' }]
+    rute[`GET /kalender/${u(7)}/draf`] = [500, { kode: 'x', pesan: 'Server sibuk.' }]
     await detail(1)
     await detail(0)
     expect(halaman.text()).toContain('Server sibuk.')
@@ -265,23 +266,23 @@ describe('ubahan tidak hilang', () => {
   })
 
   it('episode dihapus: entrinya dibuang', async () => {
-    server({ 'DELETE /kalender/7': [204] })
+    server({ [`DELETE /kalender/${u(7)}`]: [204] })
     const { halaman } = await buka()
     await halaman.get('[name="transkrip"]').setValue('obrolan')
 
-    await useKalenderStore().hapus(7)
+    await useKalenderStore().hapus(u(7))
     await flushPromises()
-    expect(useDrafStore().daftar[7]).toBeUndefined()
+    expect(useDrafStore().daftar[u(7)]).toBeUndefined()
     expect(useDrafStore().belumDisimpan).toBe(false)
     halaman.unmount()
   })
 
   it('selama membuat, isian dan tombol Simpan serta Buat terkunci', async () => {
-    server({ 'GET /kalender/7/draf': keadaan({ kerangka, paket }) })
+    server({ [`GET /kalender/${u(7)}/draf`]: keadaan({ kerangka, paket }) })
     const { halaman } = await buka()
     await halaman.get('[name="pembuka"]').setValue('Ubahan saya')
 
-    useDrafStore().membuat = { id: 7, jenis: 'paket' }
+    useDrafStore().membuat = { id: u(7), jenis: 'paket' }
     await flushPromises()
     for (const nama of ['pembuka', 'topik', 'catatan', 'transkrip']) {
       expect(halaman.get(`[name="${nama}"]`).attributes('readonly')).toBeDefined()
@@ -297,7 +298,7 @@ describe('ubahan tidak hilang', () => {
 
 describe('kerangka', () => {
   it('tampil sebagai teks, jadi isian saat diklik, Esc kembali dan menandai ubahan', async () => {
-    server({ 'GET /kalender/7/draf': keadaan({ kerangka }) })
+    server({ [`GET /kalender/${u(7)}/draf`]: keadaan({ kerangka }) })
     const { halaman, klik } = await buka()
     const isian = halaman.get('[name="pembuka"]')
     const wadah = isian.element.closest('.bidang')!
@@ -322,7 +323,7 @@ describe('kerangka', () => {
   })
 
   it('layar rekam menampilkan satu kartu per kalimat, poin, dan pertanyaan', async () => {
-    server({ 'GET /kalender/7/draf': keadaan({ kerangka }) })
+    server({ [`GET /kalender/${u(7)}/draf`]: keadaan({ kerangka }) })
     const { halaman, klik } = await buka()
     await halaman.get('[name="pembuka"]').setValue('Halo semua. Apa kabar?')
     await klik('[data-aksi="rekam"]')
@@ -353,7 +354,7 @@ describe('kerangka', () => {
   it('tanpa tamu dan daftar kosong: bagian daftar disembunyikan', async () => {
     const bahan = { ...kerangka.bahan, ada_tamu: false, tamu: null }
     const tanpa = { ...kerangka, bahan, isi: { ...kerangka.isi, daftar: [] } }
-    server({ 'GET /kalender/7/draf': keadaan({ kerangka: tanpa }) })
+    server({ [`GET /kalender/${u(7)}/draf`]: keadaan({ kerangka: tanpa }) })
     const { halaman, klik } = await buka()
 
     expect(halaman.find('[name="daftar"]').exists()).toBe(false)
@@ -364,8 +365,8 @@ describe('kerangka', () => {
   })
   it('membuat, menyunting, menyimpan, dan menyalin sebagai teks biasa', async () => {
     const { kiriman } = server({
-      'POST /kalender/7/draf/kerangka': keadaan({ kerangka }),
-      'PUT /kalender/7/draf/kerangka': keadaan({
+      [`POST /kalender/${u(7)}/draf/kerangka`]: keadaan({ kerangka }),
+      [`PUT /kalender/${u(7)}/draf/kerangka`]: keadaan({
         kerangka: { ...kerangka, isi: { ...kerangka.isi, pembuka: 'Hai' } },
       }),
     })
@@ -375,7 +376,7 @@ describe('kerangka', () => {
     await halaman.get('[name="topik"]').setValue('Belajar memasak rendang')
     await halaman.get('[name="tamu"]').setValue('Budi')
     await kirim('kerangka')
-    expect(kiriman['POST /kalender/7/draf/kerangka']).toEqual({
+    expect(kiriman[`POST /kalender/${u(7)}/draf/kerangka`]).toEqual({
       ada_tamu: true,
       topik: 'Belajar memasak rendang',
       tamu: 'Budi',
@@ -393,7 +394,7 @@ describe('kerangka', () => {
     await halaman.get('[name="daftar"]').setValue('Satu\n\nDua\n')
     expect(halaman.text()).toContain('Ada ubahan yang belum disimpan.')
     await kirim('isi-kerangka')
-    expect(kiriman['PUT /kalender/7/draf/kerangka']).toMatchObject({
+    expect(kiriman[`PUT /kalender/${u(7)}/draf/kerangka`]).toMatchObject({
       isi: { pembuka: 'Hai', daftar: ['Satu', 'Dua'] },
     })
     expect(halaman.text()).not.toContain('Ada ubahan yang belum disimpan.')
@@ -401,8 +402,8 @@ describe('kerangka', () => {
 
   it('meminta konfirmasi sebelum menimpa; gagal tidak menghilangkan ubahan', async () => {
     const { panggilan } = server({
-      'GET /kalender/7/draf': keadaan({ kerangka }),
-      'POST /kalender/7/draf/kerangka': [503, { kode: 'draf_gagal', pesan: 'x' }],
+      [`GET /kalender/${u(7)}/draf`]: keadaan({ kerangka }),
+      [`POST /kalender/${u(7)}/draf/kerangka`]: [503, { kode: 'draf_gagal', pesan: 'x' }],
     })
     const { halaman, isian, kirim, klik } = await buka()
     const post = () => panggilan.filter((p) => p.startsWith('POST')).length
@@ -420,8 +421,8 @@ describe('kerangka', () => {
 describe('paket terbit', () => {
   it('menghitung huruf, menandai kelebihan dan angka, menyalin, dan memakai judul', async () => {
     const { kiriman } = server({
-      'GET /kalender/7/draf': keadaan({ paket }),
-      'PATCH /kalender/7': data(episode(7, 'Rahasia rendang')),
+      [`GET /kalender/${u(7)}/draf`]: keadaan({ paket }),
+      [`PATCH /kalender/${u(7)}`]: data(episode(7, 'Rahasia rendang')),
     })
     const { halaman, klik } = await buka()
     const bidang = (kunci: string) =>
@@ -442,21 +443,21 @@ describe('paket terbit', () => {
     expect(disalin).toEqual(['rendang 🔥🔥'])
 
     await klik('[aria-label="Pakai judul ini: Judul 1"]')
-    expect(kiriman['PATCH /kalender/7']).toEqual({ judul: 'Rahasia rendang' })
+    expect(kiriman[`PATCH /kalender/${u(7)}`]).toEqual({ judul: 'Rahasia rendang' })
     expect(halaman.get('#judul-episode').text()).toContain('Rahasia rendang')
     expect(halaman.text()).toContain('Judul episode diganti.')
   })
 
   it('transkrip tetap ada bila gagal dan setelah ganti episode; akun baru mengosongkan', async () => {
     const { kiriman } = server({
-      'POST /kalender/7/draf/paket': [429, { kode: 'kuota_habis', pesan: 'x' }],
+      [`POST /kalender/${u(7)}/draf/paket`]: [429, { kode: 'kuota_habis', pesan: 'x' }],
     })
     const { halaman, detail, isian, kirim } = await buka()
 
     await halaman.get('[name="transkrip"]').setValue('é isi obrolan')
     expect(halaman.text()).toContain('14 / 90.000 byte')
     await kirim('paket')
-    expect(kiriman['POST /kalender/7/draf/paket']).toEqual({
+    expect(kiriman[`POST /kalender/${u(7)}/draf/paket`]).toEqual({
       catatan: null,
       transkrip: 'é isi obrolan',
     })
@@ -472,14 +473,14 @@ describe('paket terbit', () => {
     window.dispatchEvent(tutup)
     expect(tutup.defaultPrevented).toBe(true)
 
-    useAkunStore().pengguna = { ...orang, id: 2 }
+    useAkunStore().pengguna = { ...orang, id: u(2) }
     await flushPromises()
     expect(useDrafStore().daftar).toEqual({})
     halaman.unmount()
   })
 
   it('tidak mengirim transkrip di atas batas dan tidak bisa ganda', async () => {
-    const { panggilan } = server({ 'POST /kalender/7/draf/paket': keadaan({ paket }) })
+    const { panggilan } = server({ [`POST /kalender/${u(7)}/draf/paket`]: keadaan({ paket }) })
     const { halaman, kirim } = await buka()
     const post = () => panggilan.filter((p) => p.startsWith('POST')).length
 
