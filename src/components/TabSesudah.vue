@@ -1,0 +1,213 @@
+<script setup lang="ts">
+// Tab Sesudah terbit: video YouTube, angka hari ke-1 dan ke-7, lalu klip dan bagikan.
+import { computed } from 'vue'
+import { angka, tanggalData, waktuZona } from '../format'
+import { useAkunStore } from '../stores/akun'
+import { useEpisodeStore } from '../stores/episode'
+import { useKalenderStore } from '../stores/kalender'
+import NavHalaman from './NavHalaman.vue'
+
+const BARIS = [
+  ['views', 'Penayangan'],
+  ['menit_ditonton', 'Waktu tonton (menit)'],
+  ['sub_masuk', 'Subscriber didapat'],
+] as const
+
+const data = useEpisodeStore()
+const akun = useAkunStore()
+const kalender = useKalenderStore()
+
+async function pilihVideo(video_id: number | null) {
+  const id = data.item?.id
+  if (id === undefined) return
+  if (await data.jalankan(() => kalender.ubah(id, { video_id }))) data.memilih = false
+}
+
+const hari = computed(() => [
+  { nama: 'Hari ke-1', isi: data.angka.isi?.data.hari1 ?? null },
+  { nama: 'Hari ke-7', isi: data.angka.isi?.data.hari7 ?? null },
+])
+const judulVideo = (judul: string | null) => judul ?? 'Video tanpa judul'
+</script>
+
+<template>
+  <section v-if="data.item" class="sesudah" aria-labelledby="judul-sesudah">
+    <h2 id="judul-sesudah" class="sr">Sesudah terbit</h2>
+    <p v-if="data.item.status !== 'terbit'">
+      Episode ini belum terbit. Sesudah ditandai terbit, di sini tampil video dan angkanya.
+    </p>
+    <template v-else>
+      <p v-if="data.angka.memuat" role="status">Memuat angka...</p>
+      <template v-if="data.angka.galat">
+        <p role="alert">{{ data.angka.galat }}</p>
+        <button type="button" data-aksi="ulang-angka" @click="data.muatAngka">Coba lagi</button>
+      </template>
+
+      <template v-if="data.angka.isi">
+        <p v-if="!data.angka.isi.data.video">Belum ada video dipilih.</p>
+        <p v-else>
+          Video: <b>{{ judulVideo(data.angka.isi.data.video.judul) }}</b>
+        </p>
+      </template>
+
+      <div v-if="!data.memilih" class="baris">
+        <button
+          type="button"
+          class="btn"
+          data-aksi="pilih-video"
+          :disabled="data.sibuk"
+          @click="data.bukaPilihan"
+        >
+          {{ data.item.video_id === null ? 'Pilih video' : 'Ganti video' }}
+        </button>
+        <button
+          v-if="data.item.video_id !== null"
+          type="button"
+          class="btn thin"
+          data-aksi="lepas-video"
+          :disabled="data.sibuk"
+          @click="pilihVideo(null)"
+        >
+          Lepas video
+        </button>
+      </div>
+      <div v-else class="lembar">
+        <h3>Pilih video YouTube</h3>
+        <button type="button" data-aksi="tutup-video" @click="data.memilih = false">
+          Batal memilih
+        </button>
+        <p v-if="data.kanal.memuat" role="status">Memuat kanal...</p>
+        <template v-if="data.kanal.galat">
+          <p role="alert">{{ data.kanal.galat }}</p>
+          <button type="button" data-aksi="ulang-kanal" @click="data.bukaPilihan">Coba lagi</button>
+        </template>
+        <template v-if="data.kanal.isi">
+          <p v-if="!data.kanal.isi.data.length">
+            Belum ada kanal. <RouterLink to="/kanal">Sambungkan kanal</RouterLink>
+          </p>
+          <label v-else-if="data.kanal.isi.data.length > 1" class="bidang">
+            Kanal
+            <select
+              name="kanal"
+              :value="data.kanalId"
+              @change="data.pilihKanal(Number(($event.target as HTMLSelectElement).value))"
+            >
+              <option v-for="k in data.kanal.isi.data" :key="k.id" :value="k.id">
+                {{ k.judul ?? 'Kanal tanpa judul' }}
+              </option>
+            </select>
+          </label>
+        </template>
+
+        <template v-if="data.kanalId !== null">
+          <p v-if="data.video.memuat" role="status">Memuat video...</p>
+          <template v-if="data.video.galat">
+            <p role="alert">{{ data.video.galat }}</p>
+            <button type="button" data-aksi="ulang-video" @click="data.muatVideo()">
+              Coba lagi
+            </button>
+          </template>
+          <template v-if="data.video.isi">
+            <p v-if="!data.video.isi.data.items.length">Belum ada video di kanal ini.</p>
+            <template v-else>
+              <ul>
+                <li v-for="v in data.video.isi.data.items" :key="v.id">
+                  <span>
+                    {{ judulVideo(v.judul) }}
+                    <small v-if="v.terbit_pada">
+                      {{ waktuZona(v.terbit_pada, akun.pengguna?.zona_waktu, false) }}
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    data-aksi="video"
+                    :aria-label="`Pilih ${judulVideo(v.judul)}`"
+                    :disabled="data.sibuk"
+                    @click="pilihVideo(v.id)"
+                  >
+                    Pilih
+                  </button>
+                </li>
+              </ul>
+              <NavHalaman
+                :halaman="data.video.isi.data.halaman"
+                :total-halaman="data.video.isi.data.total_halaman"
+                :total="data.video.isi.data.total"
+                :sibuk="data.video.memuat"
+                @ke="data.muatVideo"
+              />
+            </template>
+          </template>
+        </template>
+      </div>
+
+      <template v-if="data.angka.isi?.data.video">
+        <table>
+          <caption>
+            Angka hari itu saja, bukan jumlah sejak terbit. Tanggal mengikuti waktu Pasifik.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Angka</th>
+              <th v-for="h in hari" :key="h.nama" scope="col">
+                {{ h.nama }} ({{ h.isi ? tanggalData(h.isi.tanggal, 'short') : '-' }})
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="[kunci, nama] in BARIS" :key="kunci">
+              <th scope="row">{{ nama }}</th>
+              <td v-for="h in hari" :key="h.nama" class="mono">{{ angka(h.isi?.[kunci]) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p role="status">
+          <template v-if="!data.angka.isi.data.hari7">Angka hari ke-7 belum ada. </template>
+          {{
+            data.angka.isi.meta.data_sampai
+              ? `Data sampai ${tanggalData(data.angka.isi.meta.data_sampai)}.`
+              : 'Belum ada data dari YouTube.'
+          }}
+        </p>
+      </template>
+
+      <div class="baris">
+        <RouterLink :to="{ query: { tab: 'persiapan', tahap: 'klip' } }" replace class="btn">
+          Kerjakan klip
+        </RouterLink>
+        <RouterLink
+          :to="{ query: { tab: 'persiapan', tahap: 'bagikan' } }"
+          replace
+          class="btn thin"
+        >
+          Daftar periksa bagikan
+        </RouterLink>
+      </div>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.sesudah {
+  max-width: 56rem;
+}
+.baris {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+ul {
+  list-style: none;
+  padding: 0;
+}
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--hair);
+}
+</style>
