@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { pesanGalat } from '../api/klien'
+import { api, pesanGalat } from '../api/klien'
 import { useAkunStore } from '../stores/akun'
 import { useDrafStore } from '../stores/draf'
 
@@ -10,6 +10,30 @@ const konfirmasi = ref(false)
 const sandi = ref('')
 const galat = ref('')
 const mengirim = ref(false)
+
+const sandiKosong = () => ({ lama: '', baru: '', ulang: '' })
+const ganti = ref(sandiKosong())
+const galatSandi = ref('')
+const terganti = ref(false)
+
+async function gantiSandi() {
+  const { lama, baru, ulang } = ganti.value
+  terganti.value = false
+  galatSandi.value = ''
+  if (baru !== ulang) galatSandi.value = 'Ulangan sandi baru tidak sama.'
+  else if (new TextEncoder().encode(baru).length > 72)
+    galatSandi.value = 'Sandi baru terlalu panjang (maksimal 72 byte).'
+  if (galatSandi.value) return
+  mengirim.value = true
+  await api.gantiSandi(lama, baru).then(
+    () => {
+      ganti.value = sandiKosong()
+      terganti.value = true
+    },
+    (e: unknown) => (galatSandi.value = pesanGalat(e)),
+  )
+  mengirim.value = false
+}
 
 // Pindah halaman sesudahnya diurus App.vue.
 async function jalankan(aksi: () => Promise<unknown>) {
@@ -38,8 +62,50 @@ function batal() {
       Keluar
     </button>
 
+    <h2>Ganti sandi</h2>
+    <form class="lembar" data-form="sandi" @submit.prevent="gantiSandi">
+      <p>Sesi di perangkat lain akan berakhir; sesi ini tetap masuk.</p>
+      <p v-if="galatSandi" role="alert">{{ galatSandi }}</p>
+      <p v-if="terganti" role="status">Sandi sudah diganti.</p>
+      <label
+        >Sandi sekarang
+        <input
+          v-model="ganti.lama"
+          type="password"
+          name="sandi_lama"
+          autocomplete="current-password"
+          required
+      /></label>
+      <label
+        >Sandi baru (minimal 10 karakter)
+        <input
+          v-model="ganti.baru"
+          type="password"
+          name="sandi_baru"
+          autocomplete="new-password"
+          minlength="10"
+          maxlength="72"
+          required
+      /></label>
+      <label
+        >Ulangi sandi baru
+        <input
+          v-model="ganti.ulang"
+          type="password"
+          name="sandi_ulang"
+          autocomplete="new-password"
+          required
+      /></label>
+      <button type="submit" :disabled="mengirim">Ganti sandi</button>
+    </form>
+
     <h2>Hapus akun</h2>
-    <form v-if="konfirmasi" class="lembar" @submit.prevent="jalankan(() => akun.hapus(sandi))">
+    <form
+      v-if="konfirmasi"
+      class="lembar"
+      data-form="hapus-akun"
+      @submit.prevent="jalankan(() => akun.hapus(sandi))"
+    >
       <p>Akun, kanal, dan semua datanya dihapus. Tidak bisa dibatalkan.</p>
       <p>
         <label
