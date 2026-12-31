@@ -6,6 +6,7 @@ import {
   type BulanKalender,
   type IsianKalender,
   type KalenderItem,
+  type Tunggakan,
   type UbahanKalender,
 } from '../api/klien'
 import { ambilRentang, tambahHari } from '../jadwal'
@@ -26,9 +27,24 @@ export const useKalenderStore = defineStore('kalender', () => {
   const awalPapan = ref('')
   const papan = ref<Bagian<BulanKalender>>(awal())
   const isiPapan = pemuat<BulanKalender>(papan)
+  const tunggakan = ref<Bagian<Tunggakan>>(awal())
+  const isiTunggakan = pemuat<Tunggakan>(tunggakan)
+  /** Halaman 1 daftar, diambil terpisah selagi halaman lain tampil. */
+  const pertama = ref<Bagian<Berhalaman<KalenderItem>>>(awal())
+  const isiPertama = pemuat<Berhalaman<KalenderItem>>(pertama)
+  /** Item terakhir yang diubah dari mana pun, agar form ubah tidak menyimpan nilai lama. */
+  const terubah = ref<KalenderItem | null>(null)
 
-  const muat = () => isi.muat(() => api.kalender(halaman.value))
-  const muatPapan = () => isiPapan.muat(() => ambilRentang(awalPapan.value, HARI_PAPAN))
+  async function muat(): Promise<void> {
+    const lain = halaman.value > 1 ? isiPertama.muat(() => api.kalender(1)) : undefined
+    await Promise.all([isi.muat(() => api.kalender(halaman.value)), lain])
+  }
+  async function muatPapan(): Promise<void> {
+    await Promise.all([
+      isiPapan.muat(() => ambilRentang(awalPapan.value, HARI_PAPAN)),
+      isiTunggakan.muat(() => api.tertunggak()),
+    ])
+  }
   const segarkan = async () => void (await Promise.all([muat(), muatPapan()]))
 
   /** Dipanggil App.vue saat akun berganti. */
@@ -37,6 +53,9 @@ export const useKalenderStore = defineStore('kalender', () => {
     awalPapan.value = ''
     isi.kosongkan()
     isiPapan.kosongkan()
+    isiTunggakan.kosongkan()
+    isiPertama.kosongkan()
+    terubah.value = null
   }
 
   function bukaPapan(awalBaru: string): Promise<void> {
@@ -65,6 +84,7 @@ export const useKalenderStore = defineStore('kalender', () => {
   async function ubah(id: number, perubahan: UbahanKalender): Promise<void> {
     const { data } = await api.ubahKalender(id, perubahan)
     episode.perbarui(data)
+    terubah.value = data
     await segarkan()
   }
 
@@ -82,6 +102,9 @@ export const useKalenderStore = defineStore('kalender', () => {
     daftar,
     awalPapan,
     papan,
+    tunggakan,
+    pertama,
+    terubah,
     buka,
     bukaPapan,
     muat,
