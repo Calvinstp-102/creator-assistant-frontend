@@ -3,8 +3,10 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { pesanGalat } from '../api/klien'
 import { useAkunStore } from '../stores/akun'
+import { useDrafStore } from '../stores/draf'
 
 const akun = useAkunStore()
+const draf = useDrafStore()
 const router = useRouter()
 const belumMasuk = useRoute().query.hasil === 'belum_masuk'
 const email = ref('')
@@ -29,6 +31,10 @@ async function kirim() {
     <p v-if="belumMasuk" role="status">Silakan masuk dulu, lalu hubungkan kanal.</p>
     <p v-if="akun.catatan" role="status">{{ akun.catatan }}</p>
     <p v-if="galat || akun.galat" role="alert">{{ galat || akun.galat }}</p>
+    <p v-if="draf.belumDisimpan" role="status">
+      Ada ubahan draf atau transkrip yang belum disimpan. Masuk lagi dengan akun yang sama tanpa
+      memuat ulang halaman agar tidak hilang.
+    </p>
     <form @submit.prevent="kirim">
       <p>
         <label
