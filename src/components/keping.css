@@ -36,7 +36,3 @@
   color: var(--mut);
   text-decoration: line-through;
 }
-.keping[aria-expanded='true'] {
-  outline: 2px solid var(--ink);
-  outline-offset: 1px;
-}
