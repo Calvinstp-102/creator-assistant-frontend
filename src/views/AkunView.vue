@@ -29,7 +29,7 @@ function batal() {
 <template>
   <main>
     <h1>Akun</h1>
-    <p v-if="akun.pengguna">{{ akun.pengguna.nama }} ({{ akun.pengguna.email }})</p>
+    <p v-if="akun.pengguna" class="kartu">{{ akun.pengguna.nama }} ({{ akun.pengguna.email }})</p>
     <p v-if="galat" role="alert">{{ galat }}</p>
     <p v-if="draf.belumDisimpan">
       Ada ubahan draf atau transkrip yang belum disimpan; akan hilang bila Anda keluar.
@@ -39,7 +39,7 @@ function batal() {
     </button>
 
     <h2>Hapus akun</h2>
-    <form v-if="konfirmasi" @submit.prevent="jalankan(() => akun.hapus(sandi))">
+    <form v-if="konfirmasi" class="lembar" @submit.prevent="jalankan(() => akun.hapus(sandi))">
       <p>Akun, kanal, dan semua datanya dihapus. Tidak bisa dibatalkan.</p>
       <p>
         <label
@@ -52,9 +52,20 @@ function batal() {
             required
         /></label>
       </p>
-      <button type="submit" :disabled="mengirim">Ya, hapus akun saya</button>
+      <button type="submit" class="bahaya" :disabled="mengirim">Ya, hapus akun saya</button>
       <button type="button" :disabled="mengirim" @click="batal">Batal</button>
     </form>
-    <button v-else type="button" data-aksi="hapus" @click="konfirmasi = true">Hapus akun</button>
+    <button v-else type="button" class="bahaya" data-aksi="hapus" @click="konfirmasi = true">
+      Hapus akun
+    </button>
   </main>
 </template>
+
+<style scoped>
+main {
+  max-width: 40rem;
+}
+form button {
+  margin-right: 0.5rem;
+}
+</style>
