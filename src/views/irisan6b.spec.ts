@@ -188,7 +188,7 @@ describe('notifikasi momen, target, dan tonggak', () => {
       '/kalender',
       '/kalender',
       '/kalender',
-      '/dashboard',
+      '/',
     ])
   })
 })
