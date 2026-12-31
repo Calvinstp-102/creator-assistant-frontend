@@ -1,3 +1,4 @@
+import { u } from '../uji'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,7 +9,7 @@ import { useAkunStore } from '../stores/akun'
 
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
 // Zona di barat UTC: tanggal data tidak boleh mundur sehari.
-const orang = { id: 1, nama: 'Ani', email: 'ani@example.com', zona_waktu: 'America/Los_Angeles' }
+const orang = { id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'America/Los_Angeles' }
 
 type Jawaban = [number, object?]
 const data = (isi: unknown, kecukupan = 'cukup'): Jawaban => [
@@ -25,13 +26,13 @@ const halamanIsi = (items: unknown[], lain: object = {}) => ({
 const gagal: Jawaban = [500, { kode: 'x', pesan: 'Server sibuk.' }]
 
 const laporan = {
-  id: 1,
-  kanal_id: 7,
+  id: u(1),
+  kanal_id: u(7),
   minggu: '2026-12-14',
   sampai: '2026-12-20',
   minggu_ini: { views: 1200, menit_ditonton: 90, sub_masuk: 0, sub_keluar: null },
   minggu_lalu: { views: 1000, menit_ditonton: null, sub_masuk: 5, sub_keluar: 1 },
-  video_terbit: [{ id: 3, judul: null, terbit_pada: null }],
+  video_terbit: [{ id: u(3), judul: null, terbit_pada: null }],
   narasi: 'Satu video terbit.',
   narasi_dari_ai: true,
   terkirim_pada: null,
@@ -42,7 +43,7 @@ const arsip = (items: unknown[], kecukupan = 'cukup'): Jawaban => [
 ]
 
 const belum = (id: number, jenis: string, isi: object) => ({
-  id,
+  id: u(id),
   jenis,
   data: isi,
   dibaca_pada: null,
@@ -52,7 +53,7 @@ const daftarNotifikasi = (items: unknown[], belum_dibaca: number) =>
   data(halamanIsi(items, { belum_dibaca }), items.length ? 'cukup' : 'kosong')
 
 const episode = {
-  id: 4,
+  id: u(4),
   judul: 'Episode sambal',
   jadwal_pada: '2026-12-31',
   status: 'dijadwalkan',
@@ -186,7 +187,7 @@ describe('laporan', () => {
 
 describe('notifikasi', () => {
   const items = [
-    belum(1, 'laporan_siap', { laporan_id: 1, minggu: '2026-12-14' }),
+    belum(1, 'laporan_siap', { laporan_id: u(1), minggu: '2026-12-14' }),
     belum(2, 'lama_tidak_upload', { hari: 15, terakhir_terbit: '2026-12-15' }),
     belum(3, 'kanal_terputus', { dihapus_pada: '2027-01-05T20:00:00+00:00' }),
   ]
@@ -194,7 +195,7 @@ describe('notifikasi', () => {
   it('merangkai teks, menandai dibaca, dan memperbarui jumlah di menu', async () => {
     const { rute, kirim } = server({
       'GET /notifikasi?halaman=1': daftarNotifikasi(items, 3),
-      'POST /notifikasi/1/baca': [204],
+      [`POST /notifikasi/${u(1)}/baca`]: [204],
     })
     const { halaman } = await buka('/notifikasi')
 
@@ -209,7 +210,7 @@ describe('notifikasi', () => {
     await halaman.get('[data-aksi="baca"]').trigger('click')
     await flushPromises()
 
-    expect(kirim.map((k) => k.kunci)).toContain('POST /notifikasi/1/baca')
+    expect(kirim.map((k) => k.kunci)).toContain(`POST /notifikasi/${u(1)}/baca`)
     expect(halaman.get('header a[href="/notifikasi"]').attributes('aria-label')).toContain(
       '2 belum dibaca',
     )
@@ -226,7 +227,7 @@ describe('notifikasi', () => {
     const akun = useAkunStore()
     akun.pengguna = null
     await flushPromises()
-    akun.pengguna = { ...orang, id: 2 }
+    akun.pengguna = { ...orang, id: u(2) }
     await flushPromises()
 
     expect(halaman.get('header a[href="/notifikasi"]').attributes('aria-label')).not.toContain(
@@ -254,14 +255,14 @@ describe('kalender', () => {
 
   it('mengubah, menandai terbit, dan menghapus sesudah konfirmasi', async () => {
     const { kirim } = server({
-      'PATCH /kalender/4': data(episode),
-      'DELETE /kalender/4': [204],
+      [`PATCH /kalender/${u(4)}`]: data(episode),
+      [`DELETE /kalender/${u(4)}`]: [204],
     })
     const { halaman } = await buka('/kalender')
 
     await halaman.get('[data-aksi="terbit"]').trigger('click')
     await flushPromises()
-    expect(kirim.at(-1)).toEqual({ kunci: 'PATCH /kalender/4', isi: { status: 'terbit' } })
+    expect(kirim.at(-1)).toEqual({ kunci: `PATCH /kalender/${u(4)}`, isi: { status: 'terbit' } })
 
     await halaman.get('[data-aksi="ubah"]').trigger('click')
     await halaman.get('input[name="judul"]').setValue('Ganti')
@@ -279,7 +280,7 @@ describe('kalender', () => {
     expect(kirim).toHaveLength(sebelum)
     await halaman.get('[data-aksi="ya"]').trigger('click')
     await flushPromises()
-    expect(kirim.at(-1)?.kunci).toBe('DELETE /kalender/4')
+    expect(kirim.at(-1)?.kunci).toBe(`DELETE /kalender/${u(4)}`)
   })
 
   it('menampilkan pesan server dan menahan isian bila simpan ditolak', async () => {
