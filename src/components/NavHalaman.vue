@@ -6,7 +6,7 @@ defineEmits<{ ke: [halaman: number] }>()
 </script>
 
 <template>
-  <nav aria-label="Halaman daftar">
+  <nav class="halaman" aria-label="Halaman daftar">
     <button
       type="button"
       data-aksi="sebelumnya"
@@ -15,7 +15,7 @@ defineEmits<{ ke: [halaman: number] }>()
     >
       Sebelumnya
     </button>
-    Halaman {{ halaman }} dari {{ totalHalaman }} ({{ angka(total) }} item)
+    <span>Halaman {{ halaman }} dari {{ totalHalaman }} ({{ angka(total) }} item)</span>
     <button
       type="button"
       data-aksi="berikutnya"
@@ -26,3 +26,13 @@ defineEmits<{ ke: [halaman: number] }>()
     </button>
   </nav>
 </template>
+
+<style scoped>
+.halaman {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.75rem 0;
+}
+</style>
