@@ -2,7 +2,7 @@ import { createRouter, createWebHistory, type RouterHistory, type RouteRecordRaw
 import { useAkunStore } from './stores/akun'
 import AkunView from './views/AkunView.vue'
 import ChatView from './views/ChatView.vue'
-import DashboardView from './views/DashboardView.vue'
+import HariIniView from './views/HariIniView.vue'
 import IdeView from './views/IdeView.vue'
 import KalenderView from './views/KalenderView.vue'
 import KanalView from './views/KanalView.vue'
@@ -15,8 +15,8 @@ import StatusView from './views/StatusView.vue'
 import UndanganView from './views/UndanganView.vue'
 
 const routes: RouteRecordRaw[] = [
-  { path: '/', redirect: '/dashboard' },
-  { path: '/dashboard', component: DashboardView, meta: { perluMasuk: true } },
+  { path: '/', component: HariIniView, meta: { perluMasuk: true } },
+  { path: '/dashboard', redirect: '/' },
   { path: '/chat', component: ChatView, meta: { perluMasuk: true } },
   { path: '/ide', component: IdeView, meta: { perluMasuk: true } },
   { path: '/rencana', component: RencanaView, meta: { perluMasuk: true } },
@@ -40,7 +40,7 @@ export function buatRouter(history: RouterHistory) {
 
     const sudah = await useAkunStore().pastikan()
     if (tujuan.meta.perluMasuk) return sudah || '/masuk'
-    return sudah ? '/dashboard' : true
+    return sudah ? '/' : true
   })
 
   return router
