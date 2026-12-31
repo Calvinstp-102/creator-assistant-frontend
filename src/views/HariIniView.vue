@@ -225,7 +225,14 @@ async function kirimTanya() {
   const isi = tanya.value.trim()
   if (isi) chat.titipkan(isi)
   await router.push('/chat')
-  if (isi) await chat.kirimTitipan()
+  if (!isi) return
+  // Kuota habis: pertanyaan tetap di kotak, percakapan kosong tidak dibuat.
+  const tersedia = await api.kuota().then(
+    ({ data }) => data.tersedia,
+    () => true,
+  )
+  // Selagi menunggu, pengguna bisa sudah mengubah pertanyaan atau pindah percakapan.
+  if (tersedia && chat.dipilih === null && chat.titipan === isi) await chat.kirimTitipan()
 }
 
 const tujuan = (id: number, tab?: string) => ({ path: `/episode/${id}`, query: tab ? { tab } : {} })
@@ -279,6 +286,12 @@ onUnmounted(episode.tutup)
               </template>
               <template v-if="telat.length && kini[0]">
                 {{ ' ' }}{{ kini[0].t.nama }} “{{ kini[0].s.item.judul }}” jatuh hari ini.
+              </template>
+              <template v-if="kini.length > 1">
+                {{ ' ' }}
+                <RouterLink to="/kalender">
+                  {{ angka(kini.length - 1) }} lagi jatuh hari ini</RouterLink
+                >.
               </template>
             </template>
             <template v-else-if="!strips.length">
@@ -349,9 +362,11 @@ onUnmounted(episode.tutup)
         <div v-if="berikut" class="berikut">
           <span class="label">
             {{
-              berikut.t.tanggal <= hariIni
-                ? 'Sesudah itu, hari ini juga'
-                : `Berikutnya, ${tanggalHari(berikut.t.tanggal)}`
+              berikut.t.keadaan === 'telat'
+                ? `Juga telat, tenggat ${tanggalHari(berikut.t.tanggal)}`
+                : berikut.t.keadaan === 'kini'
+                  ? 'Sesudah itu, hari ini juga'
+                  : `Berikutnya, ${tanggalHari(berikut.t.tanggal)}`
             }}
           </span>
           <h2>{{ berikut.t.nama }}: {{ berikut.s.item.judul }}</h2>
