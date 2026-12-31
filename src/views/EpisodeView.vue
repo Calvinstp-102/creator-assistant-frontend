@@ -4,7 +4,7 @@ import KotakGagal from '../components/KotakGagal.vue'
 import KeadaanMemuat from '../components/KeadaanMemuat.vue'
 import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, GalatApi, pesanGalat } from '../api/klien'
+import { api, GalatApi, pesanGalat, POLA_UUID } from '../api/klien'
 import DialogEpisode from '../components/DialogEpisode.vue'
 import DialogHapus from '../components/DialogHapus.vue'
 import DrafKerangka from '../components/DrafKerangka.vue'
@@ -51,12 +51,12 @@ async function muat(): Promise<void> {
   dialog.value = undefined
   galatHapus.value = ''
   mengirim.value = false
-  if (!/^\d{1,15}$/.test(teks)) {
+  if (!POLA_UUID.test(teks)) {
     keadaan.value = 'tidak-ada'
     return
   }
   try {
-    const { data: item } = await api.satuKalender(Number(teks))
+    const { data: item } = await api.satuKalender(teks)
     if (ini !== urutan) return
     bawaan.value = item.status === 'terbit' ? 'sesudah' : 'persiapan'
     keadaan.value = 'ada'
@@ -164,7 +164,7 @@ async function hapus() {
   try {
     await kalender.hapus(id)
     // Sudah pindah ke episode atau halaman lain: jangan ditarik.
-    if (rute.params.id !== String(id)) return
+    if (rute.params.id !== id) return
     kalender.fokusJadwal = true
     await router.replace('/kalender')
   } catch (e) {
