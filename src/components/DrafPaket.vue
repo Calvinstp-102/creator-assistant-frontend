@@ -5,6 +5,7 @@ import { angka } from '../format'
 import { berubah, byte, MAKS_TRANSKRIP_BYTE, useDrafStore } from '../stores/draf'
 import { useEpisodeStore } from '../stores/episode'
 import { useKalenderStore } from '../stores/kalender'
+import BidangBaca from './BidangBaca.vue'
 import { angkaDiTeks, pakaiSalin } from './teksDraf'
 
 const NAMA_PLATFORM: Record<Platform, string> = {
@@ -25,6 +26,14 @@ const server = computed(() => entri.value.keadaan.isi!.data)
 const isi = computed(() => entri.value.paket)
 
 const konfirmasi = ref(false)
+/** Bidang yang sedang jadi isian; satu saja. */
+const buka = ref('')
+const petunjuk = computed(() => `petunjuk-paket-${props.id}`)
+
+async function simpan() {
+  await data.simpan(props.id, 'paket')
+  if (!entri.value?.galat.paket) buka.value = ''
+}
 const judulDiganti = ref('')
 const { pesan, salin } = pakaiSalin()
 
@@ -51,6 +60,7 @@ interface Bidang {
   huruf: number
   cek: string
   judul: boolean
+  berubah: boolean
   ubah: (nilai: string) => void
 }
 
@@ -59,6 +69,13 @@ const bidang = computed<Bidang[]>(() => {
   if (!p) return []
   const { batas } = server.value
   const dicek = server.value.paket?.angka_dicek ?? []
+  const asal = server.value.paket?.isi
+  const teksAsal: Record<string, string | undefined> = {
+    deskripsi: asal?.deskripsi,
+    catatan_episode: asal?.catatan_episode,
+    ...asal?.caption,
+    ...Object.fromEntries((asal?.judul ?? []).map((t, i) => [`judul-${i}`, t])),
+  }
   const satu = (
     kunci: string,
     nama: string,
@@ -74,6 +91,7 @@ const bidang = computed<Bidang[]>(() => {
     huruf: kunci === 'x' ? teks.length : [...teks].length,
     cek: angkaDiTeks(teks, dicek).join(', '),
     judul: kunci.startsWith('judul'),
+    berubah: teks !== teksAsal[kunci],
     ubah,
   })
   return [
@@ -125,51 +143,58 @@ async function pakaiJudul(judul: string) {
   <section aria-labelledby="judul-paket">
     <h3 id="judul-paket">Sesudah rekaman: Paket terbit</h3>
 
-    <form data-form="paket" @submit.prevent="minta">
-      <label
-        >Catatan isi episode (minimal 30 huruf bila tanpa transkrip)
-        <textarea
-          v-model="entri.form.catatan"
-          name="catatan"
-          rows="4"
-          :maxlength="MAKS_CATATAN"
-          :readonly="dibuat"
-        ></textarea>
-      </label>
-      <p>
-        <small>{{ angka(entri.form.catatan.length) }} / {{ angka(MAKS_CATATAN) }} huruf</small>
-      </p>
-      <label
-        >Transkrip (boleh kosong)
-        <textarea
-          v-model="entri.form.transkrip"
-          name="transkrip"
-          rows="6"
-          aria-describedby="ket-transkrip"
-          :readonly="dibuat"
-        ></textarea>
-      </label>
-      <p id="ket-transkrip">
-        <small
-          >{{ angka(ukuran) }} / {{ angka(MAKS_TRANSKRIP_BYTE) }} byte. Transkrip dan catatan
-          dikirim ke Claude. Transkrip tidak disimpan. Hapus dulu hal pribadi tamu.</small
-        >
-      </p>
-      <p v-if="ukuran > MAKS_TRANSKRIP_BYTE" role="alert">
-        Transkrip terlalu panjang. Potong dulu sebelum membuat paket.
-      </p>
+    <details :open="!server.paket">
+      <summary>
+        Bahan paket (catatan, transkrip) dan buat ulang{{
+          entri.form.transkrip ? ' - ada transkrip terisi' : ''
+        }}
+      </summary>
+      <form data-form="paket" @submit.prevent="minta">
+        <label
+          >Catatan isi episode (minimal 30 huruf bila tanpa transkrip)
+          <textarea
+            v-model="entri.form.catatan"
+            name="catatan"
+            rows="4"
+            :maxlength="MAKS_CATATAN"
+            :readonly="dibuat"
+          ></textarea>
+        </label>
+        <p>
+          <small>{{ angka(entri.form.catatan.length) }} / {{ angka(MAKS_CATATAN) }} huruf</small>
+        </p>
+        <label
+          >Transkrip (boleh kosong)
+          <textarea
+            v-model="entri.form.transkrip"
+            name="transkrip"
+            rows="6"
+            aria-describedby="ket-transkrip"
+            :readonly="dibuat"
+          ></textarea>
+        </label>
+        <p id="ket-transkrip">
+          <small
+            >{{ angka(ukuran) }} / {{ angka(MAKS_TRANSKRIP_BYTE) }} byte. Transkrip dan catatan
+            dikirim ke Claude. Transkrip tidak disimpan. Hapus dulu hal pribadi tamu.</small
+          >
+        </p>
+        <p v-if="ukuran > MAKS_TRANSKRIP_BYTE" role="alert">
+          Transkrip terlalu panjang. Potong dulu sebelum membuat paket.
+        </p>
 
-      <div v-if="konfirmasi">
-        <p>Paket yang ada akan ditimpa, termasuk ubahan yang belum disimpan. Kuota terpotong.</p>
-        <button type="button" data-aksi="timpa" :disabled="!bolehBuat" @click="timpa">
-          Ya, buat ulang
+        <div v-if="konfirmasi">
+          <p>Paket yang ada akan ditimpa, termasuk ubahan yang belum disimpan. Kuota terpotong.</p>
+          <button type="button" data-aksi="timpa" :disabled="!bolehBuat" @click="timpa">
+            Ya, buat ulang
+          </button>
+          <button type="button" @click="konfirmasi = false">Batal</button>
+        </div>
+        <button v-else type="submit" :disabled="!bolehBuat">
+          {{ server.paket ? 'Buat ulang paket' : 'Buat paket terbit' }}
         </button>
-        <button type="button" @click="konfirmasi = false">Batal</button>
-      </div>
-      <button v-else type="submit" :disabled="!bolehBuat">
-        {{ server.paket ? 'Buat ulang paket' : 'Buat paket terbit' }}
-      </button>
-    </form>
+      </form>
+    </details>
 
     <p v-if="memproses" role="status">
       Sedang menyusun paket terbit. Bisa lebih dari satu menit...
@@ -178,8 +203,11 @@ async function pakaiJudul(judul: string) {
     <p v-if="entri.galat.paket" role="alert">{{ entri.galat.paket }}</p>
 
     <p v-if="!isi">Belum ada paket terbit.</p>
-    <form v-else data-form="isi-paket" @submit.prevent="data.simpan(id, 'paket')">
+    <form v-else data-form="isi-paket" @submit.prevent="simpan">
       <p>Tidak ada yang diunggah otomatis. Baca dulu sebelum dipakai.</p>
+      <p :id="petunjuk" class="kecil">
+        Klik teks untuk mengubah (keyboard: Tab ke teks lalu Enter, Esc untuk selesai).
+      </p>
       <div v-if="entri.bentrok.paket" data-uji="bentrok">
         <p role="alert">
           Paket terbit di server sudah berubah, sedangkan ubahan Anda belum disimpan. Pilih salah
@@ -205,15 +233,25 @@ async function pakaiJudul(judul: string) {
       <p v-if="angkaLain" class="cek">cek angka ini: {{ angkaLain }}</p>
 
       <div v-for="b in bidang" :key="b.kunci" :data-bidang="b.kunci">
-        <label
-          >{{ b.nama }}
-          <textarea
-            :value="b.teks"
-            :rows="b.judul ? 2 : b.kunci === 'deskripsi' ? 8 : 4"
-            :readonly="terkunci"
-            @input="b.ubah(($event.target as HTMLTextAreaElement).value)"
-          ></textarea>
-        </label>
+        <BidangBaca
+          :nama="b.nama"
+          :petunjuk="petunjuk"
+          :terbuka="buka === b.kunci"
+          :berubah="b.berubah"
+          @buka="buka = b.kunci"
+          @tutup="buka = ''"
+        >
+          <template #baca>{{ b.teks || '(kosong)' }}</template>
+          <label
+            >{{ b.nama }}
+            <textarea
+              :value="b.teks"
+              :rows="b.judul ? 2 : b.kunci === 'deskripsi' ? 8 : 4"
+              :readonly="terkunci"
+              @input="b.ubah(($event.target as HTMLTextAreaElement).value)"
+            ></textarea>
+          </label>
+        </BidangBaca>
         <small data-uji="hitung">
           {{ angka(b.huruf) }}<template v-if="b.batas !== null"> / {{ angka(b.batas) }}</template>
           huruf
