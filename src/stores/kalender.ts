@@ -37,6 +37,7 @@ export const useKalenderStore = defineStore('kalender', () => {
     await Promise.all([isi.muat(() => api.kalender(halaman.value)), lain])
   }
   async function muatPapan(): Promise<void> {
+    if (!awalPapan.value) return
     await Promise.all([
       isiPapan.muat(() => {
         const rentang = rentangPapan(awalPapan.value)
@@ -45,7 +46,10 @@ export const useKalenderStore = defineStore('kalender', () => {
       isiTunggakan.muat(() => api.tertunggak()),
     ])
   }
-  const segarkan = async () => void (await Promise.all([muat(), muatPapan()]))
+  /** Halaman Jadwal belum pernah dibuka: tidak ada yang disegarkan, ia memuat sendiri nanti. */
+  const segarkan = async () => {
+    if (awalPapan.value) await Promise.all([muat(), muatPapan()])
+  }
 
   /** Dipanggil App.vue saat akun berganti. */
   function kosongkan(): void {
