@@ -22,7 +22,8 @@ fieldset {
   min-width: 0;
   margin: 0 0 0.5rem;
 }
-form[data-form^='isi'] > label,
+form[data-form^='isi'] > .bidang,
+.bagian,
 [data-bidang] {
   border-top: 1px solid var(--garis);
   padding-top: 0.5rem;
@@ -34,4 +35,18 @@ button {
 .lebih {
   color: #7a4100;
   font-weight: bold;
+}
+
+summary {
+  min-height: 44px;
+  padding: 0.6rem 0;
+  cursor: pointer;
+  font: 600 1rem/1.4 var(--sempit);
+}
+.judul-bagian,
+.poin {
+  display: block;
+}
+.judul-bagian {
+  font-weight: 600;
 }
