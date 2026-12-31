@@ -82,7 +82,7 @@ watch(
 )
 
 /** true bila berhasil. Daftar dimuat ulang sebelum aksi berikutnya diizinkan. */
-function aksiTahap(aksi: (id: number) => Promise<unknown>): Promise<boolean> {
+function aksiTahap(aksi: (id: string) => Promise<unknown>): Promise<boolean> {
   const id = data.item?.id
   if (id === undefined) return Promise.resolve(false)
   return data.jalankan(async () => {
