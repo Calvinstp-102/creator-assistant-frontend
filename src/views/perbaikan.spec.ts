@@ -91,32 +91,27 @@ afterEach(() => {
 describe('form ubah mengikuti perubahan dari luar form', () => {
   const terbit = item(4, 'Episode sambal', { status: 'terbit', terbit_pada: '2026-12-30' })
 
-  it.each(['[data-aksi="terbit"]', '[data-aksi="panel-terbit"]'])(
-    'Simpan sesudah Tandai terbit (%s) tidak membatalkan terbit',
-    async (tombol) => {
-      const { kiriman } = server({ 'PATCH /kalender/4': data(terbit) })
-      const { klik, kirim, nilai } = await buka('/kalender')
-      await klik('[data-item="4"]')
-      await klik('[data-aksi="ubah-jadwal"]')
-      expect(nilai('status')).toBe('dijadwalkan')
+  it('Simpan sesudah Tandai terbit di halaman episode tidak membatalkan terbit', async () => {
+    const { kiriman } = server({ 'PATCH /kalender/4': data(terbit) })
+    const { klik, kirim, nilai } = await buka('/episode/4')
+    await klik('[data-aksi="ubah-jadwal"]')
+    expect(nilai('status')).toBe('dijadwalkan')
 
-      await klik(tombol)
-      expect(nilai('status')).toBe('terbit')
-      expect(nilai('terbit_pada')).toBe('2026-12-30')
+    await klik('[data-aksi="panel-terbit"]')
+    expect(nilai('status')).toBe('terbit')
+    expect(nilai('terbit_pada')).toBe('2026-12-30')
 
-      await kirim('form.isian')
-      expect(kiriman['PATCH /kalender/4']).toMatchObject({
-        status: 'terbit',
-        terbit_pada: '2026-12-30',
-      })
-    },
-  )
+    await kirim('form.isian')
+    expect(kiriman['PATCH /kalender/4']).toMatchObject({
+      status: 'terbit',
+      terbit_pada: '2026-12-30',
+    })
+  })
 
   it('mempertahankan ketikan judul yang belum disimpan', async () => {
     server({ 'PATCH /kalender/4': data(terbit) })
     const { halaman, klik, nilai } = await buka('/kalender')
-    await klik('[data-item="4"]')
-    await klik('[data-aksi="ubah-jadwal"]')
+    await klik('[data-aksi="ubah"]')
     await halaman.get('[name="judul"]').setValue('Ketikan saya')
 
     await klik('[data-aksi="terbit"]')
@@ -135,7 +130,7 @@ describe('tunggakan bulan lalu', () => {
     const tagihan = halaman.get('[data-bagian="tagihan"]').text().replace(/\s+/g, ' ')
     expect(tagihan).toContain('Tenggat editnya Rabu, 18 November.')
     expect(halaman.findAll('.lajur .kotak').map((s) => s.attributes('href'))).toContain(
-      '/kalender?episode=30',
+      '/episode/30',
     )
   })
 
@@ -148,11 +143,16 @@ describe('tunggakan bulan lalu', () => {
     expect(halaman.find('[data-item="30"]').exists()).toBe(false)
   })
 
-  it('membuka episode dari alamat', async () => {
-    server({ ...rute, 'GET /kalender/30/tahap': data({ items: [] }) })
-    const { halaman } = await buka('/kalender?episode=30')
+  it('mengalihkan alamat lama ?episode= ke halaman episode', async () => {
+    server({
+      ...rute,
+      'GET /kalender?halaman=1': halamanDari([lama]),
+      'GET /kalender/30/tahap': data({ items: [] }),
+    })
+    const { halaman, router } = await buka('/kalender?episode=30')
+    expect(router.currentRoute.value.path).toBe('/episode/30')
 
-    expect(halaman.get('#judul-panel').text()).toContain('Episode lama')
+    expect(halaman.get('#judul-episode').text()).toContain('Episode lama')
     expect(halaman.find('dialog').exists()).toBe(false)
   })
 
