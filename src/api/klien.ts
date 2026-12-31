@@ -237,8 +237,11 @@ export interface AngkaEpisode {
   hari7: AngkaHari | null
 }
 
+export type RingkasTahap = Pick<Tahap, 'tahap' | 'tenggat' | 'selesai_pada'>
+export type ItemBulan = KalenderItem & { tahap: RingkasTahap[] }
+
 export interface BulanKalender {
-  items: KalenderItem[]
+  items: ItemBulan[]
   /** true bila item bulan itu lebih dari batas server. */
   terpotong: boolean
   momen: Momen[]
@@ -653,11 +656,26 @@ function angkaEpisode(nilai: unknown): nilai is AngkaEpisode {
 const halamanKalender = (nilai: unknown): nilai is Berhalaman<KalenderItem> =>
   berhalaman(nilai, kalenderItem)
 
+function itemBulan(nilai: unknown): nilai is ItemBulan {
+  return (
+    objek(nilai) &&
+    kalenderItem(nilai) &&
+    Array.isArray(nilai.tahap) &&
+    nilai.tahap.every(
+      (t: unknown) =>
+        objek(t) &&
+        namaTahap(t.tahap) &&
+        typeof t.tenggat === 'string' &&
+        teksAtauKosong(t.selesai_pada),
+    )
+  )
+}
+
 function bulanKalender(nilai: unknown): nilai is BulanKalender {
   return (
     objek(nilai) &&
     Array.isArray(nilai.items) &&
-    nilai.items.every(kalenderItem) &&
+    nilai.items.every(itemBulan) &&
     typeof nilai.terpotong === 'boolean' &&
     Array.isArray(nilai.momen) &&
     nilai.momen.every(momen) &&
