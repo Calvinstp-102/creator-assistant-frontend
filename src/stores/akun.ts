@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { api, GalatApi, padaBelumMasuk, pesanGalat, type Pengguna } from '../api/klien'
+import { useDrafStore } from './draf'
 
 export const useAkunStore = defineStore('akun', () => {
   // undefined: belum diperiksa. null: belum masuk.
@@ -38,7 +39,13 @@ export const useAkunStore = defineStore('akun', () => {
     setel((await api.terimaUndangan({ token, nama, sandi })).data)
 
   async function keluar(): Promise<void> {
-    await api.keluar()
+    const draf = useDrafStore()
+    await api.keluar().catch((e: unknown) => {
+      // Sesi sudah habis saat menekan Keluar: niatnya tetap keluar.
+      if (e instanceof GalatApi && e.status === 401) draf.kosongkan()
+      throw e
+    })
+    draf.kosongkan()
     pengguna.value = null
   }
 
@@ -48,6 +55,7 @@ export const useAkunStore = defineStore('akun', () => {
     catatan.value = data.dicabut_di_google
       ? 'Akun dan semua datanya sudah dihapus.'
       : 'Akun dan datanya sudah dihapus, tetapi akses di Google belum tercabut. Cabut sendiri di myaccount.google.com/permissions.'
+    useDrafStore().kosongkan()
     pengguna.value = null
     return data.dicabut_di_google
   }
