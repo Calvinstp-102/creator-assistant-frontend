@@ -4,6 +4,8 @@
   display: block;
   width: 100%;
   min-height: 44px;
+  /* Jarak dari gaya button global memakan lebar judul di papan tegak. */
+  gap: 0;
   padding: 0;
   overflow: hidden;
   text-align: left;
