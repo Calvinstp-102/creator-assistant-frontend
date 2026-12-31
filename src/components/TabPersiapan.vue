@@ -379,6 +379,9 @@ ul {
   padding: 0;
   border: 0;
 }
+.tambah {
+  margin-top: 1rem;
+}
 .tambah .bidang {
   flex: 1 1 14rem;
 }
