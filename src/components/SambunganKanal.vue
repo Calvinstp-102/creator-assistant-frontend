@@ -108,7 +108,7 @@ function tanya(item: Kanal) {
   konfirmasi.value = item
 }
 
-async function putus(id: number) {
+async function putus(id: string) {
   memutus.value = true
   galat.value = ''
   await kanal.putus(id).then(
