@@ -18,6 +18,7 @@ const episode = (id: number, judul: string) => ({
   status: 'ide',
   terbit_pada: null,
   video_id: null,
+  tahap: [],
 })
 
 type Jawaban = [number, object?]
@@ -79,6 +80,12 @@ function server(lain: Record<string, Jawaban> = {}) {
       halaman: 1,
       total_halaman: 1,
       total: 2,
+    }),
+    'GET /kalender/bulan?bulan=2027-01': data({
+      items: [],
+      terpotong: false,
+      momen: [],
+      target: null,
     }),
     'GET /kalender/bulan?bulan=2026-12': data({
       items: [],
@@ -281,6 +288,28 @@ describe('ubahan tidak hilang', () => {
 })
 
 describe('kerangka', () => {
+  it('layar rekam menampilkan satu kartu per kalimat, poin, dan pertanyaan', async () => {
+    server({ 'GET /kalender/7/draf': keadaan({ kerangka }) })
+    const { halaman, klik } = await buka()
+    await halaman.get('[name="pembuka"]').setValue('Halo semua. Apa kabar?')
+    await klik('[data-aksi="rekam"]')
+
+    const layar = halaman.get('dialog')
+    expect(layar.text()).toContain('1 dari 6')
+    expect(layar.get('p').text()).toBe('Halo semua.')
+
+    await layar.trigger('keydown', { key: 'ArrowLeft' })
+    expect(layar.get('p').text()).toBe('Halo semua.')
+    await klik('[data-aksi="maju-kartu"]')
+    await layar.trigger('keydown', { key: 'ArrowRight' })
+    expect(layar.get('p').text()).toBe('Sejak 2019')
+    await klik('[data-aksi="maju-kartu"]')
+    expect(layar.text()).toContain('cek angka ini: 3000')
+
+    await klik('[data-aksi="tutup-rekam"]')
+    expect(halaman.find('dialog').exists()).toBe(false)
+    expect(halaman.text()).toContain('Ada ubahan yang belum disimpan.')
+  })
   it('membuat, menyunting, menyimpan, dan menyalin sebagai teks biasa', async () => {
     const { kiriman } = server({
       'POST /kalender/7/draf/kerangka': keadaan({ kerangka }),
@@ -300,7 +329,7 @@ describe('kerangka', () => {
       tamu: 'Budi',
     })
     expect(isian('[name="pembuka"]')).toBe('Halo <b>semua</b>')
-    expect(halaman.find('b').exists()).toBe(false)
+    expect(halaman.find('.panel b').exists()).toBe(false)
     expect(halaman.text()).toContain('Pertanyaan untuk tamu')
     expect(halaman.text()).toContain('cek angka ini: 3000')
 
