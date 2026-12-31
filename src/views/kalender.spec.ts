@@ -198,11 +198,13 @@ describe('jadwal mingguan', () => {
   })
 
   it('membuka halaman episode dari keping, dan dialog dari sana atau tanggal', async () => {
-    server({ 'GET /kalender/4/tahap': data({ items: [] }) })
-    // Halaman episode mencari item di daftar.
+    server({
+      'GET /kalender/4': data(item(4, 'Episode sambal')),
+      'GET /kalender/4/tahap': data({ items: [] }),
+    })
     const { halaman, klik, nilai } = await buka()
     await klik(strip(4))
-    expect(halaman.text()).toContain('Episode tidak ditemukan')
+    expect(halaman.get('#judul-episode').text()).toBe('Episode sambal')
     await halaman.get('header nav a[href="/kalender"]').trigger('click')
     await flushPromises()
 
@@ -215,12 +217,7 @@ describe('jadwal mingguan', () => {
 
   it('mengubah dari halaman episode', async () => {
     server({
-      'GET /kalender?halaman=1': data({
-        items: [item(4, 'Episode sambal')],
-        halaman: 1,
-        total_halaman: 1,
-        total: 1,
-      }),
+      'GET /kalender/4': data(item(4, 'Episode sambal')),
       'GET /kalender/4/tahap': data({ items: [] }),
     })
     const { halaman, klik, nilai } = await buka()
