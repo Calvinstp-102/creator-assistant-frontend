@@ -1,3 +1,4 @@
+import { u } from '../uji'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,7 +10,7 @@ import { useKalenderStore } from '../stores/kalender'
 
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
 // Zona di barat UTC.
-const orang = { id: 1, nama: 'Ani', email: 'ani@example.com', zona_waktu: 'America/Los_Angeles' }
+const orang = { id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'America/Los_Angeles' }
 
 type Jawaban = [number, object?]
 const data = (isi: unknown, kecukupan = 'cukup'): Jawaban => [
@@ -21,7 +22,7 @@ const sebulan = (items: unknown[], terpotong = false) =>
 const gagal: Jawaban = [500, { kode: 'x', pesan: 'Server sibuk.' }]
 
 const item = (id: number, judul: string, isi: object = {}) => ({
-  id,
+  id: u(id),
   judul,
   jadwal_pada: '2026-12-31',
   status: 'dijadwalkan',
@@ -86,7 +87,7 @@ async function buka(alamat = '/kalender') {
 
 const judulPapan = '#judul-papan'
 const tanggal = (iso: string) => `[data-tanggal="${iso}"]`
-const strip = (id: number) => `[data-item="${id}"]`
+const strip = (id: number) => `[data-item="${u(id)}"]`
 const tahap = (nama: string, tenggat: string, selesai_pada: string | null = null) => ({
   tahap: nama,
   tenggat,
@@ -199,8 +200,8 @@ describe('jadwal mingguan', () => {
 
   it('membuka halaman episode dari keping, dan dialog dari sana atau tanggal', async () => {
     server({
-      'GET /kalender/4': data(item(4, 'Episode sambal')),
-      'GET /kalender/4/tahap': data({ items: [] }),
+      [`GET /kalender/${u(4)}`]: data(item(4, 'Episode sambal')),
+      [`GET /kalender/${u(4)}/tahap`]: data({ items: [] }),
     })
     const { halaman, klik, nilai } = await buka()
     await klik(strip(4))
@@ -217,8 +218,8 @@ describe('jadwal mingguan', () => {
 
   it('mengubah dari halaman episode', async () => {
     server({
-      'GET /kalender/4': data(item(4, 'Episode sambal')),
-      'GET /kalender/4/tahap': data({ items: [] }),
+      [`GET /kalender/${u(4)}`]: data(item(4, 'Episode sambal')),
+      [`GET /kalender/${u(4)}/tahap`]: data({ items: [] }),
     })
     const { halaman, klik, nilai } = await buka()
     await klik(strip(4))
@@ -257,7 +258,7 @@ describe('jadwal mingguan', () => {
     const { halaman, klik, nilai } = await buka()
 
     expect(halaman.get('[data-aksi="belum-berjadwal"]').text()).toBe('Tukang cukur')
-    expect(halaman.findAll('a[href="/episode/9"]')).toHaveLength(1)
+    expect(halaman.findAll(`a[href="/episode/${u(9)}"]`)).toHaveLength(1)
     expect(halaman.findAll('[data-aksi="terbit"]')).toHaveLength(1)
 
     await klik('[data-aksi="beri-tanggal"]')
@@ -296,16 +297,16 @@ describe('jadwal mingguan', () => {
   it('menyegarkan papan dan daftar sesudah tambah, ubah, dan hapus', async () => {
     const { minta } = server({
       'POST /kalender': [201, { data: item(6, 'Baru'), meta }],
-      'PATCH /kalender/4': data(item(4, 'Episode sambal')),
-      'DELETE /kalender/4': [204],
+      [`PATCH /kalender/${u(4)}`]: data(item(4, 'Episode sambal')),
+      [`DELETE /kalender/${u(4)}`]: [204],
     })
     const { halaman } = await buka()
     const toko = useKalenderStore()
 
     for (const aksi of [
       () => toko.buat(item(6, 'Baru') as never),
-      () => toko.ubah(4, { judul: 'Ganti' }),
-      () => toko.hapus(4),
+      () => toko.ubah(u(4), { judul: 'Ganti' }),
+      () => toko.hapus(u(4)),
     ]) {
       minta.length = 0
       await aksi()
@@ -332,9 +333,9 @@ describe('jadwal mingguan', () => {
 describe('jadwal dekat', () => {
   it('menampilkan notifikasi dengan jadwal, sisa hari, dan tautan kalender', async () => {
     const notifikasi = (id: number, sisa_hari: number) => ({
-      id,
+      id: u(id),
       jenis: 'jadwal_dekat',
-      data: { kalender_item_id: 4, judul: 'Sambal', jadwal_pada: '2027-01-03', sisa_hari },
+      data: { kalender_item_id: u(4), judul: 'Sambal', jadwal_pada: '2027-01-03', sisa_hari },
       dibaca_pada: null,
       dibuat_pada: '2026-12-31T03:00:00+00:00',
     })
@@ -352,6 +353,6 @@ describe('jadwal dekat', () => {
     expect(halaman.text()).toContain('Episode "Sambal" dijadwalkan 3 Januari 2027.')
     expect(halaman.text()).toContain('Tinggal 3 hari saat pengingat dibuat.')
     expect(halaman.text()).toContain('Pengingat dibuat pada hari jadwalnya.')
-    expect(halaman.get('li a').attributes('href')).toBe('/episode/4')
+    expect(halaman.get('li a').attributes('href')).toBe(`/episode/${u(4)}`)
   })
 })
