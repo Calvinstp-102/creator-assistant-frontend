@@ -106,8 +106,13 @@ onMounted(() => data.keHalaman(1))
       <p v-if="data.daftar.isi.meta.kecukupan === 'kosong'">Belum ada notifikasi.</p>
       <template v-else>
         <p>{{ data.belumDibaca }} belum dibaca.</p>
-        <ul>
-          <li v-for="n in data.daftar.isi.data.items" :key="n.id">
+        <ul class="daftar-kartu">
+          <li
+            v-for="n in data.daftar.isi.data.items"
+            :key="n.id"
+            class="kartu"
+            :class="{ dibaca: n.dibaca_pada !== null }"
+          >
             <p :class="{ baru: n.dibaca_pada === null }">
               <span v-if="n.dibaca_pada === null">Baru: </span>{{ isi(n).teks }}
               <RouterLink :to="isi(n).tujuan">{{ isi(n).tautan }}</RouterLink>
@@ -138,18 +143,17 @@ onMounted(() => data.keHalaman(1))
 
 <style scoped>
 main {
-  max-width: 40rem;
+  max-width: 48rem;
 }
-ul {
-  list-style: none;
-  padding: 0;
-}
-li {
-  border-bottom: 1px solid #e7e7e7;
-  padding-bottom: 0.5rem;
+p {
+  margin-top: 0;
 }
 .baru {
   font-weight: 600;
+}
+.dibaca {
+  border-left-color: var(--garis);
+  box-shadow: none;
 }
 small {
   margin-right: 1rem;
