@@ -18,5 +18,5 @@ export const usePengaturanStore = defineStore('pengaturan', () => {
     await api.simpanPengaturan(baru)
   }
 
-  return { data, buka, muat, simpan }
+  return { data, buka, muat, simpan, kosongkan: isi.kosongkan }
 })
