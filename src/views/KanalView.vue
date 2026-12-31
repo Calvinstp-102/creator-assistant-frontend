@@ -87,10 +87,15 @@ onMounted(kanal.muat)
     <template v-else>
       <template v-if="kanal.keadaan.daftar.length === 0">
         <p>Belum ada kanal yang tersambung. Akses yang diminta hanya untuk membaca.</p>
-        <a href="/api/kanal/oauth/mulai">Hubungkan kanal YouTube</a>
+        <a class="tombol" href="/api/kanal/oauth/mulai">Hubungkan kanal YouTube</a>
       </template>
 
-      <section v-for="item in kanal.keadaan.daftar" :key="item.id">
+      <section
+        v-for="item in kanal.keadaan.daftar"
+        :key="item.id"
+        class="kartu"
+        :class="{ lewat: item.status !== 'aktif' }"
+      >
         <h2>{{ item.judul ?? 'Kanal tanpa judul' }}</h2>
         <p v-if="item.status === 'aktif'">Status: tersambung.</p>
         <template v-else>
@@ -103,7 +108,7 @@ onMounted(kanal.muat)
             Data kanal dihapus pada {{ waktu(item.dihapus_pada) }} bila tidak disambung lagi.
           </p>
           <p>Selama aplikasi Google ini berstatus Testing, sambungan perlu diulang tiap 7 hari.</p>
-          <p><a href="/api/kanal/oauth/mulai">Sambungkan lagi</a></p>
+          <p><a class="tombol" href="/api/kanal/oauth/mulai">Sambungkan lagi</a></p>
         </template>
 
         <p v-if="item.data_sampai">Data sampai tanggal {{ tanggal(item.data_sampai) }}.</p>
@@ -115,14 +120,20 @@ onMounted(kanal.muat)
         </p>
         <p v-if="item.video_gagal">Sebagian data per video gagal diambil pada rekaman terakhir.</p>
 
-        <template v-if="konfirmasi === item.id">
+        <div v-if="konfirmasi === item.id" class="konfirmasi">
           <p>Akses di Google dicabut dan data kanal dihapus. Tidak bisa dibatalkan.</p>
-          <button type="button" data-aksi="ya" :disabled="memutus" @click="putus(item.id)">
+          <button
+            type="button"
+            class="bahaya"
+            data-aksi="ya"
+            :disabled="memutus"
+            @click="putus(item.id)"
+          >
             Ya, putuskan dan hapus data
           </button>
           <button type="button" :disabled="memutus" @click="konfirmasi = undefined">Batal</button>
-        </template>
-        <button v-else type="button" data-aksi="putus" @click="konfirmasi = item.id">
+        </div>
+        <button v-else type="button" class="bahaya" data-aksi="putus" @click="konfirmasi = item.id">
           Putuskan kanal
         </button>
       </section>
@@ -133,3 +144,15 @@ onMounted(kanal.muat)
     </template>
   </main>
 </template>
+
+<style scoped>
+main {
+  max-width: 48rem;
+}
+.lewat {
+  border-left-color: var(--merah);
+}
+.konfirmasi button {
+  margin-right: 0.5rem;
+}
+</style>
