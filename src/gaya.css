@@ -353,6 +353,47 @@ button.bahaya:hover:not(:disabled) {
   margin-top: 0.5rem;
 }
 
+/* Isian di dialog dan lembar desain baru. */
+.bidang {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 0.8rem;
+  font-weight: 600;
+}
+.bidang input,
+.bidang select,
+.bidang textarea {
+  width: 100%;
+  font-weight: 400;
+}
+.aksi-dialog {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+
+/* Label kecil berwarna untuk status atau asal. */
+.tag {
+  display: inline-block;
+  padding: 2px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tag.soft {
+  background: var(--soft);
+}
+.tag.ink {
+  background: var(--ink);
+  color: var(--bg);
+}
+.tag.lime {
+  background: var(--lime);
+  color: var(--di-terang);
+}
+
 /* Halaman sebelum masuk: satu lembar di tengah. */
 main.pintu {
   max-width: 26rem;
