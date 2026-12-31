@@ -76,8 +76,8 @@ function isi(n: Notifikasi): { teks: string; tujuan: string; tautan: string } {
     case 'tonggak_subscriber':
       return {
         teks: `Selamat! Kanal Anda sudah mencapai ${angka(n.data.jumlah)} subscriber.`,
-        tujuan: '/dashboard',
-        tautan: 'Buka dashboard',
+        tujuan: '/',
+        tautan: 'Buka Hari ini',
       }
   }
 }
