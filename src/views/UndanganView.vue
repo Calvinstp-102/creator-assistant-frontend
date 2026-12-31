@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { pesanGalat } from '../api/klien'
+import PintuMasuk from '../components/PintuMasuk.vue'
 import { useAkunStore } from '../stores/akun'
 
 const akun = useAkunStore()
@@ -25,35 +26,52 @@ async function kirim() {
 </script>
 
 <template>
-  <main class="pintu">
-    <p class="merek-pintu">Creator Assistant</p>
-    <h1>Terima undangan</h1>
-    <p v-if="!token" role="alert">
-      Tautan undangan tidak lengkap. Buka lagi tautan yang Anda terima.
-    </p>
-    <template v-else>
+  <PintuMasuk>
+    <div v-if="!token" class="putus">
+      <h1>Terima undangan</h1>
+      <p role="alert">Tautan undangan tidak lengkap. Buka lagi tautan yang Anda terima.</p>
+      <p>Salin ulang seluruh tautan dari emailmu, atau minta undangan baru.</p>
+    </div>
+    <form v-else class="lembar pintu-isian" @submit.prevent="kirim">
+      <h1>Terima undangan</h1>
+      <label class="bidang">
+        Nama
+        <input v-model="nama" name="nama" autocomplete="name" maxlength="100" required />
+      </label>
+      <label class="bidang">
+        Sandi (minimal 10 karakter)
+        <input
+          v-model="sandi"
+          type="password"
+          name="sandi"
+          autocomplete="new-password"
+          minlength="10"
+          maxlength="72"
+          required
+        />
+      </label>
       <p v-if="galat" role="alert">{{ galat }}</p>
-      <form class="lembar" @submit.prevent="kirim">
-        <p>
-          <label
-            >Nama <input v-model="nama" name="nama" autocomplete="name" maxlength="100" required
-          /></label>
-        </p>
-        <p>
-          <label
-            >Sandi (minimal 10 karakter)
-            <input
-              v-model="sandi"
-              type="password"
-              name="sandi"
-              autocomplete="new-password"
-              minlength="10"
-              maxlength="72"
-              required
-          /></label>
-        </p>
-        <button type="submit" :disabled="mengirim">Buat akun</button>
-      </form>
-    </template>
-  </main>
+      <button type="submit" class="btn go" :disabled="mengirim">Buat akun</button>
+    </form>
+  </PintuMasuk>
 </template>
+
+<style scoped>
+.putus {
+  padding: 20px;
+  background: var(--coral);
+  color: var(--di-terang);
+}
+.putus h1 {
+  font-size: 1.15rem;
+}
+.putus [role='alert'] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.btn {
+  width: 100%;
+}
+</style>
