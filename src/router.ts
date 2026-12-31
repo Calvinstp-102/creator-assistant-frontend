@@ -7,7 +7,6 @@ import HariIniView from './views/HariIniView.vue'
 import IdeView from './views/IdeView.vue'
 import KalenderView from './views/KalenderView.vue'
 import KanalView from './views/KanalView.vue'
-import LaporanView from './views/LaporanView.vue'
 import MasukView from './views/MasukView.vue'
 import NotifikasiView from './views/NotifikasiView.vue'
 import PengaturanView from './views/PengaturanView.vue'
@@ -21,7 +20,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/chat', component: ChatView, meta: { perluMasuk: true } },
   { path: '/ide', component: IdeView, meta: { perluMasuk: true } },
   { path: '/rencana', component: RencanaView, meta: { perluMasuk: true } },
-  { path: '/laporan', component: LaporanView, meta: { perluMasuk: true } },
+  { path: '/laporan', redirect: { path: '/kanal', query: { tab: 'laporan' } } },
   { path: '/notifikasi', component: NotifikasiView, meta: { perluMasuk: true } },
   {
     path: '/kalender',
