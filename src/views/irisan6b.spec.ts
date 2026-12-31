@@ -1,3 +1,4 @@
+import { u } from '../uji'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,7 +9,7 @@ import { useKalenderStore } from '../stores/kalender'
 
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
 // Zona di barat UTC: tanggal momen dan target tidak boleh mundur sehari.
-const orang = { id: 1, nama: 'Ani', email: 'ani@example.com', zona_waktu: 'America/Los_Angeles' }
+const orang = { id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'America/Los_Angeles' }
 
 type Jawaban = [number, object?]
 const data = (isi: unknown, kecukupan = 'cukup'): Jawaban => [
@@ -147,7 +148,7 @@ describe('momen dan target di kalender', () => {
 describe('notifikasi momen, target, dan tonggak', () => {
   it('merangkai ketiga jenis dengan tautannya', async () => {
     const notifikasi = (id: number, jenis: string, isi: object) => ({
-      id,
+      id: u(id),
       jenis,
       data: isi,
       dibaca_pada: null,
