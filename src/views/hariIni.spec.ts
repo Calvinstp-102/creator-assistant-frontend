@@ -1,3 +1,4 @@
+import { u } from '../uji'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,9 +8,14 @@ import { buatRouter } from '../router'
 import { pilihTema } from '../tema'
 
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
-const orang = { id: 1, nama: 'Ani Lestari', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
+const orang = {
+  id: u(1),
+  nama: 'Ani Lestari',
+  email: 'ani@example.com',
+  zona_waktu: 'Asia/Jakarta',
+}
 const kanal = {
-  id: 7,
+  id: u(7),
   judul: 'Dapur Ani',
   status: 'aktif',
   status_sebab: null,
@@ -28,7 +34,7 @@ const ringkasan = {
   harian: [],
 }
 const episode = {
-  id: 4,
+  id: u(4),
   judul: 'Servis AC',
   jadwal_pada: '2027-01-02',
   status: 'dijadwalkan',
@@ -73,11 +79,11 @@ function server(lain: Record<string, Jawaban> = {}) {
   const rute: Record<string, Jawaban> = {
     'GET /saya': data(orang),
     'GET /kanal': data([kanal]),
-    'GET /kanal/7/ringkasan?periode=28': data(ringkasan),
+    [`GET /kanal/${u(7)}/ringkasan?periode=28`]: data(ringkasan),
     'GET /kalender/tertunggak': data({ items: [], terpotong: false }),
     'GET /kalender/bulan?bulan=2026-12': bulan([]),
     'GET /kalender/bulan?bulan=2027-01': bulan([episode]),
-    'GET /kalender/4/tahap': data(tahap),
+    [`GET /kalender/${u(4)}/tahap`]: data(tahap),
     ...lain,
   }
   const tiruan = vi.fn<typeof fetch>(async (alamat, pilihan) => {
@@ -136,7 +142,7 @@ describe('Hari ini', () => {
   })
 
   it('menyimpan centang butir ke tahapnya', async () => {
-    const { tiruan } = server({ 'PATCH /kalender/4/tahap/edit': data(tahap.items[0]) })
+    const { tiruan } = server({ [`PATCH /kalender/${u(4)}/tahap/edit`]: data(tahap.items[0]) })
     document.cookie = 'XSRF-TOKEN=abc'
     const { halaman } = await buka()
 
@@ -153,10 +159,10 @@ describe('Hari ini', () => {
   })
 
   it('menampilkan tamu hanya bila kerangka punya nama tamu', async () => {
-    const lain = { ...episode, id: 5, judul: 'Wawancara', tahap: [episode.tahap[1]] }
+    const lain = { ...episode, id: u(5), judul: 'Wawancara', tahap: [episode.tahap[1]] }
     server({
       'GET /kalender/bulan?bulan=2027-01': bulan([episode, lain]),
-      'GET /kalender/4/draf': data({
+      [`GET /kalender/${u(4)}/draf`]: data({
         kerangka: null,
         paket: null,
         batas: {
@@ -254,7 +260,7 @@ describe('Hari ini', () => {
   it('melabeli tugas kedua yang sudah telat, dan menghitung sisa hari ini', async () => {
     const tugas = (id: number, tenggat: string) => ({
       ...episode,
-      id,
+      id: u(id),
       tahap: [{ tahap: 'edit', tenggat, selesai_pada: null }],
     })
     server({
