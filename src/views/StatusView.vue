@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
+import KeadaanMemuat from '../components/KeadaanMemuat.vue'
+import KotakGagal from '../components/KotakGagal.vue'
+import KotakKeadaan from '../components/KotakKeadaan.vue'
+import PintuMasuk from '../components/PintuMasuk.vue'
 import { useStatusStore } from '../stores/status'
 
 const status = useStatusStore()
@@ -14,15 +18,17 @@ onMounted(status.periksa)
 </script>
 
 <template>
-  <main class="pintu">
-    <h1>Creator Assistant</h1>
-    <p v-if="status.keadaan.jenis === 'memuat'" role="status">Memeriksa server...</p>
-    <p v-else-if="status.keadaan.jenis === 'berhasil'" role="status">
-      Server sehat. Diperiksa {{ waktu }}.
-    </p>
-    <template v-else>
-      <p role="alert">{{ status.keadaan.pesan }}</p>
-      <button type="button" @click="status.periksa">Coba lagi</button>
-    </template>
-  </main>
+  <PintuMasuk>
+    <h1>Status server</h1>
+    <KeadaanMemuat v-if="status.keadaan.jenis === 'memuat'">Memeriksa server...</KeadaanMemuat>
+    <KotakKeadaan v-else-if="status.keadaan.jenis === 'berhasil'" nada="proses" judul="Normal">
+      <p role="status">Server sehat. Diperiksa {{ waktu }}.</p>
+    </KotakKeadaan>
+    <KotakGagal
+      v-else
+      judul="Server bermasalah"
+      :pesan="status.keadaan.pesan"
+      @ulang="status.periksa"
+    />
+  </PintuMasuk>
 </template>
