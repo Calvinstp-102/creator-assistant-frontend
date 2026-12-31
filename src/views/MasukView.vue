@@ -29,7 +29,7 @@ async function kirim() {
   <main class="pintu">
     <p class="merek-pintu">Creator Assistant</p>
     <h1>Masuk</h1>
-    <p v-if="belumMasuk" role="status">Silakan masuk dulu, lalu hubungkan kanal.</p>
+    <p v-if="belumMasuk" role="status">Silakan masuk dulu, lalu sambungkan kanal.</p>
     <p v-if="akun.catatan" role="status">{{ akun.catatan }}</p>
     <p v-if="galat || akun.galat" role="alert">{{ galat || akun.galat }}</p>
     <p v-if="draf.belumDisimpan" role="status">
