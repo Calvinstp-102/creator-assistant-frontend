@@ -30,7 +30,7 @@ const baris = (l: Laporan) =>
     format(l.minggu_lalu?.[kunci]),
   ])
 
-const namaKanal = (id: number) =>
+const namaKanal = (id: string) =>
   kanal.keadaan.jenis === 'berhasil'
     ? kanal.keadaan.daftar.find((k) => k.id === id)?.judul
     : undefined
