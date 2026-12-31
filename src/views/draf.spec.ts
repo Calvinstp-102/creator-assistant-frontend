@@ -426,6 +426,11 @@ describe('paket terbit', () => {
       halaman.get(`[data-bidang="${kunci}"]`).text().replace(/\s+/g, ' ')
 
     // "rendang " 8 huruf; di X tiap emoji dihitung dua.
+    const hitung = (kunci: string) =>
+      halaman.get(`[data-saluran="${kunci}"] .mono`).text().replace(/\s+/g, ' ')
+    expect(hitung('judul')).toMatch(/^\d+ pilihan$/)
+    expect(hitung('x')).toBe('▲ 12 / 10')
+    expect(hitung('catatan_episode')).toMatch(/^\d+ huruf$/)
     expect(bidang('x')).toContain('12 / 10 huruf')
     expect(bidang('x')).toContain('kelebihan 2 huruf')
     expect(bidang('deskripsi')).toContain('cek angka ini: 5')
