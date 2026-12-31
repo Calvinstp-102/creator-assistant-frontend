@@ -94,6 +94,12 @@ function server(lain: Record<string, Jawaban> = {}) {
       momen: [],
       target: null,
     }),
+    'GET /kalender/bulan?bulan=2027-02': data({
+      items: [],
+      terpotong: false,
+      momen: [],
+      target: null,
+    }),
     'GET /kalender/7/tahap': data({ items: [] }),
     'GET /kalender/8/tahap': data({ items: [] }),
     'GET /kalender/7/draf': keadaan(),
