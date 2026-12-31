@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import IkonGaris from './components/IkonGaris.vue'
 import { useAkunStore } from './stores/akun'
 import { useChatStore } from './stores/chat'
 import { useDrafStore } from './stores/draf'
@@ -9,6 +10,7 @@ import { useIdeStore } from './stores/ide'
 import { useKalenderStore } from './stores/kalender'
 import { useNotifikasiStore } from './stores/notifikasi'
 import { useRencanaStore } from './stores/rencana'
+import { gantiTema, tema, TEMA } from './tema'
 
 const akun = useAkunStore()
 const notifikasi = useNotifikasiStore()
@@ -21,19 +23,32 @@ const draf = useDrafStore()
 const rute = useRoute()
 const router = useRouter()
 
+/** Halaman yang tidak punya tombol sendiri menyalakan induknya. */
+const MENU = [
+  { ke: '/', nama: 'Hari ini', ikon: 'hari', juga: [] },
+  { ke: '/kalender', nama: 'Jadwal', ikon: 'jadwal', juga: ['/rencana'] },
+  { ke: '/ide', nama: 'Ide', ikon: 'ide', juga: [] },
+  { ke: '/kanal', nama: 'Kanal', ikon: 'kanal', juga: ['/laporan'] },
+  { ke: '/chat', nama: 'Tanya', ikon: 'tanya', juga: [] },
+] as const
+
+const menu = computed(() =>
+  MENU.map((m) => ({
+    ...m,
+    kini: rute.path === m.ke || (m.juga as readonly string[]).includes(rute.path),
+  })),
+)
+const diPengaturan = computed(() => rute.path === '/pengaturan' || rute.path === '/akun')
+const labelLonceng = computed(() =>
+  notifikasi.belumDibaca ? `Notifikasi, ${notifikasi.belumDibaca} belum dibaca` : 'Notifikasi',
+)
+
 // Muat ulang atau tutup tab menghapus ubahan draf dan transkrip.
 function tahanTutup(peristiwa: BeforeUnloadEvent) {
   if (draf.belumDisimpan) peristiwa.preventDefault()
 }
 onMounted(() => window.addEventListener('beforeunload', tahanTutup))
 onUnmounted(() => window.removeEventListener('beforeunload', tahanTutup))
-
-// Di layar sempit, menu selain tiga yang utama dilipat di "Lainnya".
-const lainnya = ref(false)
-watch(
-  () => rute.fullPath,
-  () => (lainnya.value = false),
-)
 
 // Keluar, hapus akun, atau sesi habis: tinggalkan halaman yang perlu masuk.
 watch(
@@ -64,137 +79,197 @@ watch(
 </script>
 
 <template>
-  <nav v-if="akun.pengguna" class="menu" aria-label="Menu utama" @keydown.esc="lainnya = false">
-    <b class="merek">Creator Assistant</b>
-    <RouterLink to="/dashboard">Dashboard</RouterLink>
-    <RouterLink to="/kalender">Kalender</RouterLink>
-    <RouterLink to="/chat">Chat</RouterLink>
-    <button
-      type="button"
-      class="tombol-lain"
-      aria-controls="menu-lain"
-      :aria-expanded="lainnya"
-      @click="lainnya = !lainnya"
-    >
-      Lainnya<template v-if="notifikasi.belumDibaca">
-        ({{ notifikasi.belumDibaca }})<span class="sr"> notifikasi belum dibaca</span></template
-      >
-    </button>
-    <div id="menu-lain" class="lain" :class="{ terbuka: lainnya }">
-      <RouterLink to="/ide">Ide</RouterLink>
-      <RouterLink to="/rencana">Rencana</RouterLink>
-      <RouterLink to="/laporan">Laporan</RouterLink>
-      <RouterLink to="/notifikasi" class="kanan">
-        Notifikasi<template v-if="notifikasi.belumDibaca">
-          ({{ notifikasi.belumDibaca }} belum dibaca)</template
-        >
-      </RouterLink>
-      <RouterLink to="/kanal">Kanal</RouterLink>
-      <RouterLink to="/pengaturan">Pengaturan</RouterLink>
-      <RouterLink to="/akun">Akun</RouterLink>
+  <header v-if="akun.pengguna" class="bilah">
+    <div class="merek">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+        <circle cx="17" cy="17" r="17" style="fill: var(--ink)" />
+        <circle cx="17" cy="17" r="5" style="fill: var(--lime)" />
+        <g style="fill: var(--bg)">
+          <circle cx="17" cy="7" r="3.2" />
+          <circle cx="8.3" cy="22" r="3.2" />
+          <circle cx="25.7" cy="22" r="3.2" />
+        </g>
+      </svg>
+      <span class="wide">Creator Assistant</span>
     </div>
-  </nav>
+    <nav class="atas" aria-label="Utama">
+      <RouterLink
+        v-for="m in menu"
+        :key="m.ke"
+        :to="m.ke"
+        :aria-current="m.kini ? 'page' : undefined"
+      >
+        <IkonGaris :nama="m.ikon" :ukuran="18" />{{ m.nama }}
+      </RouterLink>
+    </nav>
+    <div class="alat">
+      <RouterLink
+        to="/notifikasi"
+        class="ib"
+        :aria-label="labelLonceng"
+        :aria-current="rute.path === '/notifikasi' ? 'page' : undefined"
+      >
+        <IkonGaris nama="lonceng" />
+        <span v-if="notifikasi.belumDibaca" class="titik" aria-hidden="true">
+          {{ notifikasi.belumDibaca }}
+        </span>
+      </RouterLink>
+      <button
+        type="button"
+        class="ib tema"
+        data-aksi="tema"
+        :aria-label="`Tema: ${TEMA[tema].toLowerCase()}`"
+        :title="`Tema: ${TEMA[tema].toLowerCase()}`"
+        @click="gantiTema"
+      >
+        <IkonGaris :nama="tema" />
+      </button>
+      <RouterLink
+        to="/pengaturan"
+        class="ib"
+        aria-label="Pengaturan dan akun"
+        :aria-current="diPengaturan ? 'page' : undefined"
+      >
+        <IkonGaris nama="atur" />
+      </RouterLink>
+    </div>
+  </header>
   <RouterView />
+  <nav v-if="akun.pengguna" class="dok" aria-label="Utama, bawah">
+    <RouterLink
+      v-for="m in menu"
+      :key="m.ke"
+      :to="m.ke"
+      :aria-current="m.kini ? 'page' : undefined"
+    >
+      <IkonGaris :nama="m.ikon" />{{ m.nama }}
+    </RouterLink>
+  </nav>
 </template>
 
 <style scoped>
-.menu {
+.bilah {
   display: flex;
   align-items: stretch;
-  padding: 0 1.25rem;
-  gap: 0.15rem;
-  background: var(--kopi);
-  color: var(--menu-teks);
-  font-family: var(--sempit);
-  border-bottom: 4px solid var(--kunyit);
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 56px;
+  min-height: 76px;
+  border-bottom: 2px solid var(--ink);
 }
 .merek {
-  align-self: center;
-  padding-right: 1.2rem;
-  font-size: 1.1rem;
-  color: var(--kunyit);
-}
-.lain {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 0.15rem;
-}
-a {
   display: flex;
   align-items: center;
-  padding: 0.8rem 0.7rem;
-  color: var(--menu-teks);
+  gap: 12px;
+}
+.merek .wide {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.atas {
+  display: flex;
+  gap: 4px;
+}
+.atas a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
   text-decoration: none;
+  font-weight: 500;
 }
-a.router-link-active {
-  background: var(--papan);
-  color: var(--tinta);
+.atas a[aria-current] {
+  background: var(--lime);
+  color: var(--di-terang);
+  font-weight: 800;
+}
+.alat {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.ib {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+}
+.ib[aria-current] {
+  box-shadow: inset 0 -4px 0 var(--ink);
+}
+.titik {
+  position: absolute;
+  top: 5px;
+  right: 3px;
+  min-width: 18px;
+  padding: 0 4px;
+  line-height: 18px;
+  border-radius: 9px;
+  background: var(--coral);
+  color: var(--di-terang);
+  font-size: 11px;
   font-weight: 600;
+  text-align: center;
 }
-.kanan {
-  margin-left: auto;
-}
-.menu :focus-visible {
-  outline-color: var(--kunyit);
-  outline-offset: -3px;
-}
-a.router-link-active:focus-visible {
-  outline-color: var(--fokus);
-}
-.tombol-lain {
+.dok {
   display: none;
 }
 
-@media (max-width: 1000px) {
-  .menu {
+@media (max-width: 1100px) {
+  .bilah {
+    gap: 12px;
+    padding: 0 18px;
+  }
+  .merek .wide {
+    display: none;
+  }
+  .atas a {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 700px) {
+  .bilah {
+    padding: 0 8px 0 18px;
+    min-height: 64px;
+    border: 0;
+  }
+  .merek .wide {
+    display: inline;
+    font-size: 12px;
+  }
+  .atas,
+  .tema {
+    display: none;
+  }
+  .dok {
     position: fixed;
     inset: auto 0 0;
     z-index: 9;
-    padding: 0;
-    gap: 0;
-    border-bottom: 0;
-    border-top: 4px solid var(--kunyit);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 0 4px 14px;
+    background: var(--tape);
+    color: var(--tapeink);
   }
-  .merek {
-    display: none;
-  }
-  .menu > a,
-  .tombol-lain {
+  .dok a {
     display: flex;
-    flex: 1;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 56px;
-    padding: 0.5rem 0.2rem;
+    gap: 3px;
+    min-height: 64px;
+    border-top: 4px solid transparent;
+    font-size: 11px;
+    text-decoration: none;
   }
-  .tombol-lain {
-    background: none;
-    border: 0;
-    border-radius: 0;
-    color: var(--menu-teks);
-  }
-  .menu .tombol-lain:hover,
-  .menu .tombol-lain[aria-expanded='true'] {
-    background: var(--tinta);
-  }
-  .lain {
-    display: none;
-    position: absolute;
-    inset: auto 0 100% 0;
-    max-height: 70vh;
-    overflow-y: auto;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    background: var(--kopi);
-    border-top: 4px solid var(--kunyit);
-  }
-  .lain.terbuka {
-    display: flex;
-  }
-  .kanan {
-    margin-left: 0;
+  .dok a[aria-current] {
+    border-top-color: var(--lime);
+    color: var(--lime);
+    font-weight: 800;
   }
 }
 </style>
