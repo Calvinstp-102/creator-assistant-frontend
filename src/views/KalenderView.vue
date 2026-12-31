@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { pesanGalat, STATUS_KALENDER, type KalenderItem, type StatusKalender } from '../api/klien'
 import NavHalaman from '../components/NavHalaman.vue'
 import PanelEpisode from '../components/PanelEpisode.vue'
 import PapanKalender from '../components/PapanKalender.vue'
 import { NAMA_STATUS, tanggalData } from '../format'
-import { hariIniDi } from '../jadwal'
+import { gabung, hariIniDi, tambahHari } from '../jadwal'
 import { useAkunStore } from '../stores/akun'
 import { useEpisodeStore } from '../stores/episode'
-import { useKalenderStore } from '../stores/kalender'
+import { HARI_PAPAN, useKalenderStore } from '../stores/kalender'
 
 const data = useKalenderStore()
 const akun = useAkunStore()
 const episode = useEpisodeStore()
 const panel = useTemplateRef('panel')
+const rute = useRoute()
 
 const formKosong = () => ({
   judul: '',
@@ -26,15 +28,25 @@ const form = ref(formKosong())
 const diubah = ref<number | null>(null)
 const konfirmasi = ref<number>()
 const mengirim = ref(false)
-const galat = ref('')
+/** Pesan ditampilkan di dekat tombol yang ditekan: form, atau kartu episode (ID-nya). */
+const galat = ref<{ di: number | 'form'; pesan: string }>()
 
 const hariIni = computed(() => hariIniDi(akun.pengguna?.zona_waktu))
 
 /** Daftar diurutkan dengan yang tanpa jadwal di atas, jadi semuanya ada di halaman pertama. */
 const belumBerjadwal = computed(() => {
-  const isi = data.daftar.isi?.data
-  if (!isi || isi.halaman !== 1) return []
+  const tampil = data.daftar.isi?.data
+  const isi = tampil?.halaman === 1 ? tampil : data.pertama.isi?.data
+  if (!isi) return []
   return isi.items.filter((i) => !i.jadwal_pada && !i.terbit_pada && i.status !== 'batal')
+})
+
+/** Yang lewat tenggat hanya ditambahkan ke papan yang memuat hari ini. */
+const itemPapan = computed(() => {
+  const items = data.papan.isi?.data.items ?? []
+  const memuatHariIni =
+    data.awalPapan <= hariIni.value && hariIni.value <= tambahHari(data.awalPapan, HARI_PAPAN - 1)
+  return memuatHariIni ? gabung(items, data.tunggakan.isi?.data.items ?? []) : items
 })
 
 const isianJudul = useTemplateRef<HTMLInputElement>('isianJudul')
@@ -42,6 +54,7 @@ const isianJudul = useTemplateRef<HTMLInputElement>('isianJudul')
 function batal() {
   diubah.value = null
   form.value = formKosong()
+  if (galat.value?.di === 'form') galat.value = undefined
 }
 
 function tambahPada(tanggal: string) {
@@ -53,15 +66,21 @@ function tambahPada(tanggal: string) {
   isianJudul.value?.focus()
 }
 
+const isianDari = (item: KalenderItem) => ({
+  judul: item.judul,
+  jadwal_pada: item.jadwal_pada ?? '',
+  status: item.status,
+  terbit_pada: item.terbit_pada ?? '',
+})
+/** Nilai server saat form diisi atau terakhir disegarkan. */
+let asal = formKosong()
+
 function ubah(item: KalenderItem) {
+  if (galat.value?.di === 'form') galat.value = undefined
   diubah.value = item.id
   konfirmasi.value = undefined
-  form.value = {
-    judul: item.judul,
-    jadwal_pada: item.jadwal_pada ?? '',
-    status: item.status,
-    terbit_pada: item.terbit_pada ?? '',
-  }
+  asal = isianDari(item)
+  form.value = { ...asal }
   isianJudul.value?.focus()
 }
 
@@ -77,24 +96,29 @@ async function bukaItem(item: KalenderItem) {
   await detail(item)
 }
 
-// Judul diganti dari panel ("Pakai judul ini"): form ubah jangan menimpanya dengan judul lama.
+// Item diubah dari panel atau daftar: form ubah jangan menimpanya dengan nilai lama.
+// Status dan tanggal terbit selalu mengikuti server; ketikan judul dan jadwal dipertahankan.
 watch(
-  () => [episode.item?.id, episode.item?.judul] as const,
-  ([id, judul], [idLama, judulLama]) => {
-    if (id === idLama && id === diubah.value && form.value.judul === judulLama) {
-      form.value.judul = judul ?? ''
-    }
+  () => data.terubah,
+  (item) => {
+    if (!item || item.id !== diubah.value) return
+    const baru = isianDari(item)
+    if (form.value.judul === asal.judul) form.value.judul = baru.judul
+    if (form.value.jadwal_pada === asal.jadwal_pada) form.value.jadwal_pada = baru.jadwal_pada
+    if (baru.status !== asal.status) form.value.status = baru.status
+    if (baru.terbit_pada !== asal.terbit_pada) form.value.terbit_pada = baru.terbit_pada
+    asal = baru
   },
 )
 
 /** true bila berhasil. */
-async function jalankan(aksi: () => Promise<void>): Promise<boolean> {
+async function jalankan(di: number | 'form', aksi: () => Promise<void>): Promise<boolean> {
   mengirim.value = true
-  galat.value = ''
+  galat.value = undefined
   const berhasil = await aksi().then(
     () => true,
     (e: unknown) => {
-      galat.value = pesanGalat(e)
+      galat.value = { di, pesan: pesanGalat(e) }
       return false
     },
   )
@@ -111,18 +135,22 @@ async function simpan() {
     terbit_pada: status === 'terbit' ? terbit_pada || null : null,
   }
   const id = diubah.value
-  if (await jalankan(() => (id === null ? data.buat(isi) : data.ubah(id, isi)))) batal()
+  if (await jalankan('form', () => (id === null ? data.buat(isi) : data.ubah(id, isi)))) batal()
 }
 
 async function hapus(id: number) {
-  if (!(await jalankan(() => data.hapus(id)))) return
+  if (!(await jalankan(id, () => data.hapus(id)))) return
   konfirmasi.value = undefined
   if (diubah.value === id) batal()
 }
 
-onMounted(() => {
+onMounted(async () => {
   episode.tutup()
-  return data.buka(hariIni.value)
+  await data.buka(hariIni.value)
+  // Dari strip dasbor: ?episode=ID langsung membuka episodenya.
+  const id = Number(rute.query.episode)
+  const item = [...itemPapan.value, ...(data.daftar.isi?.data.items ?? [])].find((i) => i.id === id)
+  if (item) await bukaItem(item)
 })
 onUnmounted(episode.tutup)
 </script>
@@ -130,13 +158,12 @@ onUnmounted(episode.tutup)
 <template>
   <main>
     <h1>Kalender</h1>
-    <p v-if="galat" role="alert">{{ galat }}</p>
 
     <PapanKalender
       v-if="data.awalPapan"
       :awal="data.awalPapan"
       :hari-ini="hariIni"
-      :items="data.papan.isi?.data.items ?? []"
+      :items="itemPapan"
       :momen="data.papan.isi?.data.momen ?? []"
       :target="data.papan.isi?.data.target ?? null"
       :memuat="data.papan.memuat"
@@ -148,6 +175,14 @@ onUnmounted(episode.tutup)
       @ubah="bukaItem"
       @ulang="data.muatPapan"
     />
+
+    <template v-if="data.tunggakan.galat">
+      <p role="alert">Episode yang lewat tenggat gagal dimuat. {{ data.tunggakan.galat }}</p>
+      <button type="button" data-aksi="ulang-tunggakan" @click="data.muatPapan">Coba lagi</button>
+    </template>
+    <p v-if="data.tunggakan.isi?.data.terpotong" role="status">
+      Lebih dari 50 episode lewat tenggat, hanya 50 yang diambil.
+    </p>
 
     <div v-if="belumBerjadwal.length" class="nampan">
       <h2>Belum berjadwal</h2>
@@ -179,6 +214,7 @@ onUnmounted(episode.tutup)
         Tanggal terbit (kosong berarti hari ini)
         <input v-model="form.terbit_pada" name="terbit_pada" type="date" :max="hariIni" />
       </label>
+      <p v-if="galat?.di === 'form'" class="pesan" role="alert">{{ galat.pesan }}</p>
       <button type="submit" :disabled="mengirim">Simpan</button>
       <button v-if="diubah !== null" type="button" data-aksi="batal-ubah" @click="batal">
         Batal
@@ -208,6 +244,7 @@ onUnmounted(episode.tutup)
                   Terbit: {{ tanggalData(item.terbit_pada) }}.
                 </template>
               </p>
+              <p v-if="galat?.di === item.id" role="alert">{{ galat.pesan }}</p>
               <template v-if="konfirmasi === item.id">
                 <p>Hapus "{{ item.judul }}"? Tidak bisa dibatalkan.</p>
                 <button
@@ -229,7 +266,7 @@ onUnmounted(episode.tutup)
                   type="button"
                   data-aksi="terbit"
                   :disabled="mengirim"
-                  @click="jalankan(() => data.ubah(item.id, { status: 'terbit' }))"
+                  @click="jalankan(item.id, () => data.ubah(item.id, { status: 'terbit' }))"
                 >
                   Tandai terbit
                 </button>
@@ -294,6 +331,9 @@ onUnmounted(episode.tutup)
 .isian h2 {
   width: 100%;
   margin: 0 0 0.5rem;
+}
+.isian .pesan {
+  width: 100%;
 }
 .isian label:first-of-type {
   flex: 1 1 16rem;
