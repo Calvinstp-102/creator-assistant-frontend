@@ -202,7 +202,7 @@ figure {
   margin: 0.5rem 0 0;
 }
 figcaption {
-  font: 600 0.95rem var(--sempit);
+  font: 600 0.95rem var(--huruf);
 }
 .bidang {
   width: 100%;
@@ -213,19 +213,19 @@ svg {
   touch-action: pan-y;
 }
 text {
-  fill: var(--redup);
+  fill: var(--mut);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .kisi {
-  stroke: var(--rel);
+  stroke: var(--hair);
 }
 .dasar {
-  stroke: var(--tinta);
+  stroke: var(--ink);
   stroke-width: 2;
 }
 .bidik {
-  stroke: var(--fokus);
+  stroke: var(--ink);
   stroke-dasharray: 3 3;
 }
 rect {
