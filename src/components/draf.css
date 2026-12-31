@@ -33,7 +33,7 @@ button {
 }
 .cek,
 .lebih {
-  color: #7a4100;
+  color: var(--late);
   font-weight: bold;
 }
 
