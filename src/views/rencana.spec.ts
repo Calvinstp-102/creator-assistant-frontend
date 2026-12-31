@@ -92,9 +92,9 @@ describe('rencana minggu depan', () => {
       ),
     })
     const { halaman, tombol, judul } = await buka()
-    expect(halaman.text()).toContain('Minggu 4 Januari 2027 s.d. 10 Januari 2027')
+    expect(halaman.text()).toContain('4 sampai 10 Januari 2027')
     expect(halaman.text()).toContain('dikirim ke Claude')
-    expect(tombol('usulkan').text()).toBe('Usulkan minggu depan')
+    expect(tombol('usulkan').text()).toBe('Susun rencana minggu depan')
 
     let lepas = () => {}
     tahan.janji = new Promise((r) => (lepas = r))
@@ -109,10 +109,10 @@ describe('rencana minggu depan', () => {
     expect(judul()).toEqual(['<b>Tebal</b>', 'Dari bank'])
     expect(halaman.text()).toContain('<i>miring</i>')
     expect(halaman.find('i').exists()).toBe(false)
-    expect(halaman.text()).toContain('usul baru')
-    expect(halaman.text()).toContain('dari bank ide')
-    expect(halaman.text()).toContain('untuk minggu ini: 1.')
-    expect(tombol('usulkan').text()).toBe('Usulkan lagi')
+    expect(halaman.text()).toContain('Usul baru')
+    expect(halaman.text()).toContain('Dari bank ide')
+    expect(halaman.text()).toContain('untuk minggu ini tinggal 1.')
+    expect(tombol('usulkan').text()).toBe('Susun ulang')
   })
 
   it('mengirim hasil ubahan tanpa usul yang dibuang, lalu hanya baca', async () => {
