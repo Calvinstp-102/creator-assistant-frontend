@@ -69,6 +69,10 @@ function server(lain: Record<string, Jawaban> = {}) {
       { items: [], terpotong: false, momen: [], target: null },
       'kosong',
     ),
+    'GET /kalender/bulan?bulan=2027-02': data(
+      { items: [], terpotong: false, momen: [], target: null },
+      'kosong',
+    ),
     'GET /kalender/4/tahap': data({ items: [] }),
     'GET /kalender/5/tahap': data({ items: [] }),
     ...lain,
@@ -394,7 +398,8 @@ describe('detail episode', () => {
     await klik('[data-item="4"]')
 
     expect(halaman.get('#judul-panel').text()).toContain('Episode sambal')
-    expect(halaman.get('form h2').text()).toBe('Ubah episode')
+    await klik('[data-aksi="ubah-jadwal"]')
+    expect(halaman.get('dialog h2').text()).toBe('Ubah episode')
 
     useAkunStore().pengguna = null
     await flushPromises()
