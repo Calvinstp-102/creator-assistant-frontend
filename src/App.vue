@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { watch } from 'vue'
+import { onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAkunStore } from './stores/akun'
 import { useChatStore } from './stores/chat'
+import { useDrafStore } from './stores/draf'
 import { useEpisodeStore } from './stores/episode'
 import { useIdeStore } from './stores/ide'
 import { useKalenderStore } from './stores/kalender'
@@ -16,8 +17,16 @@ const kalender = useKalenderStore()
 const episode = useEpisodeStore()
 const ide = useIdeStore()
 const rencana = useRencanaStore()
+const draf = useDrafStore()
 const rute = useRoute()
 const router = useRouter()
+
+// Muat ulang atau tutup tab menghapus ubahan draf dan transkrip.
+function tahanTutup(peristiwa: BeforeUnloadEvent) {
+  if (draf.belumDisimpan) peristiwa.preventDefault()
+}
+onMounted(() => window.addEventListener('beforeunload', tahanTutup))
+onUnmounted(() => window.removeEventListener('beforeunload', tahanTutup))
 
 // Keluar, hapus akun, atau sesi habis: tinggalkan halaman yang perlu masuk.
 watch(
@@ -37,7 +46,11 @@ watch(
     episode.kosongkan()
     ide.kosongkan()
     rencana.kosongkan()
-    if (id !== undefined) void notifikasi.muat()
+    // Draf tidak dikosongkan saat sesi habis; keluar dan hapus akun diurus stores/akun.ts.
+    if (id !== undefined) {
+      draf.masukSebagai(id)
+      void notifikasi.muat()
+    }
   },
   { immediate: true },
 )
