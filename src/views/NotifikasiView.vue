@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { pesanGalat, type Notifikasi } from '../api/klien'
+import AsalYoutube from '../components/AsalYoutube.vue'
 import KeadaanMemuat from '../components/KeadaanMemuat.vue'
 import KotakGagal from '../components/KotakGagal.vue'
 import KotakKeadaan from '../components/KotakKeadaan.vue'
@@ -143,6 +144,7 @@ onMounted(() => data.keHalaman(1))
                 <span v-if="n.dibaca_pada === null" class="tag lime">Belum dibaca</span>
               </div>
               <p class="teks">{{ isi(n).teks }}</p>
+              <AsalYoutube v-if="n.jenis === 'tonggak_subscriber'" />
               <div class="tombol-baris">
                 <RouterLink :to="isi(n).tujuan" class="btn thin">{{ isi(n).tautan }}</RouterLink>
                 <button
