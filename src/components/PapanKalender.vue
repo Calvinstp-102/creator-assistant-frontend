@@ -210,6 +210,10 @@ const kolomHariIni = computed(() => hari.value.findIndex((h) => h.tanggal === pr
 .hr {
   grid-row: 1;
   grid-column: calc(var(--d) + 1);
+  /* Menimpa gaya button global yang menjajarkan isi ke samping. */
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0;
   min-width: 0;
   padding: 0.35rem 0.1rem;
   font: 0.84rem/1.25 var(--sempit);
@@ -238,16 +242,16 @@ const kolomHariIni = computed(() => hari.value.findIndex((h) => h.tanggal === pr
 }
 .hr.kini,
 .hr.kini:hover {
-  background: var(--kunyit);
-  color: var(--tinta);
+  background: var(--lime);
+  color: var(--di-terang);
 }
 .hr.kini em {
-  color: var(--tinta);
+  color: var(--di-terang);
 }
 .jalur {
   grid-column: calc(var(--d) + 1);
   grid-row: 2 / span calc(var(--baris) + 1);
-  background: rgb(242 180 65 / 0.25);
+  background: color-mix(in srgb, var(--lime) 25%, transparent);
   border-inline: 1px dashed var(--bingkai);
 }
 .strip {
@@ -260,13 +264,14 @@ const kolomHariIni = computed(() => hari.value.findIndex((h) => h.tanggal === pr
 /* Layar sempit: sumbu hari diputar tegak. */
 @media (max-width: 1000px) {
   .papan {
-    grid-template-columns: 3.4rem repeat(var(--lajur), minmax(9rem, 1fr));
+    grid-template-columns: 3.5rem repeat(var(--lajur), minmax(9rem, 1fr));
     grid-template-rows: repeat(var(--hari), 48px);
     gap: 0 0.45rem;
     padding: 0 0.45rem 0 0;
     background: repeating-linear-gradient(transparent 0 47px, var(--rel) 47px 48px);
   }
   .hr {
+    display: block;
     grid-column: 1;
     grid-row: calc(var(--d) + 1);
     border-left: 0;
@@ -344,19 +349,30 @@ const kolomHariIni = computed(() => hari.value.findIndex((h) => h.tanggal === pr
 /* Ponsel dengan tiga lajur atau lebih: lajur dirapatkan, judul ditulis tegak. */
 @media (max-width: 600px) {
   .papan.padat {
-    grid-template-columns: 3rem repeat(var(--lajur), minmax(5.9rem, 1fr));
+    grid-template-columns: 3.5rem repeat(var(--lajur), minmax(5.9rem, 1fr));
     column-gap: 0.25rem;
     padding-right: 0.25rem;
   }
   .padat .strip {
-    grid-template-columns: 3.6rem minmax(0, 1fr);
+    grid-template-columns: 3.3rem minmax(0, 1fr);
   }
+  /* Tepat dua baris tegak, supaya tidak ada huruf yang terpotong setengah. */
   .padat .strip :deep(.judul) {
     writing-mode: vertical-rl;
     justify-self: center;
     overflow: hidden;
+    width: 2lh;
+    max-width: 100%;
     padding: 0.35rem 0;
-    font-size: 0.85rem;
+    font-size: 0.8rem;
+    line-height: 1.15;
+  }
+  .padat .strip :deep(.status) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 </style>
