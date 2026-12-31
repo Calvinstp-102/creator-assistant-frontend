@@ -146,6 +146,28 @@ describe('halaman ide', () => {
     expect(minta).toContain('DELETE /ide/7')
   })
 
+  it('memisahkan arsip, mengaktifkan lagi, dan mengubah', async () => {
+    const lama = ide(9, 'Soto lama', { status: 'arsip' })
+    const { kiriman } = server({
+      'GET /ide?halaman=1': halamanDari([ide(7, 'Sambal bawang'), lama]),
+      'PATCH /ide/9': data(lama),
+      'PATCH /ide/7': data(ide(7, 'Sambal matah')),
+    })
+    const { halaman, klik, kirim } = await buka('/ide')
+    expect(halaman.text()).toContain('Aktif (1)')
+    expect(halaman.text()).not.toContain('Soto lama')
+
+    await klik('[data-aksi="ubah"]')
+    await halaman.get('[name="judul"]').setValue('Sambal matah')
+    await kirim('form')
+    expect(kiriman['PATCH /ide/7']).toEqual({ judul: 'Sambal matah', catatan: null })
+
+    await klik('[data-aksi="tab-arsip"]')
+    expect(halaman.text()).toContain('Soto lama')
+    await klik('[data-aksi="aktifkan"]')
+    expect(kiriman['PATCH /ide/9']).toEqual({ status: 'aktif' })
+  })
+
   it('menampilkan kosong dan gagal yang bisa dicoba lagi', async () => {
     const { rute } = server({ 'GET /ide?halaman=1': gagal })
     const { halaman, klik } = await buka('/ide')
@@ -153,7 +175,7 @@ describe('halaman ide', () => {
 
     rute['GET /ide?halaman=1'] = halamanDari([])
     await klik('[data-aksi="ulang"]')
-    expect(halaman.text()).toContain('Belum ada ide.')
+    expect(halaman.text()).toContain('Bank ide kosong')
   })
 
   it('menjadikan episode sekali saja meski ditekan dua kali', async () => {
@@ -165,7 +187,7 @@ describe('halaman ide', () => {
     let lepas = () => {}
     tahan.set(kunci, new Promise<void>((r) => (lepas = r)))
 
-    const form = halaman.get('[data-ide="7"] form')
+    const form = halaman.get('dialog form')
     await form.trigger('submit')
     await form.trigger('submit')
     lepas()
