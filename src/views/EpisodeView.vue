@@ -4,7 +4,7 @@ import KotakGagal from '../components/KotakGagal.vue'
 import KeadaanMemuat from '../components/KeadaanMemuat.vue'
 import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, pesanGalat, type KalenderItem } from '../api/klien'
+import { api, GalatApi, pesanGalat } from '../api/klien'
 import DialogEpisode from '../components/DialogEpisode.vue'
 import DialogHapus from '../components/DialogHapus.vue'
 import DrafKerangka from '../components/DrafKerangka.vue'
@@ -39,17 +39,8 @@ const galatMuat = ref('')
 /** Tab bila alamat tidak menyebutnya; ditetapkan sekali saat episode dibuka. */
 const bawaan = ref<Tab>('persiapan')
 const judul = useTemplateRef<HTMLElement>('judul')
-// Naik tiap episode diminta; pencarian episode lama berhenti.
+// Naik tiap episode diminta; jawaban untuk episode lama dibuang.
 let urutan = 0
-
-/** Kontrak belum punya GET satu episode, jadi dicari di daftar berhalaman. */
-async function cari(id: number, ini: number): Promise<KalenderItem | undefined> {
-  for (let halaman = 1; ; halaman++) {
-    const { data: isi } = await api.kalender(halaman)
-    const item = isi.items.find((i) => i.id === id)
-    if (item || ini !== urutan || halaman >= isi.total_halaman) return item
-  }
-}
 
 async function muat(): Promise<void> {
   const ini = ++urutan
@@ -61,12 +52,8 @@ async function muat(): Promise<void> {
     return
   }
   try {
-    const item = await cari(Number(teks), ini)
+    const { data: item } = await api.satuKalender(Number(teks))
     if (ini !== urutan) return
-    if (!item) {
-      keadaan.value = 'tidak-ada'
-      return
-    }
     bawaan.value = item.status === 'terbit' ? 'sesudah' : 'persiapan'
     keadaan.value = 'ada'
     void data.buka(item)
@@ -74,6 +61,10 @@ async function muat(): Promise<void> {
     judul.value?.focus()
   } catch (e) {
     if (ini !== urutan) return
+    if (e instanceof GalatApi && e.status === 404) {
+      keadaan.value = 'tidak-ada'
+      return
+    }
     galatMuat.value = pesanGalat(e)
     keadaan.value = 'gagal'
   }
