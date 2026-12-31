@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Grafik harian, angka periode, dan tabel video satu kanal.
+import AsalYoutube from './AsalYoutube.vue'
 import KotakKeadaan from './KotakKeadaan.vue'
 import KotakGagal from './KotakGagal.vue'
 import KeadaanMemuat from './KeadaanMemuat.vue'
@@ -101,6 +102,8 @@ onMounted(() => {
 </script>
 <template>
   <div>
+    <!-- Komponen ini hanya dipasang bila ada kanal; nama kanal di judul halaman dari YouTube. -->
+    <AsalYoutube />
     <section :aria-busy="data.ringkasan.memuat" aria-label="Ringkasan">
       <KeadaanMemuat v-if="data.ringkasan.memuat">Memuat ringkasan...</KeadaanMemuat>
       <KotakGagal
