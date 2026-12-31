@@ -77,7 +77,9 @@ const tagihan = computed(() => {
         .filter((t) => t.keadaan === keadaan && !(s.usai && t.kunci === 'terbit'))
         .map((t) => ({ tahap: t.nama, judul: s.item.judul, tanggal: t.tanggal })),
     )
-  return { telat: cari('telat'), kini: cari('kini') }
+  // Yang paling lama lewat disebut namanya; sisanya cukup jumlahnya.
+  const telat = cari('telat').sort((a, b) => a.tanggal.localeCompare(b.tanggal))
+  return { telat, kini: cari('kini') }
 })
 
 const judulHari = computed(() =>
@@ -138,21 +140,21 @@ onMounted(() => Promise.all([muat(), muatJadwal(), muatTunggakan()]))
         <h1>Dashboard</h1>
         <p data-bagian="hari">{{ judulHari }}</p>
         <p v-if="jadwal.isi && !tunggakan.memuat" data-bagian="tagihan">
-          <template v-for="t in tagihan.telat.slice(0, 3)" :key="t.judul + t.tahap">
+          <template v-for="t in tagihan.telat.slice(0, 1)" :key="t.judul + t.tahap">
             <span class="merah">{{ t.tahap }} "{{ t.judul }}" lewat tenggat</span>
             ({{ tanggalData(t.tanggal) }}).
           </template>
-          <template v-if="tagihan.telat.length > 3">
+          <template v-if="tagihan.telat.length > 1">
             <RouterLink to="/kalender">
-              {{ angka(tagihan.telat.length - 3) }} tenggat lain juga lewat</RouterLink
+              {{ angka(tagihan.telat.length - 1) }} tenggat lain juga lewat</RouterLink
             >.
           </template>
-          <template v-for="t in tagihan.kini.slice(0, 3)" :key="t.judul + t.tahap">
+          <template v-for="t in tagihan.kini.slice(0, 1)" :key="t.judul + t.tahap">
             {{ t.tahap }} "{{ t.judul }}" jatuh hari ini.
           </template>
-          <template v-if="tagihan.kini.length > 3">
+          <template v-if="tagihan.kini.length > 1">
             <RouterLink to="/kalender">
-              {{ angka(tagihan.kini.length - 3) }} lagi jatuh hari ini</RouterLink
+              {{ angka(tagihan.kini.length - 1) }} lagi jatuh hari ini</RouterLink
             >.
           </template>
           <template v-if="!tagihan.telat.length && !tagihan.kini.length && !tunggakan.galat">
