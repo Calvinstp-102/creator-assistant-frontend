@@ -2,7 +2,7 @@
 // Kepala halaman Jadwal dan tampilan minggu: tujuh kolom di desktop, daftar di HP.
 import { computed, useTemplateRef } from 'vue'
 import type { KalenderItem, Momen, Target } from '../api/klien'
-import { angka, NAMA_STATUS, rentangTanggal, tanggalData } from '../format'
+import { angka, NAMA_STATUS, rentangTanggal, tanggalData, tanggalLengkap } from '../format'
 import { selisihHari, seninDari, tambahHari, tanggalPendek, type Acara } from '../jadwal'
 import KotakKeadaan from './KotakKeadaan.vue'
 
@@ -42,7 +42,7 @@ const hari = computed(() =>
       tanggal,
       singkat: utc(tanggal, { weekday: 'short' }),
       angka: Number(tanggal.slice(8)),
-      label: utc(tanggal, { dateStyle: 'full' }),
+      label: tanggalLengkap(tanggal),
       momen: props.momen.filter((m) => m.tanggal === tanggal),
       acara: props.acara.get(tanggal) ?? [],
     }
