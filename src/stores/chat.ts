@@ -31,13 +31,13 @@ export const useChatStore = defineStore('chat', () => {
   const isiKuota = pemuat<Kuota>(kuota)
 
   /** id percakapan yang sedang dibuka. */
-  const dipilih = ref<number | null>(null)
+  const dipilih = ref<string | null>(null)
   /** id percakapan yang menunggu jawaban; hanya satu kiriman sekaligus. */
-  const mengirim = ref<number | null>(null)
-  const draf = ref<Record<number, string>>({})
+  const mengirim = ref<string | null>(null)
+  const draf = ref<Record<string, string>>({})
   /** Isian dari halaman lain yang belum punya percakapan; tidak pernah dikirim sendiri. */
   const titipan = ref('')
-  const galatKirim = ref<Record<number, GalatChat | undefined>>({})
+  const galatKirim = ref<Record<string, GalatChat | undefined>>({})
   /** Galat buat atau hapus percakapan. */
   const galatAksi = ref<GalatChat | null>(null)
   const sibuk = ref(false)
@@ -78,7 +78,7 @@ export const useChatStore = defineStore('chat', () => {
     return muatDaftar()
   }
 
-  function pilih(id: number | null): Promise<void> {
+  function pilih(id: string | null): Promise<void> {
     if (id === dipilih.value) return Promise.resolve()
     dipilih.value = id
     if (id !== null && titipan.value && !draf.value[id]) {
@@ -122,7 +122,7 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   /** true bila terhapus. */
-  async function hapus(id: number): Promise<boolean> {
+  async function hapus(id: string): Promise<boolean> {
     if (sibuk.value) return false
     const ini = sesi
     sibuk.value = true
