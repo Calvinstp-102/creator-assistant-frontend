@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import NavHalaman from '../components/NavHalaman.vue'
-import { angka, waktuZona } from '../format'
+import { angka } from '../format'
 import { useAkunStore } from '../stores/akun'
 import { useChatStore, type GalatChat } from '../stores/chat'
 
@@ -41,7 +41,30 @@ const galatKirim = computed(() =>
 
 const sisa = (h: { terpakai: number; batas: number }) => angka(Math.max(0, h.batas - h.terpakai))
 const judul = (nilai: string | null) => nilai ?? 'Percakapan baru'
-const waktu = (iso: string) => waktuZona(iso, akun.pengguna?.zona_waktu)
+const zona = computed(() => akun.pengguna?.zona_waktu ?? 'Asia/Jakarta')
+const jam = (iso: string) =>
+  new Date(iso).toLocaleTimeString('id-ID', { timeStyle: 'short', timeZone: zona.value })
+const tanggal = (iso: string) =>
+  new Date(iso).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: zona.value,
+  })
+
+/** Tabel dari semua jawaban, dinomori agar bisa dirujuk dari pesannya. */
+const bukti = computed(() =>
+  (data.dipilih === null ? [] : (data.pesan.isi?.data.items ?? []))
+    .flatMap((p) => (p.data_mentah ?? []).map((tabel) => ({ pesan: p.id, tabel })))
+    .map((b, i) => ({ ...b, nomor: i + 1 })),
+)
+
+async function lihat(nomor: number) {
+  await nextTick()
+  const wadah = document.getElementById(`tabel-${nomor}`)
+  wadah?.focus({ preventScroll: true })
+  wadah?.scrollIntoView?.({ block: 'center' })
+}
 const sel = (nilai: string | number | null) => (typeof nilai === 'string' ? nilai : angka(nilai))
 
 function uraian(galat: GalatChat): string {
@@ -63,17 +86,21 @@ onMounted(data.segarkan)
 
 <template>
   <main>
-    <h1>Chat</h1>
-
-    <p v-if="data.kuota.galat" role="alert">
-      {{ data.kuota.galat }}
-      <button type="button" data-aksi="ulang-kuota" @click="data.muatKuota">Coba lagi</button>
-    </p>
-    <p v-else-if="kuota" data-uji="kuota">
-      Sisa kuota: {{ sisa(kuota.harian) }} dari {{ angka(kuota.harian.batas) }} pesan hari ini,
-      {{ sisa(kuota.bulanan) }} dari {{ angka(kuota.bulanan.batas) }} bulan ini.
-    </p>
-    <p v-else role="status">Memuat kuota...</p>
+    <div class="kepala">
+      <div>
+        <h1>Chat</h1>
+        <p>Jawaban di catatan, angka asalnya di papan sebelahnya.</p>
+      </div>
+      <p v-if="data.kuota.galat" role="alert">
+        {{ data.kuota.galat }}
+        <button type="button" data-aksi="ulang-kuota" @click="data.muatKuota">Coba lagi</button>
+      </p>
+      <p v-else-if="kuota" data-uji="kuota" class="kecil">
+        Sisa kuota: {{ sisa(kuota.harian) }} dari {{ angka(kuota.harian.batas) }} pesan hari ini,
+        {{ sisa(kuota.bulanan) }} dari {{ angka(kuota.bulanan.batas) }} bulan ini.
+      </p>
+      <p v-else role="status">Memuat kuota...</p>
+    </div>
 
     <p v-if="data.galatAksi" role="alert">
       {{ uraian(data.galatAksi) }}
@@ -82,10 +109,16 @@ onMounted(data.segarkan)
       </RouterLink>
     </p>
 
-    <div class="kolom">
+    <div class="kolom" :class="{ berbukti: bukti.length }">
       <section class="daftar" aria-labelledby="judul-daftar" :aria-busy="data.daftar.memuat">
         <h2 id="judul-daftar">Percakapan</h2>
-        <button type="button" data-aksi="buat" :disabled="data.sibuk" @click="data.buat">
+        <button
+          type="button"
+          class="utama"
+          data-aksi="buat"
+          :disabled="data.sibuk"
+          @click="data.buat"
+        >
           Percakapan baru
         </button>
         <p v-if="data.daftar.memuat" role="status">Memuat percakapan...</p>
@@ -97,8 +130,13 @@ onMounted(data.segarkan)
         <template v-if="data.daftar.isi">
           <p v-if="data.daftar.isi.meta.kecukupan === 'kosong'">Belum ada percakapan.</p>
           <template v-else>
-            <ul>
-              <li v-for="item in data.daftar.isi.data.items" :key="item.id">
+            <ul class="daftar-kartu">
+              <li
+                v-for="item in data.daftar.isi.data.items"
+                :key="item.id"
+                class="kartu"
+                :class="{ aktif: data.dipilih === item.id }"
+              >
                 <button
                   type="button"
                   class="judul"
@@ -108,11 +146,12 @@ onMounted(data.segarkan)
                 >
                   {{ judul(item.judul) }}
                 </button>
-                <small>{{ waktu(item.diperbarui_pada) }}</small>
-                <div v-if="konfirmasi === item.id">
+                <small>{{ tanggal(item.diperbarui_pada) }} {{ jam(item.diperbarui_pada) }}</small>
+                <div v-if="konfirmasi === item.id" class="konfirmasi">
                   <p>Hapus "{{ judul(item.judul) }}" beserta pesannya? Kuota tidak kembali.</p>
                   <button
                     type="button"
+                    class="bahaya"
                     data-aksi="ya"
                     :disabled="data.sibuk"
                     @click="hapus(item.id)"
@@ -166,36 +205,23 @@ onMounted(data.segarkan)
                 Belum ada pesan. Tanyakan tentang kanal atau video Anda.
               </p>
               <article v-for="p in data.pesan.isi.data.items" :key="p.id" :class="p.peran">
-                <h3>
-                  {{ p.peran === 'pengguna' ? 'Anda' : 'Asisten' }}
-                  <small>{{ waktu(p.dibuat_pada) }}</small>
-                </h3>
-                <p class="isi">{{ p.isi }}</p>
-                <div
-                  v-for="(tabel, i) in p.data_mentah ?? []"
-                  :key="i"
-                  class="geser"
-                  tabindex="0"
-                  role="region"
-                  :aria-label="tabel.judul"
-                >
-                  <table>
-                    <caption>
-                      {{
-                        tabel.judul
-                      }}
-                    </caption>
-                    <thead>
-                      <tr>
-                        <th v-for="(k, j) in tabel.kolom" :key="j" scope="col">{{ k }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr v-for="(baris, j) in tabel.baris" :key="j">
-                        <td v-for="(nilai, n) in baris" :key="n">{{ sel(nilai) }}</td>
-                      </tr>
-                    </tbody>
-                  </table>
+                <time :datetime="p.dibuat_pada">
+                  {{ jam(p.dibuat_pada) }}
+                  <small>{{ tanggal(p.dibuat_pada) }}</small>
+                </time>
+                <div>
+                  <h3>{{ p.peran === 'pengguna' ? 'Anda' : 'Asisten' }}</h3>
+                  <p class="isi">{{ p.isi }}</p>
+                  <button
+                    v-for="r in bukti.filter((r) => r.pesan === p.id)"
+                    :key="r.nomor"
+                    type="button"
+                    class="rujuk"
+                    data-aksi="lihat-tabel"
+                    @click="lihat(r.nomor)"
+                  >
+                    Lihat tabel {{ r.nomor }}
+                  </button>
                 </div>
               </article>
             </template>
@@ -212,7 +238,7 @@ onMounted(data.segarkan)
           </p>
         </template>
 
-        <form v-if="data.dipilih !== null || data.titipan" @submit.prevent="kirim">
+        <form v-if="data.dipilih !== null || data.titipan" class="lembar" @submit.prevent="kirim">
           <label for="pertanyaan">Pertanyaan</label>
           <textarea
             id="pertanyaan"
@@ -222,74 +248,200 @@ onMounted(data.segarkan)
             :maxlength="MAKS"
             :readonly="memproses"
             aria-describedby="hitung-huruf"
+            placeholder="Misalnya: video mana yang paling banyak ditonton belakangan ini?"
             @keydown.ctrl.enter.prevent="kirim"
           ></textarea>
-          <small id="hitung-huruf">{{ angka(teks.length) }} / {{ angka(MAKS) }} huruf</small>
-          <p v-if="tertutup">Chat belum bisa dipakai: kuota habis atau layanan AI belum siap.</p>
-          <p v-else-if="data.mengirim !== null && !memproses">
+          <small id="hitung-huruf">
+            {{ angka(teks.length) }} / {{ angka(MAKS) }} huruf. Ctrl+Enter untuk mengirim.
+          </small>
+          <p v-if="tertutup" role="note">
+            Chat belum bisa dipakai: kuota habis atau layanan AI belum siap.
+          </p>
+          <p v-else-if="data.mengirim !== null && !memproses" role="note">
             Menunggu jawaban di percakapan lain sebelum bisa mengirim lagi.
           </p>
           <button type="submit" :disabled="!bolehKirim || data.sibuk">Kirim</button>
         </form>
       </section>
+
+      <div v-if="bukti.length" class="bukti">
+        <div
+          v-for="r in bukti"
+          :id="`tabel-${r.nomor}`"
+          :key="r.nomor"
+          class="geser"
+          tabindex="0"
+          role="region"
+          :aria-label="`Tabel ${r.nomor}. ${r.tabel.judul}`"
+        >
+          <table>
+            <caption>
+              {{
+                `Tabel ${r.nomor}. ${r.tabel.judul}`
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th v-for="(k, j) in r.tabel.kolom" :key="j" scope="col">{{ k }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(baris, j) in r.tabel.baris" :key="j">
+                <td v-for="(nilai, n) in baris" :key="n">{{ sel(nilai) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </main>
 </template>
 
 <style scoped>
-main {
-  max-width: 64rem;
-}
 .kolom {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
 }
-.daftar {
-  flex: 1 1 14rem;
+.kolom.berbukti {
+  grid-template-columns: 15rem minmax(0, 1fr) minmax(0, 25rem);
 }
-.obrolan {
-  flex: 3 1 20rem;
-  min-width: 0;
+h2 {
+  font-size: 1.05rem;
+  margin: 0 0 0.5rem;
 }
-ul {
-  list-style: none;
-  padding: 0;
+.daftar > button {
+  width: 100%;
+  margin-bottom: 0.6rem;
 }
-li,
-article {
-  border-bottom: 1px solid #e7e7e7;
-  padding-bottom: 0.5rem;
-  overflow-wrap: anywhere;
+li.kartu {
+  padding: 0.35rem 0.5rem;
+}
+li.aktif {
+  border-color: var(--fokus);
+  box-shadow: 0 0 0 2px var(--fokus);
+}
+li .judul {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  padding: 0.25rem 0;
+  font: 600 1rem/1.2 var(--sempit);
 }
 li small {
   display: block;
 }
-.judul[aria-current] {
-  font-weight: bold;
+li [data-aksi='hapus'] {
+  font-size: 0.85rem;
+  padding: 0.2rem 0.6rem;
+  margin-top: 0.25rem;
+}
+.konfirmasi button {
+  margin-right: 0.5rem;
+}
+.obrolan {
+  min-width: 0;
+}
+[role='log'] {
+  background: var(--kertas);
+  border: 1px solid var(--bingkai);
+  border-radius: var(--sudut);
+}
+[role='log']:empty {
+  display: none;
+}
+[role='log'] > p {
+  padding: 0 1rem;
+}
+article {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  border-bottom: 1px solid var(--garis);
+  overflow-wrap: anywhere;
+}
+article:last-child {
+  border-bottom: 0;
+}
+time {
+  font: 0.9rem var(--sempit);
+  padding: 0.8rem 0.5rem;
+  color: var(--redup);
+}
+time small {
+  display: block;
+}
+article > div {
+  padding: 0.6rem 1rem 0.8rem;
+  border-left: 1px solid var(--garis);
+}
+article h3 {
+  font-size: 0.9rem;
+  color: var(--redup);
+  margin: 0;
+}
+article.pengguna .isi {
+  font-weight: 600;
 }
 .isi {
   white-space: pre-wrap;
+  margin: 0.2rem 0;
 }
-.geser {
-  overflow-x: auto;
+.rujuk {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin-right: 1rem;
+  color: var(--fokus);
+  text-decoration: underline;
 }
-table {
-  border-collapse: collapse;
+form {
+  margin-top: 0.75rem;
 }
-th,
-td {
-  border: 1px solid #e7e7e7;
-  padding: 0.25rem 0.5rem;
-  text-align: left;
+form label {
+  display: block;
 }
 textarea {
   display: block;
-  box-sizing: border-box;
   width: 100%;
 }
-button {
-  margin-right: 0.5rem;
+form button {
+  display: block;
+  margin: 0.5rem 0 0 auto;
+}
+.bukti {
+  min-width: 0;
+}
+.geser {
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+caption {
+  background: var(--kopi);
+  color: var(--kertas);
+  padding: 0.45rem 0.7rem;
+  font: 600 0.95rem var(--sempit);
+}
+
+@media (max-width: 1000px) {
+  .kolom,
+  .kolom.berbukti {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Percakapan berjajar ke samping agar pesan tidak terdorong jauh ke bawah. */
+  .daftar ul {
+    display: flex;
+    overflow-x: auto;
+    gap: 0.5rem;
+    padding: 2px 2px 0.5rem;
+  }
+  .daftar li {
+    flex: 0 0 13rem;
+    margin: 0;
+  }
+  article {
+    grid-template-columns: 4.2rem minmax(0, 1fr);
+  }
 }
 </style>
