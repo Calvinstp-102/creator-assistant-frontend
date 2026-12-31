@@ -4,11 +4,15 @@ import { useRoute, useRouter } from 'vue-router'
 import IkonGaris from './components/IkonGaris.vue'
 import { useAkunStore } from './stores/akun'
 import { useChatStore } from './stores/chat'
+import { useDashboardStore } from './stores/dashboard'
 import { useDrafStore } from './stores/draf'
 import { useEpisodeStore } from './stores/episode'
 import { useIdeStore } from './stores/ide'
 import { useKalenderStore } from './stores/kalender'
+import { useKanalStore } from './stores/kanal'
+import { useLaporanStore } from './stores/laporan'
 import { useNotifikasiStore } from './stores/notifikasi'
+import { usePengaturanStore } from './stores/pengaturan'
 import { useRencanaStore } from './stores/rencana'
 import { gantiTema, tema, TEMA } from './tema'
 
@@ -20,6 +24,10 @@ const episode = useEpisodeStore()
 const ide = useIdeStore()
 const rencana = useRencanaStore()
 const draf = useDrafStore()
+const kanal = useKanalStore()
+const dashboard = useDashboardStore()
+const laporan = useLaporanStore()
+const pengaturan = usePengaturanStore()
 const rute = useRoute()
 const router = useRouter()
 
@@ -71,6 +79,10 @@ watch(
     episode.kosongkan()
     ide.kosongkan()
     rencana.kosongkan()
+    kanal.kosongkan()
+    dashboard.kosongkan()
+    laporan.kosongkan()
+    pengaturan.kosongkan()
     // Draf tidak dikosongkan saat sesi habis; keluar dan hapus akun diurus stores/akun.ts.
     if (id !== undefined) {
       draf.masukSebagai(id)
