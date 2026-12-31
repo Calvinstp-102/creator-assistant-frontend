@@ -9,7 +9,7 @@ const props = defineProps<{
   /** Sejajar dengan `tanggal`; null berarti tidak ada data dan garisnya putus. */
   nilai: (number | null)[]
   format?: (nilai: number) => string
-  /** Judul episode yang terbit, per tanggal; batangnya digelapkan. */
+  /** Judul episode yang terbit, per tanggal; batangnya ditegaskan. */
   terbit?: Map<string, string[]>
 }>()
 
