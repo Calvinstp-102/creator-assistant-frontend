@@ -100,6 +100,8 @@ function server(lain: Record<string, Jawaban> = {}) {
       momen: [],
       target: null,
     }),
+    'GET /kalender/7': data(episode(7, 'Episode tujuh')),
+    'GET /kalender/8': data(episode(8, 'Episode delapan')),
     'GET /kalender/7/tahap': data({ items: [] }),
     'GET /kalender/8/tahap': data({ items: [] }),
     'GET /kalender/7/draf': keadaan(),
