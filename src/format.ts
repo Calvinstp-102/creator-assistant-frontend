@@ -48,6 +48,16 @@ export const tanggalData = (iso: string, bulan: 'long' | 'short' = 'long') =>
     timeZone: 'UTC',
   })
 
+/** "Sabtu, 2 Januari 2027"; dateStyle 'full' menulis "02 Januari". */
+export const tanggalLengkap = (iso: string) =>
+  new Date(iso).toLocaleDateString('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+
 /** "4 sampai 10 Januari 2027"; bulan dan tahun awal hanya ditulis bila berbeda. */
 export function rentangTanggal(dari: string, sampai: string): string {
   if (dari.slice(0, 7) === sampai.slice(0, 7)) {
@@ -71,6 +81,10 @@ export const waktuZona = (iso: string, zona = 'Asia/Jakarta', denganJam = true) 
     timeStyle: denganJam ? 'short' : undefined,
     timeZone: zona,
   })
+
+/** Ringkas: "96 j 12 m". */
+export const jamMenit = (menit: number | null | undefined) =>
+  menit == null ? '-' : `${angka(Math.floor(menit / 60))} j ${menit % 60} m`
 
 export function durasi(detik: number | null): string {
   if (detik === null) return '-'
