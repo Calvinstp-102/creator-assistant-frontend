@@ -106,7 +106,13 @@ onMounted(data.segarkan)
     <div class="kepala">
       <div>
         <h1>Chat</h1>
-        <p>Jawaban di catatan, angka asalnya di papan sebelahnya.</p>
+        <p>
+          {{
+            bukti.length
+              ? 'Jawaban di catatan, angka asalnya di papan sebelahnya.'
+              : 'Tanyakan soal kanal Anda, jawabannya muncul sebagai catatan.'
+          }}
+        </p>
       </div>
       <p v-if="data.kuota.galat" role="alert">
         {{ data.kuota.galat }}
