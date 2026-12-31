@@ -48,6 +48,22 @@ export const tanggalData = (iso: string, bulan: 'long' | 'short' = 'long') =>
     timeZone: 'UTC',
   })
 
+/** "4 sampai 10 Januari 2027"; bulan dan tahun awal hanya ditulis bila berbeda. */
+export function rentangTanggal(dari: string, sampai: string): string {
+  if (dari.slice(0, 7) === sampai.slice(0, 7)) {
+    return `${Number(dari.slice(8))} sampai ${tanggalData(sampai)}`
+  }
+  const awal =
+    dari.slice(0, 4) === sampai.slice(0, 4)
+      ? new Date(dari).toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'long',
+          timeZone: 'UTC',
+        })
+      : tanggalData(dari)
+  return `${awal} sampai ${tanggalData(sampai)}`
+}
+
 /** Waktu sungguhan (bukan tanggal data), ditampilkan di zona pengguna. */
 export const waktuZona = (iso: string, zona = 'Asia/Jakarta', denganJam = true) =>
   new Date(iso).toLocaleString('id-ID', {
