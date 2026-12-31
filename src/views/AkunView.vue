@@ -2,8 +2,10 @@
 import { ref } from 'vue'
 import { pesanGalat } from '../api/klien'
 import { useAkunStore } from '../stores/akun'
+import { useDrafStore } from '../stores/draf'
 
 const akun = useAkunStore()
+const draf = useDrafStore()
 const konfirmasi = ref(false)
 const sandi = ref('')
 const galat = ref('')
@@ -29,6 +31,9 @@ function batal() {
     <h1>Akun</h1>
     <p v-if="akun.pengguna">{{ akun.pengguna.nama }} ({{ akun.pengguna.email }})</p>
     <p v-if="galat" role="alert">{{ galat }}</p>
+    <p v-if="draf.belumDisimpan">
+      Ada ubahan draf atau transkrip yang belum disimpan; akan hilang bila Anda keluar.
+    </p>
     <button type="button" data-aksi="keluar" :disabled="mengirim" @click="jalankan(akun.keluar)">
       Keluar
     </button>
