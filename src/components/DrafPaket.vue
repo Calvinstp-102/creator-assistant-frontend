@@ -143,14 +143,15 @@ const daftarSaluran = computed(() => {
     {
       kunci: SALURAN_JUDUL,
       nama: 'Judul YouTube',
-      hitung: `{angka(judul.length)} pilihan`,
+      hitung: `${angka(judul.length)} pilihan`,
       lebih: judul.some(lebih),
       berubah: judul.some((b) => b.berubah),
     },
     ...lain.map((b) => ({
       kunci: b.kunci,
       nama: b.nama,
-      hitung: b.batas === null ? `{angka(b.huruf)} huruf` : `{angka(b.huruf)} / {angka(b.batas)}`,
+      hitung:
+        b.batas === null ? `${angka(b.huruf)} huruf` : `${angka(b.huruf)} / ${angka(b.batas)}`,
       lebih: lebih(b),
       berubah: b.berubah,
     })),
