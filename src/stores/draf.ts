@@ -21,7 +21,7 @@ const PESAN: Record<string, string> = {
   bahan_kurang:
     'Bahan kurang: tulis catatan isi episode minimal 30 huruf, atau tempel transkripnya.',
   kuota_habis:
-    'Kuota (bersama chat) sudah habis. Kuota harian terisi lagi besok, kuota bulanan bulan depan.',
+    'Kuota (bersama Tanya) sudah habis. Kuota harian terisi lagi besok, kuota bulanan bulan depan.',
   batas_biaya: 'Batas biaya AI bulan ini sudah tercapai, jadi draf belum bisa dibuat.',
   ai_tidak_tersedia: 'Layanan AI sedang tidak tersedia. Coba lagi nanti.',
   draf_gagal: 'Draf tidak berhasil dibuat. Draf sebelumnya, bila ada, tidak berubah.',
