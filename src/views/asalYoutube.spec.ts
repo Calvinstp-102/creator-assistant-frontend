@@ -1,3 +1,4 @@
+import { u } from '../uji'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -19,7 +20,7 @@ const berhalaman = (items: unknown[], lain: object = {}) =>
   )
 
 const kanal = {
-  id: 7,
+  id: u(7),
   judul: 'Dapur Ani',
   status: 'aktif',
   status_sebab: null,
@@ -38,8 +39,8 @@ const ringkasan = {
   harian: [],
 }
 const laporan = {
-  id: 1,
-  kanal_id: 7,
+  id: u(1),
+  kanal_id: u(7),
   minggu: '2026-12-14',
   sampai: '2026-12-20',
   minggu_ini: { views: 1, menit_ditonton: 1, sub_masuk: 0, sub_keluar: 0 },
@@ -50,7 +51,7 @@ const laporan = {
   terkirim_pada: null,
 }
 const episode = {
-  id: 4,
+  id: u(4),
   judul: 'Episode sambal',
   jadwal_pada: '2026-12-20',
   status: 'terbit',
@@ -59,7 +60,7 @@ const episode = {
   tahap: [],
 }
 const notifikasi = (jenis: string, isi: object) => ({
-  id: 1,
+  id: u(1),
   jenis,
   data: isi,
   dibaca_pada: null,
@@ -70,7 +71,7 @@ const pesan = (tabelBukti: unknown[] | null, ditolak = false, peran = 'asisten')
   data({
     items: [
       {
-        id: 12,
+        id: u(12),
         peran,
         isi: 'Jawaban.',
         ditolak,
@@ -90,22 +91,22 @@ const target = {
 
 async function buka(alamat: string, lain: Record<string, Jawaban> = {}) {
   const rute: Record<string, Jawaban> = {
-    '/saya': data({ id: 1, nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }),
+    '/saya': data({ id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }),
     '/kanal': data([kanal]),
-    '/kanal/7/ringkasan?periode=28': data(ringkasan),
-    '/kanal/7/video?periode=28&urut=views&halaman=1': berhalaman([]),
+    [`/kanal/${u(7)}/ringkasan?periode=28`]: data(ringkasan),
+    [`/kanal/${u(7)}/video?periode=28&urut=views&halaman=1`]: berhalaman([]),
     '/kalender/tertunggak': data({ items: [], terpotong: false }),
     '/kalender/bulan?bulan=2026-12': bulan(null),
     '/kalender/bulan?bulan=2027-01': bulan(null),
     '/laporan?halaman=1': berhalaman([laporan]),
     '/notifikasi?halaman=1': berhalaman([], { belum_dibaca: 0 }),
-    '/kalender/4': data(episode),
-    '/kalender/4/tahap': data({ items: [] }),
-    '/kalender/4/angka': data({ video: null, hari1: null, hari7: null }),
+    [`/kalender/${u(4)}`]: data(episode),
+    [`/kalender/${u(4)}/tahap`]: data({ items: [] }),
+    [`/kalender/${u(4)}/angka`]: data({ video: null, hari1: null, hari7: null }),
     '/percakapan?halaman=1': berhalaman([
-      { id: 1, judul: 'Soal', diperbarui_pada: meta.data_sampai },
+      { id: u(1), judul: 'Soal', diperbarui_pada: meta.data_sampai },
     ]),
-    '/percakapan/1/pesan': pesan(null),
+    [`/percakapan/${u(1)}/pesan`]: pesan(null),
     '/kuota': data({
       harian: { terpakai: 0, batas: 30 },
       bulanan: { terpakai: 0, batas: 200 },
@@ -157,7 +158,7 @@ describe('penanda sumber YouTube', () => {
   })
 
   const kosong = { '/kanal': data([]) }
-  const videoDipilih = data({ video: { id: 3, judul: 'Sambal' }, hari1: null, hari7: null })
+  const videoDipilih = data({ video: { id: u(3), judul: 'Sambal' }, hari1: null, hari7: null })
   const tonggak = notifikasi('tonggak_subscriber', { jumlah: 1000 })
 
   it.each<[string, string, Record<string, Jawaban>, number]>([
@@ -165,7 +166,7 @@ describe('penanda sumber YouTube', () => {
     [
       'Angka tanpa data tetapi ada kanal',
       '/kanal',
-      { '/kanal/7/ringkasan?periode=28': data(ringkasan, 'kosong') },
+      { [`/kanal/${u(7)}/ringkasan?periode=28`]: data(ringkasan, 'kosong') },
       1,
     ],
     ['Angka tanpa kanal', '/kanal?tab=angka', kosong, 0],
@@ -177,11 +178,11 @@ describe('penanda sumber YouTube', () => {
     ['Hari ini tanpa kanal', '/', kosong, 0],
     [
       'Sesudah terbit dengan video',
-      '/episode/4?tab=sesudah',
-      { '/kalender/4/angka': videoDipilih },
+      `/episode/${u(4)}?tab=sesudah`,
+      { [`/kalender/${u(4)}/angka`]: videoDipilih },
       1,
     ],
-    ['Sesudah terbit tanpa video', '/episode/4?tab=sesudah', {}, 0],
+    ['Sesudah terbit tanpa video', `/episode/${u(4)}?tab=sesudah`, {}, 0],
     [
       'Notifikasi tonggak',
       '/notifikasi',
@@ -217,7 +218,7 @@ describe('penanda sumber YouTube', () => {
     ['pesan baku hanya jadwal', pesan([tabel('Jadwal konten')], true), 0, false],
     ['hanya pertanyaan', pesan(null, false, 'pengguna'), 0, false],
   ])('Tanya, %s', async (_nama, isi, jumlah, keteranganAi) => {
-    const halaman = await buka('/chat', { '/percakapan/1/pesan': isi })
+    const halaman = await buka('/chat', { [`/percakapan/${u(1)}/pesan`]: isi })
     expect(penanda(halaman)).toHaveLength(0)
     expect(halaman.text()).not.toContain('disusun AI')
 
