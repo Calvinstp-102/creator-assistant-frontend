@@ -236,6 +236,18 @@ describe('halaman', () => {
     expect(halaman.text()).toContain('semua datanya sudah dihapus')
   })
 
+  it('mengalihkan /akun ke pengaturan dengan nama dan email yang hanya dibaca', async () => {
+    server({ 'GET /saya': data(orang) })
+    const { halaman, router } = await buka('/akun')
+
+    expect(router.currentRoute.value.path).toBe('/pengaturan')
+    const email = halaman.get('input[name="email_akun"]')
+    expect((email.element as HTMLInputElement).value).toBe(orang.email)
+    expect(email.attributes('readonly')).toBeDefined()
+    // Bagian akun tetap tampil walau pengaturan gagal dimuat.
+    expect(halaman.text()).toContain('Pengaturan gagal dimuat')
+  })
+
   it('kembali ke /masuk saat sesi habis', async () => {
     server({ 'GET /saya': data(orang), 'GET /kanal': tamu })
     const { router } = await buka('/kanal')
