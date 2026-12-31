@@ -458,7 +458,7 @@ describe('paket terbit', () => {
       catatan: null,
       transkrip: 'é isi obrolan',
     })
-    expect(halaman.text()).toContain('Kuota (bersama chat) sudah habis.')
+    expect(halaman.text()).toContain('Kuota (bersama Tanya) sudah habis.')
     expect(isian('[name="transkrip"]')).toBe('é isi obrolan')
 
     await detail(1)
