@@ -10,9 +10,13 @@ export type Keadaan =
 export const useKanalStore = defineStore('kanal', () => {
   const keadaan = ref<Keadaan>({ jenis: 'memuat' })
 
+  // Naik tiap diminta atau dikosongkan; jawaban lama (bisa milik akun lain) dibuang.
+  let urutan = 0
+
   async function muat(): Promise<void> {
+    const ini = ++urutan
     keadaan.value = { jenis: 'memuat' }
-    keadaan.value = await api.kanal().then(
+    const hasil = await api.kanal().then(
       ({ data, meta }): Keadaan => ({
         jenis: 'berhasil',
         daftar: data,
@@ -20,6 +24,13 @@ export const useKanalStore = defineStore('kanal', () => {
       }),
       (galat: unknown): Keadaan => ({ jenis: 'gagal', pesan: pesanGalat(galat) }),
     )
+    if (ini === urutan) keadaan.value = hasil
+  }
+
+  /** Dipanggil App.vue saat akun berganti. */
+  function kosongkan(): void {
+    urutan++
+    keadaan.value = { jenis: 'memuat' }
   }
 
   /** false bila akses di Google perlu dicabut sendiri. */
@@ -29,5 +40,5 @@ export const useKanalStore = defineStore('kanal', () => {
     return data.dicabut_di_google
   }
 
-  return { keadaan, muat, putus }
+  return { keadaan, muat, putus, kosongkan }
 })
