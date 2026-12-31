@@ -54,6 +54,7 @@ const terbit = { status: 'terbit', terbit_pada: '2026-12-20' }
 function server(lain: Record<string, Jawaban> = {}) {
   const rute: Record<string, Jawaban> = {
     'GET /saya': data(orang),
+    'GET /kalender/tertunggak': data({ items: [], terpotong: false }),
     'GET /notifikasi?halaman=1': data(
       { items: [], halaman: 1, total_halaman: 1, total: 0, belum_dibaca: 0 },
       'kosong',
