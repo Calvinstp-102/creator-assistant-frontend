@@ -289,6 +289,31 @@ describe('ubahan tidak hilang', () => {
 })
 
 describe('kerangka', () => {
+  it('tampil sebagai teks, jadi isian saat diklik, Esc kembali dan menandai ubahan', async () => {
+    server({ 'GET /kalender/7/draf': keadaan({ kerangka }) })
+    const { halaman, klik } = await buka()
+    const isian = halaman.get('[name="pembuka"]')
+    const wadah = isian.element.closest('.bidang')!
+    const tombol = wadah.querySelector<HTMLButtonElement>('[data-aksi="baca"]')!
+    const tersembunyi = () => isian.element.closest<HTMLElement>('label')!.parentElement!
+    expect(tersembunyi().style.display).toBe('none')
+
+    await new DOMWrapper(tombol).trigger('click')
+    await flushPromises()
+    expect(tersembunyi().style.display).toBe('')
+    expect(tombol.style.display).toBe('none')
+
+    await isian.setValue('Hai')
+    await isian.trigger('keydown', { key: 'Escape' })
+    await flushPromises()
+    expect(tersembunyi().style.display).toBe('none')
+    expect(tombol.textContent).toContain('Hai')
+    expect(wadah.textContent).toContain('Belum disimpan')
+    await klik('[data-aksi="salin-semua"]')
+    expect(disalin[0]).toContain('Hai')
+    halaman.unmount()
+  })
+
   it('layar rekam menampilkan satu kartu per kalimat, poin, dan pertanyaan', async () => {
     server({ 'GET /kalender/7/draf': keadaan({ kerangka }) })
     const { halaman, klik } = await buka()
