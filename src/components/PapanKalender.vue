@@ -321,7 +321,7 @@ const kolomHariIni = computed(() => hari.value.findIndex((h) => h.tanggal === pr
     border-top: 0;
   }
   .strip :deep(i) {
-    padding: 0.2rem 0.3rem;
+    padding: 0.2rem 0.15rem;
   }
   /* Satu hari hanya setinggi 48px: tahap yang bertumpuk cukup namanya. */
   .strip :deep(.tumpuk i) {
@@ -344,18 +344,18 @@ const kolomHariIni = computed(() => hari.value.findIndex((h) => h.tanggal === pr
 /* Ponsel dengan tiga lajur atau lebih: lajur dirapatkan, judul ditulis tegak. */
 @media (max-width: 600px) {
   .papan.padat {
-    grid-template-columns: 3rem repeat(var(--lajur), minmax(5.4rem, 1fr));
+    grid-template-columns: 3rem repeat(var(--lajur), minmax(5.9rem, 1fr));
     column-gap: 0.25rem;
     padding-right: 0.25rem;
   }
   .padat .strip {
-    grid-template-columns: 3.4rem minmax(0, 1fr);
+    grid-template-columns: 3.6rem minmax(0, 1fr);
   }
   .padat .strip :deep(.judul) {
     writing-mode: vertical-rl;
     justify-self: center;
     overflow: hidden;
-    padding: 0.35rem 0.1rem;
+    padding: 0.35rem 0;
     font-size: 0.85rem;
   }
 }
