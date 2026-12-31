@@ -191,7 +191,7 @@ describe('notifikasi momen, target, dan tonggak', () => {
     expect(halaman.text()).toContain('Target mingguan: 0 dari 2 episode')
     expect(halaman.text()).toContain('sampai 3 Januari 2027')
     expect(halaman.text()).toContain('mencapai 10.000 subscriber')
-    expect(halaman.findAll('li a').map((a) => a.attributes('href'))).toEqual([
+    expect(halaman.findAll('li .tombol-baris a').map((a) => a.attributes('href'))).toEqual([
       '/kalender',
       '/kalender',
       '/kalender',
