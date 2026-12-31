@@ -8,9 +8,13 @@ import {
   type KalenderItem,
   type UbahanKalender,
 } from '../api/klien'
+import { ambilRentang, tambahHari } from '../jadwal'
 import { useDrafStore } from './draf'
 import { useEpisodeStore } from './episode'
 import { awal, pemuat, type Bagian } from './pemuat'
+
+export const HARI_PAPAN = 22
+export const HARI_SEBELUM = 5
 
 export const useKalenderStore = defineStore('kalender', () => {
   const episode = useEpisodeStore()
@@ -18,32 +22,33 @@ export const useKalenderStore = defineStore('kalender', () => {
   const halaman = ref(1)
   const daftar = ref<Bagian<Berhalaman<KalenderItem>>>(awal())
   const isi = pemuat<Berhalaman<KalenderItem>>(daftar)
-  /** YYYY-MM yang sedang dibuka. */
-  const bulan = ref('')
-  const sebulan = ref<Bagian<BulanKalender>>(awal())
-  const isiBulan = pemuat<BulanKalender>(sebulan)
+  /** Tanggal pertama di papan (YYYY-MM-DD). */
+  const awalPapan = ref('')
+  const papan = ref<Bagian<BulanKalender>>(awal())
+  const isiPapan = pemuat<BulanKalender>(papan)
 
   const muat = () => isi.muat(() => api.kalender(halaman.value))
-  const muatBulan = () => isiBulan.muat(() => api.kalenderBulan(bulan.value))
-  const segarkan = async () => void (await Promise.all([muat(), muatBulan()]))
+  const muatPapan = () => isiPapan.muat(() => ambilRentang(awalPapan.value, HARI_PAPAN))
+  const segarkan = async () => void (await Promise.all([muat(), muatPapan()]))
 
   /** Dipanggil App.vue saat akun berganti. */
   function kosongkan(): void {
     halaman.value = 1
-    bulan.value = ''
+    awalPapan.value = ''
     isi.kosongkan()
-    isiBulan.kosongkan()
+    isiPapan.kosongkan()
   }
 
-  function bukaBulan(nilai: string): Promise<void> {
-    bulan.value = nilai
-    isiBulan.kosongkan()
-    return muatBulan()
+  function bukaPapan(awalBaru: string): Promise<void> {
+    awalPapan.value = awalBaru
+    isiPapan.kosongkan()
+    return muatPapan()
   }
 
-  async function buka(bulanAwal: string): Promise<void> {
+  /** Papan dibuka dengan beberapa hari sebelum hari ini agar yang baru lewat terlihat. */
+  async function buka(hariIni: string): Promise<void> {
     kosongkan()
-    await Promise.all([muat(), bukaBulan(bulanAwal)])
+    await Promise.all([muat(), bukaPapan(tambahHari(hariIni, -HARI_SEBELUM))])
   }
 
   function keHalaman(nilai: number): Promise<void> {
@@ -75,12 +80,12 @@ export const useKalenderStore = defineStore('kalender', () => {
 
   return {
     daftar,
-    bulan,
-    sebulan,
+    awalPapan,
+    papan,
     buka,
-    bukaBulan,
+    bukaPapan,
     muat,
-    muatBulan,
+    muatPapan,
     kosongkan,
     keHalaman,
     buat,
