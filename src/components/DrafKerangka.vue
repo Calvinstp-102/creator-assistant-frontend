@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { berubah, useDrafStore } from '../stores/draf'
+import LayarRekam from './LayarRekam.vue'
 import { angkaDiTeks, pakaiSalin } from './teksDraf'
 
 const props = defineProps<{ id: number }>()
@@ -10,6 +11,7 @@ const server = computed(() => entri.value.keadaan.isi!.data)
 const isi = computed(() => entri.value.kerangka)
 
 const konfirmasi = ref(false)
+const rekam = ref(false)
 const { pesan, salin } = pakaiSalin()
 
 const memproses = computed(() => data.membuat?.id === props.id && data.membuat.jenis === 'kerangka')
@@ -182,11 +184,20 @@ function timpa() {
       >
         Simpan ubahan
       </button>
+      <button type="button" data-aksi="rekam" @click="rekam = true">Layar rekam</button>
       <button type="button" data-aksi="salin-semua" @click="salin(semua, 'Kerangka')">
         Salin seluruh kerangka
       </button>
       <p v-if="pesan" role="status">{{ pesan }}</p>
     </form>
+
+    <LayarRekam
+      v-if="rekam && isi"
+      :kerangka="isi"
+      :nama-daftar="namaDaftar"
+      :angka-dicek="angka"
+      @tutup="rekam = false"
+    />
   </section>
 </template>
 
