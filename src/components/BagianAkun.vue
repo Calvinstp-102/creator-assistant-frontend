@@ -89,7 +89,7 @@ function batal() {
 
   <section class="bagian" aria-labelledby="judul-sandi">
     <h2 id="judul-sandi">Ganti sandi</h2>
-    <form class="isian" data-form="sandi" @submit.prevent="gantiSandi">
+    <form class="isian" data-form="sandi" @input="galatSandi = ''" @submit.prevent="gantiSandi">
       <p>Sesi di perangkat lain akan berakhir; sesi ini tetap masuk.</p>
       <label class="bidang">
         Sandi sekarang
