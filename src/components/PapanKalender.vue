@@ -118,6 +118,7 @@ const kolomHariIni = computed(() => hari.value.findIndex((h) => h.tanggal === pr
       <div class="geser" tabindex="0" role="region" aria-label="Papan jadwal">
         <div
           class="papan"
+          :class="{ padat: jumlahLajur >= 3 }"
           :style="{ '--hari': HARI_PAPAN, '--baris': baris.length, '--lajur': jumlahLajur }"
         >
           <button
@@ -136,7 +137,7 @@ const kolomHariIni = computed(() => hari.value.findIndex((h) => h.tanggal === pr
             {{ h.singkat }}
             <b>{{ h.angka }}</b>
             <em v-for="m in h.momen" :key="m.nama" class="momen">
-              {{ m.nama }}<template v-if="m.perkiraan"> (perkiraan)</template>
+              {{ m.nama }}<span v-if="m.perkiraan" class="kira"> (perkiraan)</span>
             </em>
           </button>
           <div
@@ -157,15 +158,21 @@ const kolomHariIni = computed(() => hari.value.findIndex((h) => h.tanggal === pr
               '--r': i,
               '--l': b.lajur,
               '--kol': b.p.ukuran.map((u) => `minmax(0, ${u}fr)`).join(' '),
-              '--brs': b.p.ukuran.map((u) => `minmax(0, ${u}fr)`).join(' '),
+              // Papan tegak: tahap bertumpuk tidak boleh lebih pendek dari isinya.
+              '--brs': b.p.ukuran
+                .map((u, k) => `minmax(${b.p.sel[k]!.length > 1 ? 'min-content' : 0}, ${u}fr)`)
+                .join(' '),
             }"
             data-aksi="item"
             :data-item="b.s.item.id"
             :aria-expanded="terbuka === b.s.item.id"
             @click="emit('ubah', b.s.item)"
           >
-            <SelStrip :judul="b.s.item.judul" :sel="b.p.sel" />
-            <span class="sr">Status {{ NAMA_STATUS[b.s.item.status] }}.</span>
+            <SelStrip
+              :judul="b.s.item.judul"
+              :status="NAMA_STATUS[b.s.item.status]"
+              :sel="b.p.sel"
+            />
           </button>
         </div>
       </div>
@@ -224,6 +231,11 @@ const kolomHariIni = computed(() => hari.value.findIndex((h) => h.tanggal === pr
   color: var(--fokus);
   overflow-wrap: anywhere;
 }
+.kira {
+  display: block;
+  white-space: nowrap;
+  font-size: 0.64rem;
+}
 .hr.kini,
 .hr.kini:hover {
   background: var(--kunyit);
@@ -268,7 +280,7 @@ const kolomHariIni = computed(() => hari.value.findIndex((h) => h.tanggal === pr
   }
   .hr em {
     font-size: 0.68rem;
-    max-height: 1.6em;
+    max-height: 2.4em;
     overflow: hidden;
   }
   .jalur {
@@ -301,13 +313,50 @@ const kolomHariIni = computed(() => hari.value.findIndex((h) => h.tanggal === pr
     border-top: 0;
     border-right: 1px solid var(--garis);
   }
-  .strip :deep(i) {
+  .strip :deep(.kolom) {
     border-left: 0;
     border-top: 1px solid var(--garis);
+  }
+  .strip :deep(.kolom:first-child) {
+    border-top: 0;
+  }
+  .strip :deep(i) {
     padding: 0.2rem 0.3rem;
   }
-  .strip :deep(i:first-child) {
-    border-top: 0;
+  /* Satu hari hanya setinggi 48px: tahap yang bertumpuk cukup namanya. */
+  .strip :deep(.tumpuk i) {
+    flex: none;
+    padding-block: 0;
+  }
+  .strip :deep(.tumpuk i small) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .strip :deep(.status) {
+    display: block;
+    margin: 0;
+  }
+}
+
+/* Ponsel dengan tiga lajur atau lebih: lajur dirapatkan, judul ditulis tegak. */
+@media (max-width: 600px) {
+  .papan.padat {
+    grid-template-columns: 3rem repeat(var(--lajur), minmax(5.4rem, 1fr));
+    column-gap: 0.25rem;
+    padding-right: 0.25rem;
+  }
+  .padat .strip {
+    grid-template-columns: 3.4rem minmax(0, 1fr);
+  }
+  .padat .strip :deep(.judul) {
+    writing-mode: vertical-rl;
+    justify-self: center;
+    overflow: hidden;
+    padding: 0.35rem 0.1rem;
+    font-size: 0.85rem;
   }
 }
 </style>
