@@ -50,6 +50,7 @@ function server(lain: Record<string, Jawaban> = {}) {
     'GET /pengaturan': data(setelan),
     [DESEMBER]: sebulan(),
     'GET /kalender/bulan?bulan=2027-01': sebulan(),
+    'GET /kalender/bulan?bulan=2027-02': sebulan(),
     ...lain,
   }
   const kiriman: Record<string, unknown> = {}
@@ -110,15 +111,16 @@ describe('momen dan target di kalender', () => {
   it('menampilkan momen di tanggalnya, juga bila tanpa episode', async () => {
     server({
       [DESEMBER]: sebulan([
-        { nama: 'Natal', tanggal: '2026-12-25', perkiraan: false },
+        { nama: 'Natal', tanggal: '2026-12-29', perkiraan: false },
         { nama: 'Isra Miraj', tanggal: '2026-12-31', perkiraan: true },
       ]),
     })
     const halaman = await buka('/kalender')
 
-    expect(halaman.text()).toContain('Tidak ada episode di rentang tanggal ini.')
-    expect(halaman.get('[data-tanggal="2026-12-25"] .momen').text()).toBe('Natal')
-    expect(halaman.get('[data-tanggal="2026-12-31"] .momen').text()).toBe('Isra Miraj (perkiraan)')
+    expect(halaman.text()).toContain('Minggu ini kosong.')
+    const momen = (iso: string) => halaman.get(`.hari:has([data-tanggal="${iso}"]) .momen`).text()
+    expect(momen('2026-12-29')).toContain('Natal')
+    expect(momen('2026-12-31')).toContain('Isra Miraj (perkiraan)')
     expect(halaman.find('[data-bagian="target"]').exists()).toBe(false)
   })
 
