@@ -29,6 +29,12 @@ const JENIS: Record<Notifikasi['jenis'], string> = {
   tonggak_subscriber: 'Tonggak subscriber',
 }
 
+/** null berarti episodenya sudah dihapus: jangan menaut ke halaman yang tidak ada. */
+const keEpisode = (id: string | null) =>
+  id === null
+    ? { tujuan: '/kalender', tautan: 'Lihat jadwal' }
+    : { tujuan: `/episode/${id}`, tautan: 'Buka episode' }
+
 function isi(n: Notifikasi): { teks: string; tujuan: string; tautan: string } {
   switch (n.jenis) {
     case 'laporan_siap':
@@ -56,14 +62,12 @@ function isi(n: Notifikasi): { teks: string; tujuan: string; tautan: string } {
             ? 'Pengingat dibuat pada hari jadwalnya.'
             : `Tinggal ${n.data.sisa_hari} hari saat pengingat dibuat.`
         }`,
-        tujuan: `/episode/${n.data.kalender_item_id}`,
-        tautan: 'Buka episode',
+        ...keEpisode(n.data.kalender_item_id),
       }
     case 'tahap_tenggat':
       return {
         teks: `Tahap ${NAMA_TAHAP[n.data.tahap]} untuk episode "${n.data.judul}" bertenggat ${tanggalData(n.data.tenggat)}.`,
-        tujuan: `/episode/${n.data.kalender_item_id}`,
-        tautan: 'Buka episode',
+        ...keEpisode(n.data.kalender_item_id),
       }
     case 'ide_lama':
       return {
@@ -98,7 +102,7 @@ function isi(n: Notifikasi): { teks: string; tujuan: string; tautan: string } {
   }
 }
 
-async function tandai(id: number) {
+async function tandai(id: string) {
   mengirim.value = true
   galat.value = ''
   await data.tandai(id).catch((e: unknown) => (galat.value = pesanGalat(e)))
