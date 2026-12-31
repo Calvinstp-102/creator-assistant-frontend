@@ -47,6 +47,10 @@ async function muat(): Promise<void> {
   const teks = String(rute.params.id)
   data.tutup()
   keadaan.value = 'memuat'
+  // Dialog dan hasil hapus milik episode sebelumnya.
+  dialog.value = undefined
+  galatHapus.value = ''
+  mengirim.value = false
   if (!/^\d{1,15}$/.test(teks)) {
     keadaan.value = 'tidak-ada'
     return
@@ -69,6 +73,10 @@ async function muat(): Promise<void> {
     keadaan.value = 'gagal'
   }
 }
+
+const dialog = ref<'ubah' | 'hapus'>()
+const mengirim = ref(false)
+const galatHapus = ref('')
 
 watch(() => rute.params.id, muat, { immediate: true })
 onUnmounted(() => {
@@ -137,30 +145,31 @@ function tandaiTerbit() {
   if (id !== undefined) void data.jalankan(() => kalender.ubah(id, { status: 'terbit' }))
 }
 
-const dialog = ref<'ubah' | 'hapus'>()
-const mengirim = ref(false)
-const galatHapus = ref('')
-
 async function hapus() {
   const id = item.value?.id
   if (id === undefined) return
+  const ini = urutan
   mengirim.value = true
   galatHapus.value = ''
   try {
     await kalender.hapus(id)
+    // Sudah pindah ke episode atau halaman lain: jangan ditarik.
+    if (rute.params.id !== String(id)) return
     kalender.fokusJadwal = true
     await router.replace('/kalender')
   } catch (e) {
-    galatHapus.value = pesanGalat(e)
+    if (ini === urutan) galatHapus.value = pesanGalat(e)
   }
-  mengirim.value = false
+  if (ini === urutan) mengirim.value = false
 }
 </script>
 
 <template>
   <main class="episode">
     <div v-if="keadaan !== 'ada' || !item" class="luar">
-      <KeadaanMemuat v-if="keadaan === 'memuat'">Memuat episode...</KeadaanMemuat>
+      <!-- Item sudah dibuang dari store selagi hapus belum selesai. -->
+      <KeadaanMemuat v-if="mengirim">Menghapus episode...</KeadaanMemuat>
+      <KeadaanMemuat v-else-if="keadaan === 'memuat'">Memuat episode...</KeadaanMemuat>
       <KotakKeadaan v-else-if="keadaan === 'gagal'" nada="gagal" judul="Episode gagal dimuat">
         <p role="alert">{{ galatMuat }}</p>
         <template #aksi>
