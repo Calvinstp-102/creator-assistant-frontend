@@ -40,14 +40,14 @@ function isi(n: Notifikasi): { teks: string; tujuan: string; tautan: string } {
             ? 'Pengingat dibuat pada hari jadwalnya.'
             : `Tinggal ${n.data.sisa_hari} hari saat pengingat dibuat.`
         }`,
-        tujuan: '/kalender',
-        tautan: 'Buka kalender',
+        tujuan: `/episode/${n.data.kalender_item_id}`,
+        tautan: 'Buka episode',
       }
     case 'tahap_tenggat':
       return {
         teks: `Tahap ${NAMA_TAHAP[n.data.tahap]} untuk episode "${n.data.judul}" bertenggat ${tanggalData(n.data.tenggat)}.`,
-        tujuan: '/kalender',
-        tautan: 'Buka kalender',
+        tujuan: `/episode/${n.data.kalender_item_id}`,
+        tautan: 'Buka episode',
       }
     case 'ide_lama':
       return {
