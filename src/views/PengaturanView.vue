@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { pesanGalat, type Pengaturan } from '../api/klien'
 import { usePengaturanStore } from '../stores/pengaturan'
+import { pilihTema, tema, TEMA, type Tema } from '../tema'
 
 const SAKELAR = [
   ['email_laporan', 'Email laporan mingguan'],
@@ -39,6 +40,22 @@ onMounted(toko.buka)
 <template>
   <main :aria-busy="toko.data.memuat">
     <h1>Pengaturan</h1>
+    <nav class="tautan-lain" aria-label="Terkait">
+      <RouterLink to="/akun">Akun</RouterLink>
+    </nav>
+    <fieldset>
+      <legend>Tema di perangkat ini</legend>
+      <label v-for="(nama, kunci) in TEMA" :key="kunci" class="pilih">
+        <input
+          type="radio"
+          name="tema"
+          :value="kunci"
+          :checked="tema === kunci"
+          @change="pilihTema(kunci as Tema)"
+        />
+        {{ nama }}
+      </label>
+    </fieldset>
     <p v-if="toko.data.memuat" role="status">Memuat pengaturan...</p>
     <template v-if="toko.data.galat">
       <p role="alert">{{ toko.data.galat }}</p>
