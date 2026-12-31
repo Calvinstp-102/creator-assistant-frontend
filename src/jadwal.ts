@@ -134,7 +134,7 @@ export interface Acara {
 /** Semua tahap dan jadwal terbit, dikelompokkan per tanggal. */
 export function agenda(items: ItemBulan[], hariIni: string): Map<string, Acara[]> {
   const hasil = new Map<string, Acara[]>()
-  for (const item of [...items].sort((a, b) => a.id - b.id)) {
+  for (const item of items) {
     for (const sel of strip(item, hariIni).sel) {
       hasil.set(sel.tanggal, [...(hasil.get(sel.tanggal) ?? []), { item, sel }])
     }
