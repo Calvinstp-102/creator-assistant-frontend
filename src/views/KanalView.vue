@@ -146,6 +146,11 @@ onMounted(kanal.muat)
 </template>
 
 <style scoped>
+@media (min-width: 1101px) {
+  main {
+    padding: 40px 56px;
+  }
+}
 .redup {
   color: var(--mut);
 }
