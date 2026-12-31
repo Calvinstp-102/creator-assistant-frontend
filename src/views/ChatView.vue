@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import KotakGagal from '../components/KotakGagal.vue'
+import KeadaanMemuat from '../components/KeadaanMemuat.vue'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import DialogHapus from '../components/DialogHapus.vue'
 import IkonGaris from '../components/IkonGaris.vue'
@@ -180,11 +182,13 @@ onMounted(data.segarkan)
           <IkonGaris nama="tambah" :ukuran="18" />Baru
         </button>
       </div>
-      <p v-if="data.daftar.memuat" role="status">Memuat percakapan...</p>
-      <template v-if="data.daftar.galat">
-        <p role="alert">{{ data.daftar.galat }}</p>
-        <button type="button" data-aksi="ulang" @click="data.muatDaftar">Coba lagi</button>
-      </template>
+      <KeadaanMemuat v-if="data.daftar.memuat">Memuat percakapan...</KeadaanMemuat>
+      <KotakGagal
+        v-if="data.daftar.galat"
+        judul="Percakapan gagal dimuat"
+        :pesan="data.daftar.galat"
+        @ulang="data.muatDaftar"
+      />
 
       <template v-if="data.daftar.isi">
         <p v-if="data.daftar.isi.meta.kecukupan === 'kosong'">
@@ -249,11 +253,14 @@ onMounted(data.segarkan)
         Pertanyaan belum dikirim. Tekan Kirim untuk memulai percakapan baru, atau pilih percakapan.
       </p>
       <template v-if="data.dipilih !== null">
-        <p v-if="data.pesan.memuat" role="status">Memuat pesan...</p>
-        <template v-if="data.pesan.galat">
-          <p role="alert">{{ data.pesan.galat }}</p>
-          <button type="button" data-aksi="ulang-pesan" @click="data.muatPesan">Coba lagi</button>
-        </template>
+        <KeadaanMemuat v-if="data.pesan.memuat">Memuat pesan...</KeadaanMemuat>
+        <KotakGagal
+          v-if="data.pesan.galat"
+          judul="Pesan gagal dimuat"
+          :pesan="data.pesan.galat"
+          aksi="ulang-pesan"
+          @ulang="data.muatPesan"
+        />
 
         <div role="log" aria-label="Isi percakapan">
           <template v-if="data.pesan.isi">
