@@ -248,6 +248,12 @@ export interface BulanKalender {
   target: Target | null
 }
 
+export interface Tunggakan {
+  items: ItemBulan[]
+  /** true bila lebih dari 50 item tertunggak. */
+  terpotong: boolean
+}
+
 export interface Percakapan {
   id: number
   judul: string | null
@@ -683,6 +689,15 @@ function bulanKalender(nilai: unknown): nilai is BulanKalender {
   )
 }
 
+function tunggakan(nilai: unknown): nilai is Tunggakan {
+  return (
+    objek(nilai) &&
+    Array.isArray(nilai.items) &&
+    nilai.items.every(itemBulan) &&
+    typeof nilai.terpotong === 'boolean'
+  )
+}
+
 function momen(nilai: unknown): nilai is Momen {
   return (
     objek(nilai) &&
@@ -938,6 +953,9 @@ export const api = {
   keluar: async () => void (await panggil('POST', '/logout')),
   saya: () => minta('GET', '/saya', pengguna),
   hapusAkun: (sandi: string) => minta('DELETE', '/akun', hasilCabut, { sandi }),
+  gantiSandi: async (sandi_lama: string, sandi_baru: string) =>
+    void (await panggil('PUT', '/sandi', { sandi_lama, sandi_baru })),
+  tertunggak: () => minta('GET', '/kalender/tertunggak', tunggakan),
   kanal: () => minta('GET', '/kanal', daftarKanal),
   putusKanal: (id: number) => minta('DELETE', `/kanal/${id}`, hasilCabut),
   ringkasan: (id: number, periode: Periode) =>
