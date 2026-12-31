@@ -318,6 +318,8 @@ describe('detail episode', () => {
       ],
     })
 
+    expect(halaman.find('[data-aksi="hapus-butir"]').exists()).toBe(false)
+    await klik('[data-aksi="mode-ubah"]')
     await klik('[data-aksi="hapus-butir"]')
     expect(kiriman[kunci]).toEqual({ daftar_periksa: [] })
 
@@ -476,6 +478,34 @@ describe('detail episode', () => {
     await klik('[data-aksi="ya"]')
     expect(router.currentRoute.value.path).toBe('/kalender')
     expect(document.activeElement?.id).toBe('judul-papan')
+  })
+
+  it('tidak membawa dialog hapus ke episode lain, dan tidak menarik dari sana', async () => {
+    const { minta, tahan } = server({ 'DELETE /kalender/4': [204] })
+    const { halaman, router, klik } = await buka('/episode/4')
+
+    await klik('[data-aksi="hapus-episode"]')
+    await router.push('/episode/5')
+    await flushPromises()
+    expect(halaman.find('dialog').exists()).toBe(false)
+
+    await router.push('/episode/4')
+    await flushPromises()
+    let lepas = () => {}
+    tahan.set('DELETE /kalender/4', new Promise<void>((r) => (lepas = r)))
+    await klik('[data-aksi="hapus-episode"]')
+    await klik('[data-aksi="ya"]')
+    await router.push('/episode/5')
+    await flushPromises()
+    await klik('[data-aksi="hapus-episode"]')
+    expect(halaman.get('[data-aksi="ya"]').attributes('disabled')).toBeUndefined()
+
+    lepas()
+    await flushPromises()
+    expect(minta).toContain('DELETE /kalender/4')
+    expect(router.currentRoute.value.path).toBe('/episode/5')
+    expect(halaman.get('#judul-episode').text()).toBe('Episode soto')
+    expect(halaman.find('dialog').exists()).toBe(true)
   })
 
   it('terbuka dari papan tanpa menghilangkan ubah, kosong saat ganti akun', async () => {
