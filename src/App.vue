@@ -28,7 +28,7 @@ const MENU = [
   { ke: '/', nama: 'Hari ini', ikon: 'hari', juga: [] },
   { ke: '/kalender', nama: 'Jadwal', ikon: 'jadwal', juga: ['/rencana'] },
   { ke: '/ide', nama: 'Ide', ikon: 'ide', juga: [] },
-  { ke: '/kanal', nama: 'Kanal', ikon: 'kanal', juga: ['/laporan'] },
+  { ke: '/kanal', nama: 'Kanal', ikon: 'kanal', juga: [] },
   { ke: '/chat', nama: 'Tanya', ikon: 'tanya', juga: [] },
 ] as const
 
