@@ -224,76 +224,78 @@ onUnmounted(episode.tutup)
     <PanelEpisode ref="panel" @ubah="ubah" />
 
     <section aria-labelledby="judul-daftar" :aria-busy="data.daftar.memuat">
-      <h2 id="judul-daftar">Daftar episode</h2>
-      <p v-if="data.daftar.memuat" role="status">Memuat kalender...</p>
-      <template v-if="data.daftar.galat">
-        <p role="alert">{{ data.daftar.galat }}</p>
-        <button type="button" data-aksi="ulang" @click="data.muat">Coba lagi</button>
-      </template>
-
-      <template v-if="data.daftar.isi">
-        <p v-if="data.daftar.isi.meta.kecukupan === 'kosong'">Belum ada episode.</p>
-        <template v-else>
-          <ul class="daftar-kartu">
-            <li v-for="item in data.daftar.isi.data.items" :key="item.id" class="kartu">
-              <h3>{{ item.judul }}</h3>
-              <p>
-                {{ NAMA_STATUS[item.status] }}. Jadwal:
-                {{ item.jadwal_pada ? tanggalData(item.jadwal_pada) : '-' }}.
-                <template v-if="item.terbit_pada">
-                  Terbit: {{ tanggalData(item.terbit_pada) }}.
-                </template>
-              </p>
-              <p v-if="galat?.di === item.id" role="alert">{{ galat.pesan }}</p>
-              <template v-if="konfirmasi === item.id">
-                <p>Hapus "{{ item.judul }}"? Tidak bisa dibatalkan.</p>
-                <button
-                  type="button"
-                  class="bahaya"
-                  data-aksi="ya"
-                  :disabled="mengirim"
-                  @click="hapus(item.id)"
-                >
-                  Ya, hapus
-                </button>
-                <button type="button" :disabled="mengirim" @click="konfirmasi = undefined">
-                  Batal
-                </button>
-              </template>
-              <template v-else>
-                <button
-                  v-if="item.status === 'ide' || item.status === 'dijadwalkan'"
-                  type="button"
-                  data-aksi="terbit"
-                  :disabled="mengirim"
-                  @click="jalankan(item.id, () => data.ubah(item.id, { status: 'terbit' }))"
-                >
-                  Tandai terbit
-                </button>
-                <button type="button" data-aksi="detail" @click="detail(item)">Detail</button>
-                <button type="button" data-aksi="ubah" :disabled="mengirim" @click="ubah(item)">
-                  Ubah
-                </button>
-                <button
-                  type="button"
-                  data-aksi="hapus"
-                  :disabled="mengirim"
-                  @click="konfirmasi = item.id"
-                >
-                  Hapus
-                </button>
-              </template>
-            </li>
-          </ul>
-          <NavHalaman
-            :halaman="data.daftar.isi.data.halaman"
-            :total-halaman="data.daftar.isi.data.total_halaman"
-            :total="data.daftar.isi.data.total"
-            :sibuk="data.daftar.memuat"
-            @ke="data.keHalaman"
-          />
+      <details :open="!!data.daftar.galat">
+        <summary><h2 id="judul-daftar">Daftar episode</h2></summary>
+        <p v-if="data.daftar.memuat" role="status">Memuat kalender...</p>
+        <template v-if="data.daftar.galat">
+          <p role="alert">{{ data.daftar.galat }}</p>
+          <button type="button" data-aksi="ulang" @click="data.muat">Coba lagi</button>
         </template>
-      </template>
+
+        <template v-if="data.daftar.isi">
+          <p v-if="data.daftar.isi.meta.kecukupan === 'kosong'">Belum ada episode.</p>
+          <template v-else>
+            <ul class="daftar-kartu">
+              <li v-for="item in data.daftar.isi.data.items" :key="item.id" class="kartu">
+                <h3>{{ item.judul }}</h3>
+                <p>
+                  {{ NAMA_STATUS[item.status] }}. Jadwal:
+                  {{ item.jadwal_pada ? tanggalData(item.jadwal_pada) : '-' }}.
+                  <template v-if="item.terbit_pada">
+                    Terbit: {{ tanggalData(item.terbit_pada) }}.
+                  </template>
+                </p>
+                <p v-if="galat?.di === item.id" role="alert">{{ galat.pesan }}</p>
+                <template v-if="konfirmasi === item.id">
+                  <p>Hapus "{{ item.judul }}"? Tidak bisa dibatalkan.</p>
+                  <button
+                    type="button"
+                    class="bahaya"
+                    data-aksi="ya"
+                    :disabled="mengirim"
+                    @click="hapus(item.id)"
+                  >
+                    Ya, hapus
+                  </button>
+                  <button type="button" :disabled="mengirim" @click="konfirmasi = undefined">
+                    Batal
+                  </button>
+                </template>
+                <template v-else>
+                  <button
+                    v-if="item.status === 'ide' || item.status === 'dijadwalkan'"
+                    type="button"
+                    data-aksi="terbit"
+                    :disabled="mengirim"
+                    @click="jalankan(item.id, () => data.ubah(item.id, { status: 'terbit' }))"
+                  >
+                    Tandai terbit
+                  </button>
+                  <button type="button" data-aksi="detail" @click="detail(item)">Detail</button>
+                  <button type="button" data-aksi="ubah" :disabled="mengirim" @click="ubah(item)">
+                    Ubah
+                  </button>
+                  <button
+                    type="button"
+                    data-aksi="hapus"
+                    :disabled="mengirim"
+                    @click="konfirmasi = item.id"
+                  >
+                    Hapus
+                  </button>
+                </template>
+              </li>
+            </ul>
+            <NavHalaman
+              :halaman="data.daftar.isi.data.halaman"
+              :total-halaman="data.daftar.isi.data.total_halaman"
+              :total="data.daftar.isi.data.total"
+              :sibuk="data.daftar.memuat"
+              @ke="data.keHalaman"
+            />
+          </template>
+        </template>
+      </details>
     </section>
   </main>
 </template>
@@ -340,6 +342,13 @@ onUnmounted(episode.tutup)
 }
 .isian button {
   margin-bottom: 0.6rem;
+}
+summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+summary h2 {
+  display: inline-block;
 }
 li h3 {
   margin: 0;
