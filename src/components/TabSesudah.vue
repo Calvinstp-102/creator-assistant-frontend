@@ -21,7 +21,7 @@ const data = useEpisodeStore()
 const akun = useAkunStore()
 const kalender = useKalenderStore()
 
-async function pilihVideo(video_id: number | null) {
+async function pilihVideo(video_id: string | null) {
   const id = data.item?.id
   if (id === undefined) return
   if (await data.jalankan(() => kalender.ubah(id, { video_id }))) data.memilih = false
@@ -104,7 +104,7 @@ const adaDataYoutube = computed(
             <select
               name="kanal"
               :value="data.kanalId"
-              @change="data.pilihKanal(Number(($event.target as HTMLSelectElement).value))"
+              @change="data.pilihKanal(($event.target as HTMLSelectElement).value)"
             >
               <option v-for="k in data.kanal.isi.data" :key="k.id" :value="k.id">
                 {{ k.judul ?? 'Kanal tanpa judul' }}
