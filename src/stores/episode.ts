@@ -25,7 +25,7 @@ export const useEpisodeStore = defineStore('episode', () => {
   const isiVideo = pemuat<HalamanVideo, MetaData>(video)
 
   const memilih = ref(false)
-  const kanalId = ref<number | null>(null)
+  const kanalId = ref<string | null>(null)
   const sibuk = ref(false)
   const galat = ref('')
   // Naik tiap episode dibuka atau ditutup; hasil aksi episode lama dibuang.
@@ -96,7 +96,7 @@ export const useEpisodeStore = defineStore('episode', () => {
     if (id !== null) await isiVideo.muat(() => api.video(id, 28, 'terbit_pada', halaman))
   }
 
-  async function pilihKanal(id: number): Promise<void> {
+  async function pilihKanal(id: string): Promise<void> {
     kanalId.value = id
     isiVideo.kosongkan()
     await muatVideo()
