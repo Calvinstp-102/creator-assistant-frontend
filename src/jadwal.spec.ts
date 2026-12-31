@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { ItemBulan, NamaTahap } from './api/klien'
-import { potong, strip, tambahHari } from './jadwal'
+import { agenda, rentangPapan, seninDari, strip } from './jadwal'
 
-const AWAL = '2026-12-26'
-const JUMLAH = 22
+const HARI_INI = '2026-12-31'
 
 const episode = (jadwal_pada: string, tahap: [NamaTahap, string][], status = 'dijadwalkan') =>
   ({
@@ -16,48 +15,38 @@ const episode = (jadwal_pada: string, tahap: [NamaTahap, string][], status = 'di
     tahap: tahap.map(([nama, tenggat]) => ({ tahap: nama, tenggat, selesai_pada: null })),
   }) as ItemBulan
 
-/** Kolom awal tiap tahap, dibaca dari ukuran kolom. */
-function posisi(item: ItemBulan, hariIni = AWAL) {
-  const p = potong(strip(item, hariIni), AWAL, JUMLAH)!
-  let kolom = p.mulai
-  const hasil: Record<string, number> = {}
-  p.sel.forEach((isi, i) => {
-    for (const s of isi) hasil[s.kunci] = kolom
-    kolom += p.ukuran[i]!
-  })
-  expect(kolom - p.mulai).toBe(p.lebar)
-  expect(kolom).toBeLessThanOrEqual(JUMLAH)
-  return hasil
-}
-
-describe('posisi tahap di papan', () => {
-  it('terbit di kolom terakhir tetap di tanggalnya', () => {
-    const terakhir = tambahHari(AWAL, JUMLAH - 1)
-    expect(posisi(episode(terakhir, []))).toEqual({ terbit: JUMLAH - 1 })
-    expect(posisi(episode(terakhir, [['unggah', tambahHari(terakhir, -1)]]))).toEqual({
-      unggah: JUMLAH - 2,
-      terbit: JUMLAH - 1,
-    })
+describe('minggu dan rentang', () => {
+  it('mencari Senin, juga dari hari Minggu', () => {
+    expect(seninDari('2026-12-28')).toBe('2026-12-28')
+    expect(seninDari('2027-01-03')).toBe('2026-12-28')
   })
 
-  it('dua tahap lewat sebelum jendela berbagi kolom pertama', () => {
-    const item = episode('2026-12-31', [
-      ['riset', '2026-12-20'],
-      ['rekam', '2026-12-22'],
+  it('mencakup minggu yang tampil dan bulan dari hari Minggunya', () => {
+    expect(rentangPapan('2026-12-28')).toEqual({ awal: '2026-12-28', jumlah: 35 })
+    expect(rentangPapan('2027-01-11')).toEqual({ awal: '2027-01-01', jumlah: 31 })
+  })
+})
+
+describe('agenda', () => {
+  it('mengelompokkan tahap dan terbit per tanggal', () => {
+    const hasil = agenda(
+      [
+        episode('2027-01-02', [
+          ['riset', '2026-12-28'],
+          ['rekam', '2026-12-28'],
+        ]),
+      ],
+      HARI_INI,
+    )
+    expect(hasil.get('2026-12-28')!.map((a) => [a.sel.kunci, a.sel.keadaan])).toEqual([
+      ['riset', 'telat'],
+      ['rekam', 'telat'],
     ])
-    expect(posisi(item)).toEqual({ riset: 0, rekam: 0, terbit: 5 })
-  })
-
-  it('dua tahap bertanggal sama tidak menggeser yang lain', () => {
-    const item = episode('2027-01-02', [
-      ['riset', '2026-12-28'],
-      ['rekam', '2026-12-28'],
-    ])
-    expect(posisi(item)).toEqual({ riset: 2, rekam: 2, terbit: 7 })
+    expect(hasil.get('2027-01-02')!.map((a) => a.sel.kunci)).toEqual(['terbit'])
   })
 
   it('tahap episode batal bukan selesai', () => {
-    const s = strip(episode('2027-01-02', [['riset', '2026-12-20']], 'batal'), AWAL)
+    const s = strip(episode('2027-01-02', [['riset', '2026-12-20']], 'batal'), HARI_INI)
     expect(s.sel.map((t) => t.keadaan)).toEqual(['batal', 'batal'])
     expect(s.lewat).toBe(false)
   })
