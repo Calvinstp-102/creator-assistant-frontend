@@ -120,13 +120,14 @@ describe('angka di halaman Kanal', () => {
 
     expect(angkaUtama(halaman)).toEqual({
       Penayangan: '12.345',
-      'Waktu tonton': '90 menit (1,5 jam)',
+      'Waktu tonton': '1 j 30 m',
       'Subscriber didapat': '41',
       'Subscriber hilang': '3',
+      'Total subscriber': '1.500',
     })
     expect(halaman.text()).toContain('28 hari, data sampai tanggal 28 Desember 2026.')
     expect(halaman.text()).toContain('Angka 28 hari, data sampai tanggal 28 Desember 2026.')
-    expect(halaman.text()).toMatch(/Total subscriber: 1\.500 \(diambil\s+30 Desember 2026\)/)
+    expect(halaman.text()).toMatch(/Total subscriber diambil\s+30 Desember 2026\./)
     expect(halaman.text()).not.toContain('38')
   })
 
@@ -140,6 +141,7 @@ describe('angka di halaman Kanal', () => {
       'Waktu tonton': '-',
       'Subscriber didapat': '0',
       'Subscriber hilang': '-',
+      'Total subscriber': '1.500',
     })
     const kosong = halaman.findAll('.gulir tbody tr')[1]!
     expect(kosong.findAll('th, td').map((s) => s.text())).toEqual(['-', '-', '-', '-', '-', '-'])
@@ -276,7 +278,7 @@ describe('angka di halaman Kanal', () => {
     const { halaman } = await buka()
     vi.stubGlobal('fetch', (() => new Promise<Response>(() => {})) satisfies typeof fetch)
 
-    await halaman.get('input[value="7"]').trigger('change')
+    await halaman.get('[data-periode="7"]').trigger('click')
     await flushPromises()
 
     expect(halaman.text()).toContain('Memuat video...')
@@ -295,7 +297,7 @@ describe('angka di halaman Kanal', () => {
     const { halaman } = await buka()
     const terakhir = () => String(tiruan.mock.calls.at(-1)?.[0])
 
-    await halaman.get('input[value="7"]').trigger('change')
+    await halaman.get('[data-periode="7"]').trigger('click')
     await flushPromises()
     expect(halaman.text()).toContain('7 hari, data sampai')
 
@@ -324,8 +326,8 @@ describe('angka di halaman Kanal', () => {
     }) satisfies typeof fetch)
     const { halaman } = await buka()
 
-    await halaman.get('input[value="7"]').trigger('change')
-    await halaman.get('input[value="90"]').trigger('change')
+    await halaman.get('[data-periode="7"]').trigger('click')
+    await halaman.get('[data-periode="90"]').trigger('click')
     await flushPromises()
     lepas()
     await flushPromises()
