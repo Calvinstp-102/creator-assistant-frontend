@@ -27,6 +27,7 @@ const item = (id: number, judul: string, isi: object = {}) => ({
   status: 'dijadwalkan',
   terbit_pada: null,
   video_id: null,
+  tahap: [],
   ...isi,
 })
 
@@ -45,6 +46,7 @@ function server(lain: Record<string, Jawaban> = {}) {
       'kosong',
     ),
     [DESEMBER]: sebulan([item(4, 'Episode sambal')]),
+    [JANUARI]: sebulan([]),
     ...lain,
   }
   const minta: string[] = []
@@ -77,8 +79,14 @@ async function buka(alamat = '/kalender') {
   return { halaman, klik, nilai }
 }
 
-const judulBulan = '#judul-bulan'
+const judulPapan = '#judul-papan'
 const tanggal = (iso: string) => `[data-tanggal="${iso}"]`
+const strip = (id: number) => `[data-item="${id}"]`
+const tahap = (nama: string, tenggat: string, selesai_pada: string | null = null) => ({
+  tahap: nama,
+  tenggat,
+  selesai_pada,
+})
 
 beforeEach(() => {
   // Di UTC sudah 1 Januari, di zona pengguna masih 31 Desember.
@@ -90,75 +98,110 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-describe('kalender bulanan', () => {
-  it('membuka bulan dan hari ini menurut zona pengguna, mulai Senin', async () => {
+describe('papan jadwal', () => {
+  it('membuka 22 hari di sekitar hari ini menurut zona pengguna', async () => {
     server()
     const { halaman } = await buka()
 
-    expect(halaman.get(judulBulan).text()).toBe('Desember 2026')
-    expect(halaman.findAll('[data-tanggal]')).toHaveLength(31)
-    // 1 Desember 2026 hari Selasa.
-    expect(halaman.get(tanggal('2026-12-01')).attributes('style')).toContain('grid-column-start: 2')
-    expect(halaman.get('[aria-current="date"]').text()).toContain('31')
-    const isi = halaman.get(`${tanggal('2026-12-31')} [data-aksi="item"]`).text()
+    expect(halaman.get(judulPapan).text()).toBe('26 Desember sampai 16 Januari 2027')
+    expect(halaman.findAll('[data-tanggal]')).toHaveLength(22)
+    expect(halaman.get('[aria-current="date"]').attributes('data-tanggal')).toBe('2026-12-31')
+    const isi = halaman.get(strip(4)).text()
     expect(isi).toContain('Episode sambal')
-    expect(isi).toContain('Dijadwalkan')
+    expect(isi).toContain('Status Dijadwalkan.')
+  })
+
+  it('menggambar tahap lintas bulan dan menandai yang lewat tenggat', async () => {
+    server({
+      [DESEMBER]: sebulan([]),
+      [JANUARI]: sebulan([
+        item(5, 'Servis AC', {
+          jadwal_pada: '2027-01-02',
+          tahap: [
+            tahap('riset', '2026-12-26', '2026-12-26T03:00:00+00:00'),
+            tahap('edit', '2026-12-30'),
+          ],
+        }),
+      ]),
+    })
+    const { halaman } = await buka()
+    const isi = halaman.get(strip(5))
+
+    expect(isi.classes()).toContain('lewat')
+    expect(isi.findAll('i').map((s) => s.classes()[0])).toEqual(['ok', 'telat', 'biasa'])
+    expect(isi.get('.telat').text()).toContain('lewat tenggat')
+    // Mulai 26 Desember (kolom pertama), sampai tanggal terbit.
+    expect(isi.attributes('style')).toContain('--s: 0')
+    expect(isi.attributes('style')).toContain('--n: 8')
   })
 
   it('meletakkan item di tanggal terbit bila ada', async () => {
     server({
-      [DESEMBER]: sebulan([item(5, 'Sudah', { status: 'terbit', terbit_pada: '2026-12-02' })]),
+      [DESEMBER]: sebulan([item(5, 'Sudah', { status: 'terbit', terbit_pada: '2026-12-28' })]),
     })
     const { halaman } = await buka()
 
-    expect(halaman.get(tanggal('2026-12-02')).text()).toContain('Sudah')
-    expect(halaman.get(tanggal('2026-12-31')).text()).not.toContain('Sudah')
+    expect(halaman.get(strip(5)).attributes('style')).toContain('--s: 2')
   })
 
-  it('pindah melewati tahun, sampai bulan 28 hari', async () => {
-    server({ [JANUARI]: sebulan([]), 'GET /kalender/bulan?bulan=2027-02': sebulan([]) })
+  it('menggeser seminggu, mengambil bulan yang perlu, lalu kembali ke hari ini', async () => {
+    const { minta } = server({ 'GET /kalender/bulan?bulan=2027-02': sebulan([]) })
     const { halaman, klik } = await buka()
 
-    await klik('[data-aksi="bulan-depan"]')
-    expect(halaman.get(judulBulan).text()).toBe('Januari 2027')
-    expect(halaman.text()).toContain('Tidak ada episode di bulan ini.')
+    minta.length = 0
+    await klik('[data-aksi="maju"]')
+    await klik('[data-aksi="maju"]')
+    expect(halaman.get(judulPapan).text()).toBe('9 Januari sampai 30 Januari 2027')
+    expect(minta).toContain('GET /kalender/bulan?bulan=2027-02')
+    expect(halaman.text()).toContain('Tidak ada episode di rentang tanggal ini.')
 
-    await klik('[data-aksi="bulan-depan"]')
-    expect(halaman.findAll('[data-tanggal]')).toHaveLength(28)
-
-    await klik('[data-aksi="bulan-ini"]')
-    expect(halaman.get(judulBulan).text()).toBe('Desember 2026')
+    await klik('[data-aksi="kini"]')
+    expect(halaman.get(judulPapan).text()).toBe('26 Desember sampai 16 Januari 2027')
   })
 
-  it('mengisi form dari tanggal dan dari item', async () => {
-    server()
+  it('mengisi form dari tanggal dan dari strip', async () => {
+    server({ 'GET /kalender/4/tahap': data({ items: [] }) })
     const { halaman, klik, nilai } = await buka()
 
-    await klik(`${tanggal('2026-12-31')} [data-aksi="item"]`)
+    await klik(strip(4))
     expect(nilai('judul')).toBe('Episode sambal')
     expect(halaman.get('form h2').text()).toBe('Ubah episode')
+    expect(halaman.get(strip(4)).attributes('aria-expanded')).toBe('true')
 
-    await klik(`${tanggal('2026-12-08')} [data-aksi="tanggal"]`)
+    await klik(tanggal('2027-01-08'))
     expect(halaman.get('form h2').text()).toBe('Tambah episode')
     expect(nilai('judul')).toBe('')
-    expect(nilai('jadwal_pada')).toBe('2026-12-08')
+    expect(nilai('jadwal_pada')).toBe('2027-01-08')
     expect(document.activeElement).toBe(halaman.get('[name="judul"]').element)
   })
 
   it('mengisi Dijadwalkan untuk hari ini dan mendatang, Ide untuk tanggal lampau', async () => {
-    server({ [JANUARI]: sebulan([]) })
+    server()
     const { klik, nilai } = await buka()
     expect(nilai('status')).toBe('ide')
 
-    await klik(`${tanggal('2026-12-31')} [data-aksi="tanggal"]`)
+    await klik(tanggal('2026-12-31'))
     expect(nilai('status')).toBe('dijadwalkan')
 
-    await klik(`${tanggal('2026-12-30')} [data-aksi="tanggal"]`)
+    await klik(tanggal('2026-12-30'))
     expect(nilai('status')).toBe('ide')
 
-    await klik('[data-aksi="bulan-depan"]')
-    await klik(`${tanggal('2027-01-01')} [data-aksi="tanggal"]`)
+    await klik(tanggal('2027-01-01'))
     expect(nilai('status')).toBe('dijadwalkan')
+  })
+
+  it('menaruh episode tanpa jadwal di Belum berjadwal', async () => {
+    server({
+      'GET /kalender?halaman=1': data({
+        items: [item(9, 'Tukang cukur', { jadwal_pada: null, status: 'ide' })],
+        halaman: 1,
+        total_halaman: 1,
+        total: 1,
+      }),
+    })
+    const { halaman } = await buka()
+
+    expect(halaman.get('[data-aksi="belum-berjadwal"]').text()).toBe('Tukang cukur')
   })
 
   it('gagal memuat bisa dicoba lagi, dan memberi tahu bila terpotong', async () => {
@@ -168,27 +211,27 @@ describe('kalender bulanan', () => {
     expect(halaman.find('[data-tanggal]').exists()).toBe(false)
 
     rute[DESEMBER] = sebulan([item(4, 'Episode sambal')], true)
-    await klik('[data-aksi="ulang-bulan"]')
+    await klik('[data-aksi="ulang-papan"]')
     expect(halaman.find('[role="alert"]').exists()).toBe(false)
     expect(halaman.text()).toContain('hanya 200 pertama')
   })
 
-  it('tidak membiarkan jawaban lambat menimpa bulan yang dibuka', async () => {
-    const { tahan } = server({ [JANUARI]: sebulan([]) })
+  it('tidak membiarkan jawaban lambat menimpa rentang yang dibuka', async () => {
+    const { tahan } = server({ 'GET /kalender/bulan?bulan=2027-02': sebulan([]) })
     let lepas = () => {}
     tahan.set(DESEMBER, new Promise<void>((r) => (lepas = r)))
     const { halaman, klik } = await buka()
-    expect(halaman.text()).toContain('Memuat bulan...')
+    expect(halaman.text()).toContain('Memuat jadwal...')
 
-    await klik('[data-aksi="bulan-depan"]')
+    for (let i = 0; i < 3; i++) await klik('[data-aksi="maju"]')
     lepas()
     await flushPromises()
 
-    expect(halaman.get(judulBulan).text()).toBe('Januari 2027')
-    expect(useKalenderStore().sebulan.isi?.data.items).toEqual([])
+    expect(halaman.get(judulPapan).text()).toBe('16 Januari sampai 6 Februari 2027')
+    expect(useKalenderStore().papan.isi?.data.items).toEqual([])
   })
 
-  it('menyegarkan bulan dan daftar sesudah tambah, ubah, dan hapus', async () => {
+  it('menyegarkan papan dan daftar sesudah tambah, ubah, dan hapus', async () => {
     const { minta } = server({
       'POST /kalender': [201, { data: item(6, 'Baru'), meta }],
       'PATCH /kalender/4': data(item(4, 'Episode sambal')),
@@ -214,17 +257,16 @@ describe('kalender bulanan', () => {
     server()
     await buka()
     const toko = useKalenderStore()
-    expect(toko.sebulan.isi).not.toBeNull()
+    expect(toko.papan.isi).not.toBeNull()
 
     useAkunStore().pengguna = null
     await flushPromises()
 
-    expect(toko.sebulan.isi).toBeNull()
+    expect(toko.papan.isi).toBeNull()
     expect(toko.daftar.isi).toBeNull()
-    expect(toko.bulan).toBe('')
+    expect(toko.awalPapan).toBe('')
   })
 })
-
 describe('jadwal dekat', () => {
   it('menampilkan notifikasi dengan jadwal, sisa hari, dan tautan kalender', async () => {
     const notifikasi = (id: number, sisa_hari: number) => ({
