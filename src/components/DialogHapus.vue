@@ -1,15 +1,27 @@
 <script setup lang="ts">
 import DialogBingkai from './DialogBingkai.vue'
 
-defineProps<{ judul: string; galat?: string; mengirim: boolean }>()
+// Bawaan untuk episode; benda lain mengisi kepala, tombol, dan slot.
+withDefaults(
+  defineProps<{
+    judul: string
+    galat?: string
+    mengirim: boolean
+    kepala?: string
+    tombol?: string
+  }>(),
+  { galat: '', kepala: 'Hapus episode?', tombol: 'Hapus episode' },
+)
 defineEmits<{ batal: []; hapus: [] }>()
 </script>
 
 <template>
-  <DialogBingkai judul="Hapus episode?" nada="bahaya" @tutup="mengirim || $emit('batal')">
+  <DialogBingkai :judul="kepala" nada="bahaya" @tutup="mengirim || $emit('batal')">
     <p>
-      "{{ judul }}" akan dihapus beserta persiapan, kerangka, paket terbit, dan pengingatnya. Tidak
-      bisa dibatalkan.
+      <slot>
+        "{{ judul }}" akan dihapus beserta persiapan, kerangka, paket terbit, dan pengingatnya.
+        Tidak bisa dibatalkan.
+      </slot>
     </p>
     <p v-if="galat" role="alert">{{ galat }}</p>
     <div class="aksi-dialog">
@@ -29,7 +41,7 @@ defineEmits<{ batal: []; hapus: [] }>()
         :disabled="mengirim"
         @click="$emit('hapus')"
       >
-        Hapus episode
+        {{ tombol }}
       </button>
     </div>
   </DialogBingkai>
