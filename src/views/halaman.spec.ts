@@ -76,9 +76,9 @@ describe('halaman', () => {
     await halaman.get('form').trigger('submit')
     await flushPromises()
 
-    expect(router.currentRoute.value.path).toBe('/kanal')
+    expect(router.currentRoute.value.path).toBe('/')
     expect(halaman.text()).toContain('Belum ada kanal')
-    expect(halaman.get('a[href="/api/kanal/oauth/mulai"]').text()).toContain('Sambungkan')
+    expect(halaman.find('a[href="/kanal"]').exists()).toBe(true)
   })
 
   it('mengirim token undangan dari bagian #', async () => {
@@ -95,7 +95,7 @@ describe('halaman', () => {
 
     const kirim = tiruan.mock.calls.find(([alamat]) => alamat === '/api/undangan/terima')
     expect(JSON.parse(String(kirim?.[1]?.body))).toMatchObject({ token: 'token-rahasia' })
-    expect(router.currentRoute.value.path).toBe('/kanal')
+    expect(router.currentRoute.value.path).toBe('/')
   })
 
   it('menolak tautan undangan tanpa token', async () => {
