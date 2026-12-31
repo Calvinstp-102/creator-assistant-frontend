@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import NavHalaman from '../components/NavHalaman.vue'
-import { angka } from '../format'
+import { angka, NAMA_STATUS, tanggalData } from '../format'
 import { useAkunStore } from '../stores/akun'
 import { useChatStore, type GalatChat } from '../stores/chat'
 
@@ -65,7 +65,24 @@ async function lihat(nomor: number) {
   wadah?.focus({ preventScroll: true })
   wadah?.scrollIntoView?.({ block: 'center' })
 }
-const sel = (nilai: string | number | null) => (typeof nilai === 'string' ? nilai : angka(nilai))
+// Tabel bukti membawa nama kolom basis data; di layar dipakai istilah yang sama dengan dasbor.
+const NAMA_KOLOM: Record<string, string> = {
+  views: 'Penayangan',
+  menit_ditonton: 'Waktu tonton (menit)',
+  sub_masuk: 'Subscriber didapat',
+  sub_keluar: 'Subscriber hilang',
+  total_subscriber: 'Total subscriber',
+}
+const namaKolom = (kunci: string) => NAMA_KOLOM[kunci] ?? kunci
+const TANGGAL = /\d{4}-\d{2}-\d{2}/g
+const tanggalDiTeks = (teks: string) => teks.replace(TANGGAL, (t) => tanggalData(t, 'short'))
+
+function sel(nilai: string | number | null, kolom: string | undefined): string {
+  if (typeof nilai !== 'string') return angka(nilai)
+  if (kolom === 'Metrik') return namaKolom(nilai)
+  if (kolom === 'Status') return (NAMA_STATUS as Record<string, string>)[nilai] ?? nilai
+  return kolom === 'Terbit' || kolom === 'Jadwal' ? tanggalDiTeks(nilai) : nilai
+}
 
 function uraian(galat: GalatChat): string {
   const isi = PESAN_GALAT[galat.kode] ?? galat.pesan
@@ -272,22 +289,28 @@ onMounted(data.segarkan)
           class="geser"
           tabindex="0"
           role="region"
-          :aria-label="`Tabel ${r.nomor}. ${r.tabel.judul}`"
+          :aria-label="`Tabel ${r.nomor}. ${tanggalDiTeks(r.tabel.judul)}`"
         >
           <table>
             <caption>
               {{
-                `Tabel ${r.nomor}. ${r.tabel.judul}`
+                `Tabel ${r.nomor}. ${tanggalDiTeks(r.tabel.judul)}`
               }}
             </caption>
             <thead>
               <tr>
-                <th v-for="(k, j) in r.tabel.kolom" :key="j" scope="col">{{ k }}</th>
+                <th v-for="(k, j) in r.tabel.kolom" :key="j" scope="col">{{ namaKolom(k) }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(baris, j) in r.tabel.baris" :key="j">
-                <td v-for="(nilai, n) in baris" :key="n">{{ sel(nilai) }}</td>
+                <td
+                  v-for="(nilai, n) in baris"
+                  :key="n"
+                  :class="{ utuh: r.tabel.kolom[n] !== 'Judul' }"
+                >
+                  {{ sel(nilai, r.tabel.kolom[n]) }}
+                </td>
               </tr>
             </tbody>
           </table>
@@ -305,7 +328,26 @@ onMounted(data.segarkan)
   align-items: start;
 }
 .kolom.berbukti {
-  grid-template-columns: 15rem minmax(0, 1fr) minmax(0, 25rem);
+  grid-template-columns: 13rem minmax(0, 1fr) minmax(0, 34rem);
+}
+.bukti table {
+  font-size: 0.9rem;
+}
+.bukti th,
+.bukti td {
+  padding-inline: 0.45rem;
+}
+td.utuh {
+  white-space: nowrap;
+}
+/* Di bawah 1200px tabel pindah ke bawah pesan agar tidak terpotong. */
+@media (max-width: 1199px) and (min-width: 1001px) {
+  .kolom.berbukti {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+  .bukti {
+    grid-column: 2;
+  }
 }
 h2 {
   font-size: 1.05rem;
