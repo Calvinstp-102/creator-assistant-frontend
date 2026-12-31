@@ -1,0 +1,42 @@
+/* Keping acara di papan minggu; warna mengikuti keadaannya. */
+.keping {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px;
+  border: 0;
+  background: var(--soft);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.3;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.keping small {
+  display: block;
+  font-size: 12px;
+  color: inherit;
+}
+.keping.telat {
+  background: var(--coral);
+  color: var(--di-terang);
+  font-weight: 800;
+}
+.keping.kini {
+  background: var(--lime);
+  color: var(--di-terang);
+  font-weight: 800;
+}
+.keping.terbit {
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 800;
+}
+.keping.batal {
+  color: var(--mut);
+  text-decoration: line-through;
+}
+.keping[aria-expanded='true'] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
