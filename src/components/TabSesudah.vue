@@ -1,5 +1,7 @@
 <script setup lang="ts">
 // Tab Sesudah terbit: video YouTube, angka hari ke-1 dan ke-7, lalu klip dan bagikan.
+import KotakGagal from './KotakGagal.vue'
+import KeadaanMemuat from './KeadaanMemuat.vue'
 import { computed } from 'vue'
 import { angka, jamMenit, tanggalData, waktuZona } from '../format'
 import { tanggalPendek } from '../jadwal'
@@ -38,11 +40,14 @@ const judulVideo = (judul: string | null) => judul ?? 'Video tanpa judul'
       Episode ini belum terbit. Sesudah ditandai terbit, di sini tampil video dan angkanya.
     </p>
     <template v-else>
-      <p v-if="data.angka.memuat" role="status">Memuat angka...</p>
-      <template v-if="data.angka.galat">
-        <p role="alert">{{ data.angka.galat }}</p>
-        <button type="button" data-aksi="ulang-angka" @click="data.muatAngka">Coba lagi</button>
-      </template>
+      <KeadaanMemuat v-if="data.angka.memuat">Memuat angka...</KeadaanMemuat>
+      <KotakGagal
+        v-if="data.angka.galat"
+        judul="Angka gagal dimuat"
+        :pesan="data.angka.galat"
+        aksi="ulang-angka"
+        @ulang="data.muatAngka"
+      />
 
       <template v-if="data.angka.isi">
         <p v-if="!data.angka.isi.data.video">Belum ada video dipilih.</p>
@@ -77,11 +82,14 @@ const judulVideo = (judul: string | null) => judul ?? 'Video tanpa judul'
         <button type="button" data-aksi="tutup-video" @click="data.memilih = false">
           Batal memilih
         </button>
-        <p v-if="data.kanal.memuat" role="status">Memuat kanal...</p>
-        <template v-if="data.kanal.galat">
-          <p role="alert">{{ data.kanal.galat }}</p>
-          <button type="button" data-aksi="ulang-kanal" @click="data.bukaPilihan">Coba lagi</button>
-        </template>
+        <KeadaanMemuat v-if="data.kanal.memuat">Memuat kanal...</KeadaanMemuat>
+        <KotakGagal
+          v-if="data.kanal.galat"
+          judul="Kanal gagal dimuat"
+          :pesan="data.kanal.galat"
+          aksi="ulang-kanal"
+          @ulang="data.bukaPilihan"
+        />
         <template v-if="data.kanal.isi">
           <p v-if="!data.kanal.isi.data.length">
             Belum ada kanal. <RouterLink to="/kanal">Sambungkan kanal</RouterLink>
@@ -101,13 +109,14 @@ const judulVideo = (judul: string | null) => judul ?? 'Video tanpa judul'
         </template>
 
         <template v-if="data.kanalId !== null">
-          <p v-if="data.video.memuat" role="status">Memuat video...</p>
-          <template v-if="data.video.galat">
-            <p role="alert">{{ data.video.galat }}</p>
-            <button type="button" data-aksi="ulang-video" @click="data.muatVideo()">
-              Coba lagi
-            </button>
-          </template>
+          <KeadaanMemuat v-if="data.video.memuat">Memuat video...</KeadaanMemuat>
+          <KotakGagal
+            v-if="data.video.galat"
+            judul="Video gagal dimuat"
+            :pesan="data.video.galat"
+            aksi="ulang-video"
+            @ulang="data.muatVideo()"
+          />
           <template v-if="data.video.isi">
             <p v-if="!data.video.isi.data.items.length">Belum ada video di kanal ini.</p>
             <template v-else>
