@@ -27,20 +27,23 @@ const namaDaftar = computed(() =>
   server.value.kerangka?.bahan.ada_tamu ? 'Pertanyaan untuk tamu' : 'Poin bahasan',
 )
 
+/** Tanpa tamu, daftar boleh kosong. Dinilai dari versi server agar isian tidak hilang saat diketik. */
+const adaDaftar = computed(
+  () => !!server.value.kerangka?.bahan.ada_tamu || !!server.value.kerangka?.isi.daftar.length,
+)
 const angka = computed(() => server.value.kerangka?.angka_dicek ?? [])
 const cek = (teks: string) => angkaDiTeks(teks, angka.value).join(', ')
 const semua = computed(() => {
   const k = isi.value
   if (!k) return ''
+  const daftar = k.daftar.filter((p) => p.trim()).map((p, i) => `${i + 1}. ${p}`)
   return [
     `Pembuka\n${k.pembuka}`,
     ...k.bagian.map((b) =>
       [b.judul, ...b.poin.filter((p) => p.trim()).map((p) => `- ${p}`)].join('\n'),
     ),
     `Penutup\n${k.penutup}`,
-    [namaDaftar.value, ...k.daftar.filter((p) => p.trim()).map((p, i) => `${i + 1}. ${p}`)].join(
-      '\n',
-    ),
+    ...(daftar.length ? [[namaDaftar.value, ...daftar].join('\n')] : []),
   ].join('\n\n')
 })
 /** Angka yang penulisannya tidak ditemukan di teks tetap disebut. */
@@ -163,7 +166,7 @@ function timpa() {
         <textarea v-model="isi.penutup" name="penutup" rows="3" :readonly="terkunci"></textarea>
       </label>
       <p v-if="cek(isi.penutup)" class="cek">cek angka ini: {{ cek(isi.penutup) }}</p>
-      <label
+      <label v-if="adaDaftar"
         >{{ namaDaftar }} (satu per baris)
         <textarea
           :value="isi.daftar.join('\n')"
