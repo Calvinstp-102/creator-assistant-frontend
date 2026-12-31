@@ -91,7 +91,7 @@ i small {
 }
 .telat {
   background: var(--merah);
-  color: #fff;
+  color: var(--bg);
   font-weight: 600;
 }
 .kini {
