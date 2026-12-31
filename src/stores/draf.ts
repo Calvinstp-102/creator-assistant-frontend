@@ -141,15 +141,15 @@ function pakaiLokal(entri: Entri, jenis: JenisDraf): void {
  * saat panel ditutup, pindah halaman, atau sesi habis. Transkrip hanya ada di memori.
  */
 export const useDrafStore = defineStore('draf', () => {
-  const daftar = ref<Record<number, Entri>>({})
-  const pemuatan = new Map<number, ReturnType<typeof pemuat<KeadaanDraf>>>()
+  const daftar = ref<Record<string, Entri>>({})
+  const pemuatan = new Map<string, ReturnType<typeof pemuat<KeadaanDraf>>>()
   /** Satu pembuatan sekaligus: kuotanya bersama. */
-  const membuat = ref<{ id: number; jenis: JenisDraf } | null>(null)
-  const menyimpan = ref<{ id: number; jenis: JenisDraf } | null>(null)
+  const membuat = ref<{ id: string; jenis: JenisDraf } | null>(null)
+  const menyimpan = ref<{ id: string; jenis: JenisDraf } | null>(null)
   // Naik tiap ganti akun; hasil permintaan akun lama dibuang.
   let sesi = 0
   /** Akun pemilik isi di memori. */
-  let pemilik: number | null = null
+  let pemilik: string | null = null
 
   const belumDisimpan = computed(
     () =>
@@ -159,7 +159,7 @@ export const useDrafStore = defineStore('draf', () => {
       ),
   )
 
-  async function muat(id: number): Promise<void> {
+  async function muat(id: string): Promise<void> {
     if (!daftar.value[id]) {
       daftar.value[id] = baru()
       pemuatan.set(id, pemuat<KeadaanDraf>(toRef(daftar.value[id], 'keadaan'), true))
@@ -172,7 +172,7 @@ export const useDrafStore = defineStore('draf', () => {
 
   /** Hanya jenis yang diminta diambil dari jawaban, agar jawaban lain tidak menimpanya. */
   async function terapkan(
-    id: number,
+    id: string,
     jenis: JenisDraf,
     hasil: Awaited<ReturnType<typeof api.draf>>,
   ): Promise<void> {
@@ -186,7 +186,7 @@ export const useDrafStore = defineStore('draf', () => {
   }
 
   /** Sisa kuota dan draf bisa berubah walau gagal; isi di layar tidak boleh hilang. */
-  async function segarkan(id: number, jenis: JenisDraf, ini: number): Promise<void> {
+  async function segarkan(id: string, jenis: JenisDraf, ini: number): Promise<void> {
     const hasil = await api.draf(id).catch(() => null)
     const entri = daftar.value[id]
     if (ini !== sesi || !hasil || !entri?.keadaan.isi) return
@@ -194,7 +194,7 @@ export const useDrafStore = defineStore('draf', () => {
     sinkron(entri, jenis)
   }
 
-  async function buat(id: number, jenis: JenisDraf): Promise<void> {
+  async function buat(id: string, jenis: JenisDraf): Promise<void> {
     const entri = daftar.value[id]
     if (!entri || membuat.value || menyimpan.value?.id === id) return
     const { ada_tamu, topik, tamu, catatan, transkrip } = entri.form
@@ -219,7 +219,7 @@ export const useDrafStore = defineStore('draf', () => {
     }
   }
 
-  async function simpan(id: number, jenis: JenisDraf): Promise<void> {
+  async function simpan(id: string, jenis: JenisDraf): Promise<void> {
     const entri = daftar.value[id]
     if (!entri || menyimpan.value) return
     if (membuat.value?.id === id || entri.bentrok[jenis]) return
@@ -243,7 +243,7 @@ export const useDrafStore = defineStore('draf', () => {
   }
 
   /** Episode dihapus: draf dan transkripnya ikut dibuang. */
-  function buang(id: number): void {
+  function buang(id: string): void {
     delete daftar.value[id]
     pemuatan.delete(id)
   }
@@ -259,7 +259,7 @@ export const useDrafStore = defineStore('draf', () => {
   }
 
   /** Sesi habis tidak mengosongkan apa pun; akun yang sama mendapat isinya kembali. */
-  function masukSebagai(id: number): void {
+  function masukSebagai(id: string): void {
     if (pemilik !== null && pemilik !== id) kosongkan()
     pemilik = id
     for (const e of Object.values(daftar.value)) e.galat = { kerangka: '', paket: '' }
@@ -273,11 +273,11 @@ export const useDrafStore = defineStore('draf', () => {
     muat,
     buat,
     simpan,
-    pakaiServer: (id: number, jenis: JenisDraf) => {
+    pakaiServer: (id: string, jenis: JenisDraf) => {
       const entri = daftar.value[id]
       if (entri) pakaiServer(entri, jenis)
     },
-    pakaiLokal: (id: number, jenis: JenisDraf) => {
+    pakaiLokal: (id: string, jenis: JenisDraf) => {
       const entri = daftar.value[id]
       if (entri) pakaiLokal(entri, jenis)
     },
