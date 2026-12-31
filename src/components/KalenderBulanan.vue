@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { KalenderItem } from '../api/klien'
-import { NAMA_STATUS } from '../format'
+import type { KalenderItem, Momen, Target } from '../api/klien'
+import { angka, NAMA_STATUS, tanggalData } from '../format'
 
 const props = defineProps<{
   /** YYYY-MM */
@@ -9,6 +9,8 @@ const props = defineProps<{
   /** YYYY-MM-DD di zona pengguna. */
   hariIni: string
   items: KalenderItem[]
+  momen: Momen[]
+  target: Target | null
   memuat: boolean
   galat: string
   kosong: boolean
@@ -49,6 +51,7 @@ const hari = computed(() => {
       kolom: ((waktu.getDay() + 6) % 7) + 1,
       label: waktu.toLocaleDateString('id-ID', { dateStyle: 'full' }),
       items: props.items.filter((item) => (item.terbit_pada ?? item.jadwal_pada) === tanggal),
+      momen: props.momen.filter((m) => m.tanggal === tanggal),
     }
   })
 })
@@ -83,6 +86,11 @@ function geser(langkah: number) {
     </template>
 
     <template v-else>
+      <p v-if="target" data-bagian="target">
+        {{ angka(target.terbit) }} dari {{ angka(target.jumlah) }} episode
+        {{ target.periode === 'minggu' ? 'minggu' : 'bulan' }} ini (s.d.
+        {{ tanggalData(target.sampai) }})
+      </p>
       <p v-if="kosong">Tidak ada episode di bulan ini.</p>
       <p v-if="terpotong" role="status">
         Terlalu banyak episode di bulan ini, hanya 200 pertama yang ditampilkan. Tanggal di akhir
@@ -113,6 +121,9 @@ function geser(langkah: number) {
             <span class="nama">{{ HARI[h.kolom - 1] }}</span>
             <span v-if="h.tanggal === hariIni">Hari ini</span>
           </button>
+          <p v-for="m in h.momen" :key="m.nama" class="momen">
+            {{ m.nama }}<template v-if="m.perkiraan"> (perkiraan)</template>
+          </p>
           <ul v-if="h.items.length">
             <li v-for="item in h.items" :key="item.id">
               <button type="button" data-aksi="item" @click="emit('ubah', item)">
@@ -160,6 +171,11 @@ ul button {
 }
 small {
   display: block;
+}
+.momen {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  font-style: italic;
 }
 .nama-hari {
   display: none;
