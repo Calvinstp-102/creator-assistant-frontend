@@ -197,25 +197,39 @@ describe('jadwal mingguan', () => {
     expect(halaman.get('#judul-bulan').text()).toBe('Januari 2027')
   })
 
-  it('membuka panel dari keping, dan dialog dari panel atau tanggal', async () => {
+  it('membuka halaman episode dari keping, dan dialog dari sana atau tanggal', async () => {
     server({ 'GET /kalender/4/tahap': data({ items: [] }) })
+    // Halaman episode mencari item di daftar.
     const { halaman, klik, nilai } = await buka()
-
     await klik(strip(4))
-    expect(halaman.get('#judul-panel').text()).toContain('Episode sambal')
-    expect(halaman.get(strip(4)).attributes('aria-expanded')).toBe('true')
-    expect(halaman.find('dialog').exists()).toBe(false)
-
-    await klik('[data-aksi="ubah-jadwal"]')
-    expect(halaman.get(dialog).text()).toBe('Ubah episode')
-    expect(nilai('judul')).toBe('Episode sambal')
-    await klik('[data-aksi="batal-ubah"]')
+    expect(halaman.text()).toContain('Episode tidak ditemukan')
+    await halaman.get('header nav a[href="/kalender"]').trigger('click')
+    await flushPromises()
 
     await klik(tanggal('2027-01-02'))
     expect(halaman.get(dialog).text()).toBe('Episode baru')
     expect(nilai('judul')).toBe('')
     expect(nilai('jadwal_pada')).toBe('2027-01-02')
     expect(document.activeElement).toBe(halaman.get('[name="judul"]').element)
+  })
+
+  it('mengubah dari halaman episode', async () => {
+    server({
+      'GET /kalender?halaman=1': data({
+        items: [item(4, 'Episode sambal')],
+        halaman: 1,
+        total_halaman: 1,
+        total: 1,
+      }),
+      'GET /kalender/4/tahap': data({ items: [] }),
+    })
+    const { halaman, klik, nilai } = await buka()
+    await klik(strip(4))
+    expect(halaman.get('#judul-episode').text()).toBe('Episode sambal')
+
+    await klik('[data-aksi="ubah-jadwal"]')
+    expect(halaman.get(dialog).text()).toBe('Ubah episode')
+    expect(nilai('judul')).toBe('Episode sambal')
   })
 
   it('mengisi Dijadwalkan untuk hari ini dan mendatang, Ide untuk tanggal lampau', async () => {
@@ -339,6 +353,6 @@ describe('jadwal dekat', () => {
     expect(halaman.text()).toContain('Episode "Sambal" dijadwalkan 3 Januari 2027.')
     expect(halaman.text()).toContain('Tinggal 3 hari saat pengingat dibuat.')
     expect(halaman.text()).toContain('Pengingat dibuat pada hari jadwalnya.')
-    expect(halaman.get('li a').attributes('href')).toBe('/kalender')
+    expect(halaman.get('li a').attributes('href')).toBe('/episode/4')
   })
 })
