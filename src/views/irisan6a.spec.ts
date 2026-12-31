@@ -22,6 +22,11 @@ const halamanDari = (items: unknown[]) =>
     { items, halaman: 1, total_halaman: 1, total: items.length },
     items.length ? 'cukup' : 'kosong',
   )
+const bankIde = (items: unknown[], aktif: number, arsip = 0, halaman = 1, total_halaman = 1) =>
+  data(
+    { items, halaman, total_halaman, total: items.length, jumlah: { aktif, arsip } },
+    aktif + arsip ? 'cukup' : 'kosong',
+  )
 const gagal: Jawaban = [500, { kode: 'x', pesan: 'Server sibuk.' }]
 
 const ide = (id: number, judul: string, isi: object = {}) => ({
@@ -59,7 +64,10 @@ function server(lain: Record<string, Jawaban> = {}) {
       { items: [], halaman: 1, total_halaman: 1, total: 0, belum_dibaca: 0 },
       'kosong',
     ),
-    'GET /ide?halaman=1': halamanDari([ide(7, 'Sambal bawang', { catatan: 'Pakai cobek' })]),
+    'GET /ide?status=aktif&halaman=1': bankIde(
+      [ide(7, 'Sambal bawang', { catatan: 'Pakai cobek' })],
+      1,
+    ),
     'GET /kalender?halaman=1': halamanDari([item(4, 'Episode sambal'), item(5, 'Episode soto')]),
     'GET /kalender/bulan?bulan=2027-01': data(
       { items: [], terpotong: false, momen: [], target: null },
@@ -73,6 +81,8 @@ function server(lain: Record<string, Jawaban> = {}) {
       { items: [], terpotong: false, momen: [], target: null },
       'kosong',
     ),
+    'GET /kalender/4': data(item(4, 'Episode sambal')),
+    'GET /kalender/5': data(item(5, 'Episode soto')),
     'GET /kalender/4/tahap': data({ items: [] }),
     'GET /kalender/5/tahap': data({ items: [] }),
     ...lain,
@@ -149,7 +159,8 @@ describe('halaman ide', () => {
   it('memisahkan arsip, mengaktifkan lagi, dan mengubah', async () => {
     const lama = ide(9, 'Soto lama', { status: 'arsip' })
     const { kiriman } = server({
-      'GET /ide?halaman=1': halamanDari([ide(7, 'Sambal bawang'), lama]),
+      'GET /ide?status=aktif&halaman=1': bankIde([ide(7, 'Sambal bawang')], 1, 1),
+      'GET /ide?status=arsip&halaman=1': bankIde([lama], 1, 1),
       'PATCH /ide/9': data(lama),
       'PATCH /ide/7': data(ide(7, 'Sambal matah')),
     })
@@ -169,13 +180,38 @@ describe('halaman ide', () => {
   })
 
   it('menampilkan kosong dan gagal yang bisa dicoba lagi', async () => {
-    const { rute } = server({ 'GET /ide?halaman=1': gagal })
+    const { rute } = server({ 'GET /ide?status=aktif&halaman=1': gagal })
     const { halaman, klik } = await buka('/ide')
     expect(halaman.text()).toContain('Server sibuk.')
 
-    rute['GET /ide?halaman=1'] = halamanDari([])
+    rute['GET /ide?status=aktif&halaman=1'] = bankIde([], 0)
     await klik('[data-aksi="ulang"]')
     expect(halaman.text()).toContain('Bank ide kosong')
+  })
+
+  it('menampilkan jumlah dari server di semua halaman, dan mundur bila halaman habis', async () => {
+    const { rute, minta } = server({
+      'GET /ide?status=aktif&halaman=1': bankIde([ide(7, 'Sambal bawang')], 26, 3, 1, 2),
+      'GET /ide?status=aktif&halaman=2': bankIde([ide(8, 'Soto')], 26, 3, 2, 2),
+      'GET /ide?status=arsip&halaman=1': gagal,
+      'PATCH /ide/8': data(ide(8, 'Soto', { status: 'arsip' })),
+    })
+    const { halaman, klik } = await buka('/ide')
+    expect(halaman.text()).toContain('Aktif (26)')
+    expect(halaman.text()).toContain('Arsip (3)')
+
+    await klik('.ide [data-aksi="berikutnya"]')
+    rute['GET /ide?status=aktif&halaman=1'] = bankIde([ide(7, 'Sambal bawang')], 25, 4)
+    minta.length = 0
+    await klik('[data-aksi="arsip"]')
+    expect(minta).toContain('GET /ide?status=aktif&halaman=1')
+    expect(halaman.text()).toContain('Aktif (25)')
+
+    await klik('[data-aksi="tab-arsip"]')
+    expect(halaman.text()).toContain('Server sibuk.')
+    expect(halaman.text()).not.toContain('Sambal bawang')
+    await klik('[data-aksi="tab-aktif"]')
+    expect(halaman.text()).toContain('Sambal bawang')
   })
 
   it('menjadikan episode sekali saja meski ditekan dua kali', async () => {
@@ -292,6 +328,7 @@ describe('detail episode', () => {
 
   it('tidak menawarkan persiapan tanpa jadwal, dan centang batal bila gagal', async () => {
     server({
+      'GET /kalender/4': data(item(4, 'Tanpa jadwal', { jadwal_pada: null })),
       'GET /kalender?halaman=1': halamanDari([
         item(4, 'Tanpa jadwal', { jadwal_pada: null }),
         item(5, 'Gagal simpan'),
@@ -353,6 +390,7 @@ describe('detail episode', () => {
       `GET /kanal/2/video?periode=28&urut=terbit_pada&halaman=${nomor}`
     const { rute, kiriman } = server({
       'GET /kalender?halaman=1': halamanDari([item(4, 'Episode sambal', terbit)]),
+      'GET /kalender/4': data(item(4, 'Episode sambal', terbit)),
       'GET /kalender/4/angka': angkaIsi({ video: null, hari1: null, hari7: null }),
       'GET /kanal': data([
         {
@@ -406,47 +444,33 @@ describe('detail episode', () => {
     expect(tabel.text()).not.toContain('%')
   })
 
-  it('menampilkan tidak ditemukan, dan gagal muat bisa dicoba lagi', async () => {
-    const { rute } = server()
+  it('menampilkan tidak ditemukan untuk 404, dan gagal muat bisa dicoba lagi', async () => {
+    const tiada: Jawaban = [404, { kode: 'tidak_ditemukan', pesan: 'Tidak ditemukan.' }]
+    const { rute } = server({ 'GET /kalender/999': tiada })
     const hilang = await buka('/episode/999')
     expect(hilang.halaman.text()).toContain('Episode tidak ditemukan')
     hilang.halaman.unmount()
 
-    const benar = rute['GET /kalender?halaman=1']!
-    rute['GET /kalender?halaman=1'] = [500, { kode: 'x', pesan: 'Server sibuk.' }]
+    const benar = rute['GET /kalender/4']!
+    rute['GET /kalender/4'] = gagal
     const { halaman, klik } = await buka('/episode/4')
     expect(halaman.get('[role="alert"]').text()).toBe('Server sibuk.')
 
-    rute['GET /kalender?halaman=1'] = benar
+    rute['GET /kalender/4'] = benar
     await klik('[data-aksi="ulang-episode"]')
     expect(halaman.get('#judul-episode').text()).toBe('Episode sambal')
   })
 
-  it('mencari di halaman daftar berikutnya, berpindah tab, lalu menghapus', async () => {
-    const { kiriman, rute } = server({
-      'GET /kalender?halaman=1': data({
-        items: [item(4, 'Episode sambal')],
-        halaman: 1,
-        total_halaman: 2,
-        total: 2,
-      }),
-      'GET /kalender?halaman=2': data({
-        items: [item(5, 'Episode soto')],
-        halaman: 2,
-        total_halaman: 2,
-        total: 2,
-      }),
-      'DELETE /kalender/5': [204],
-    })
+  it('membuka tanpa menelusuri daftar, berpindah tab, lalu menghapus', async () => {
+    const { kiriman, minta } = server({ 'DELETE /kalender/5': [204] })
     const { halaman, router, klik } = await buka('/episode/5')
+    expect(minta.filter((m) => m.startsWith('GET /kalender?'))).toEqual([])
     expect(halaman.get('#judul-episode').text()).toBe('Episode soto')
     expect(halaman.get('header nav a[aria-current="page"]').text()).toBe('Jadwal')
-
     await klik('[data-tab="paket"]')
     expect(router.currentRoute.value.query).toEqual({ tab: 'paket' })
     expect(halaman.get('[data-tab="paket"]').attributes('aria-current')).toBe('step')
 
-    rute['GET /kalender?halaman=1'] = halamanDari([item(4, 'Episode sambal')])
     await klik('[data-aksi="hapus-episode"]')
     expect(kiriman).toEqual({})
     await klik('[data-aksi="ya"]')
