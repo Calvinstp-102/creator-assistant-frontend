@@ -19,7 +19,7 @@ const NAMA_PLATFORM: Record<Platform, string> = {
 const MAKS_CATATAN = 4000
 
 /** aktif: tabnya sedang tampil. */
-const props = defineProps<{ id: number; aktif: boolean }>()
+const props = defineProps<{ id: string; aktif: boolean }>()
 const data = useDrafStore()
 const episode = useEpisodeStore()
 const kalender = useKalenderStore()
