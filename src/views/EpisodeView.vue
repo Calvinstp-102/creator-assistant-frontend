@@ -1,5 +1,7 @@
 <script setup lang="ts">
 // Halaman satu episode: kepala pita, empat tab, dan dialog ubah/hapus.
+import KotakGagal from '../components/KotakGagal.vue'
+import KeadaanMemuat from '../components/KeadaanMemuat.vue'
 import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, pesanGalat, type KalenderItem } from '../api/klien'
@@ -167,7 +169,7 @@ async function hapus() {
 <template>
   <main class="episode">
     <div v-if="keadaan !== 'ada' || !item" class="luar">
-      <p v-if="keadaan === 'memuat'" role="status">Memuat episode...</p>
+      <KeadaanMemuat v-if="keadaan === 'memuat'">Memuat episode...</KeadaanMemuat>
       <KotakKeadaan v-else-if="keadaan === 'gagal'" nada="gagal" judul="Episode gagal dimuat">
         <p role="alert">{{ galatMuat }}</p>
         <template #aksi>
@@ -248,13 +250,14 @@ async function hapus() {
         <TabPersiapan v-show="tab === 'persiapan'" />
 
         <div v-if="entri" v-show="tab === 'kerangka' || tab === 'paket'">
-          <p v-if="entri.keadaan.memuat" role="status">Memuat draf...</p>
-          <template v-if="entri.keadaan.galat">
-            <p role="alert">{{ entri.keadaan.galat }}</p>
-            <button type="button" data-aksi="ulang-draf" @click="draf.muat(item.id)">
-              Coba lagi
-            </button>
-          </template>
+          <KeadaanMemuat v-if="entri.keadaan.memuat">Memuat draf...</KeadaanMemuat>
+          <KotakGagal
+            v-if="entri.keadaan.galat"
+            judul="Draf gagal dimuat"
+            :pesan="entri.keadaan.galat"
+            aksi="ulang-draf"
+            @ulang="draf.muat(item.id)"
+          />
           <template v-if="server">
             <p data-uji="kuota-draf" class="kecil">
               Sisa kuota (bersama Tanya): {{ sisa(server.kuota.harian) }} dari
