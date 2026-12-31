@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AsalYoutube from './AsalYoutube.vue'
 import KotakKeadaan from './KotakKeadaan.vue'
 import KotakGagal from './KotakGagal.vue'
 import KeadaanMemuat from './KeadaanMemuat.vue'
@@ -50,6 +51,7 @@ onMounted(data.buka)
     <template v-if="data.daftar.isi">
       <KotakKeadaan v-if="data.daftar.isi.meta.kecukupan === 'kosong'" judul="Belum ada laporan." />
       <template v-else>
+        <AsalYoutube />
         <p v-if="data.daftar.isi.meta.data_sampai" class="kecil">
           Laporan terbaru memuat data sampai tanggal
           {{ tanggalData(data.daftar.isi.meta.data_sampai) }}.
@@ -96,6 +98,7 @@ onMounted(data.buka)
             <span v-if="l.narasi_dari_ai" class="tag lime">Ditulis AI</span>
             <h3 v-else>Catatan</h3>
             <p class="narasi">{{ l.narasi }}</p>
+            <p v-if="l.narasi_dari_ai" class="kecil">Tulisan AI ini bukan dari YouTube.</p>
           </div>
         </article>
 
