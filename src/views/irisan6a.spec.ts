@@ -278,11 +278,11 @@ describe('detail episode', () => {
     })
     const { halaman, klik } = await buka('/kalender')
 
-    await klik(`${detail(1)} [data-aksi="detail"]`)
+    await klik('[data-aksi="belum-berjadwal"]')
     expect(halaman.find('[data-aksi="siapkan"]').exists()).toBe(false)
 
     await klik(keJadwal)
-    await klik(`${detail(2)} [data-aksi="detail"]`)
+    await klik(`${detail(1)} [data-aksi="detail"]`)
     const centang = halaman.get('[data-aksi="butir"]')
     await centang.setValue(true)
     await flushPromises()
@@ -369,13 +369,13 @@ describe('detail episode', () => {
     const tabel = halaman.get('.sesudah table')
     expect(tabel.findAll('thead th').map((t) => t.text())).toEqual([
       'Angka',
-      'Hari ke-1 (20 Des 2026)',
-      'Hari ke-7 (-)',
+      'Hari ke-1 20 Des',
+      'Hari ke-7',
     ])
     expect(tabel.findAll('tbody td').map((t) => t.text())).toEqual([
       '1.500',
       '-',
-      '0',
+      '0 j 0 m',
       '-',
       '-',
       '-',
@@ -429,6 +429,7 @@ describe('detail episode', () => {
     expect(kiriman).toEqual({})
     await klik('[data-aksi="ya"]')
     expect(router.currentRoute.value.path).toBe('/kalender')
+    expect(document.activeElement?.id).toBe('judul-papan')
   })
 
   it('terbuka dari papan tanpa menghilangkan ubah, kosong saat ganti akun', async () => {
