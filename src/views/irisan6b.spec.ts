@@ -48,6 +48,7 @@ function server(lain: Record<string, Jawaban> = {}) {
     ),
     'GET /pengaturan': data(setelan),
     [DESEMBER]: sebulan(),
+    'GET /kalender/bulan?bulan=2027-01': sebulan(),
     ...lain,
   }
   const kiriman: Record<string, unknown> = {}
@@ -105,7 +106,7 @@ describe('pengaturan target dan momen', () => {
 })
 
 describe('momen dan target di kalender', () => {
-  it('menampilkan momen di tanggalnya, juga di bulan tanpa episode', async () => {
+  it('menampilkan momen di tanggalnya, juga bila tanpa episode', async () => {
     server({
       [DESEMBER]: sebulan([
         { nama: 'Natal', tanggal: '2026-12-25', perkiraan: false },
@@ -114,7 +115,7 @@ describe('momen dan target di kalender', () => {
     })
     const halaman = await buka('/kalender')
 
-    expect(halaman.text()).toContain('Tidak ada episode di bulan ini.')
+    expect(halaman.text()).toContain('Tidak ada episode di rentang tanggal ini.')
     expect(halaman.get('[data-tanggal="2026-12-25"] .momen').text()).toBe('Natal')
     expect(halaman.get('[data-tanggal="2026-12-31"] .momen').text()).toBe('Isra Miraj (perkiraan)')
     expect(halaman.find('[data-bagian="target"]').exists()).toBe(false)
@@ -128,7 +129,7 @@ describe('momen dan target di kalender', () => {
     expect(teks()).toBe('1 dari 2 episode minggu ini (s.d. 3 Januari 2027)')
 
     rute[DESEMBER] = sebulan([], { ...target, periode: 'bulan', terbit: 2 })
-    await useKalenderStore().muatBulan()
+    await useKalenderStore().muatPapan()
     await flushPromises()
     expect(teks()).toBe('2 dari 2 episode bulan ini (s.d. 3 Januari 2027)')
     expect(halaman.text()).not.toContain('%')
