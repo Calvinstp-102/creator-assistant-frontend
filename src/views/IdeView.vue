@@ -29,21 +29,13 @@ const jadwal = ref('')
 const mengirim = ref(false)
 const galat = ref('')
 const berhasilJadi = ref(false)
-const tab = ref<'aktif' | 'arsip'>('aktif')
 
 const isianJudul = useTemplateRef<HTMLInputElement>('isianJudul')
 
 const waktu = (iso: string) => waktuZona(iso, akun.pengguna?.zona_waktu, false)
 
 const items = computed(() => data.daftar.isi?.data.items ?? [])
-const aktif = computed(() => items.value.filter((i) => i.status === 'aktif'))
-/** Arsip memuat juga ide yang sudah jadi episode. */
-const arsip = computed(() => items.value.filter((i) => i.status !== 'aktif'))
-const tampil = computed(() => (tab.value === 'aktif' ? aktif.value : arsip.value))
-// API tidak menyaring per status: jumlah per tab hanya pasti bila daftar muat satu halaman.
-const banyakHalaman = computed(() => (data.daftar.isi?.data.total_halaman ?? 0) > 1)
-const jumlah = (daftar: Ide[]) => (banyakHalaman.value ? '' : ` (${angka(daftar.length)})`)
-
+const semua = computed(() => (data.jumlah ? data.jumlah.aktif + data.jumlah.arsip : null))
 function batal() {
   diubah.value = null
   form.value = { judul: '', catatan: '' }
@@ -76,7 +68,6 @@ async function simpan() {
   const isi = { judul: form.value.judul, catatan: form.value.catatan || null }
   const id = diubah.value
   if (!(await jalankan(() => (id === null ? data.buat(isi) : data.ubah(id, isi))))) return
-  if (id === null) tab.value = 'aktif'
   batal()
 }
 
@@ -114,7 +105,7 @@ function bahas(ide: Ide) {
   void router.push('/chat')
 }
 
-onMounted(() => data.keHalaman(1))
+onMounted(() => data.pilihStatus('aktif'))
 </script>
 
 <template>
@@ -178,41 +169,36 @@ onMounted(() => data.keHalaman(1))
         </template>
       </KotakKeadaan>
 
-      <template v-if="data.daftar.isi">
-        <KotakKeadaan v-if="data.daftar.isi.meta.kecukupan === 'kosong'" judul="Bank ide kosong">
-          <p>Simpan satu yang lewat di kepala.</p>
-        </KotakKeadaan>
-        <template v-else>
-          <div class="seg" role="group" aria-label="Saring ide">
-            <button
-              type="button"
-              data-aksi="tab-aktif"
-              :aria-pressed="tab === 'aktif'"
-              @click="tab = 'aktif'"
-            >
-              Aktif{{ jumlah(aktif) }}
-            </button>
-            <button
-              type="button"
-              data-aksi="tab-arsip"
-              :aria-pressed="tab === 'arsip'"
-              @click="tab = 'arsip'"
-            >
-              Arsip{{ jumlah(arsip) }}
-            </button>
-          </div>
-          <p v-if="banyakHalaman" class="redup">
-            Saringan berlaku per halaman; ide aktif ada di halaman-halaman awal.
+      <KotakKeadaan v-if="semua === 0" judul="Bank ide kosong">
+        <p>Simpan satu yang lewat di kepala.</p>
+      </KotakKeadaan>
+      <template v-else-if="data.jumlah">
+        <div class="seg" role="group" aria-label="Saring ide">
+          <button
+            type="button"
+            data-aksi="tab-aktif"
+            :aria-pressed="data.status === 'aktif'"
+            @click="data.pilihStatus('aktif')"
+          >
+            Aktif ({{ angka(data.jumlah.aktif) }})
+          </button>
+          <button
+            type="button"
+            data-aksi="tab-arsip"
+            :aria-pressed="data.status === 'arsip'"
+            @click="data.pilihStatus('arsip')"
+          >
+            Arsip ({{ angka(data.jumlah.arsip) }})
+          </button>
+        </div>
+        <template v-if="data.daftar.isi">
+          <p v-if="semua === 1" class="redup">Baru satu ide tersimpan.</p>
+          <p v-if="!items.length" class="redup">
+            {{ data.status === 'aktif' ? 'Tidak ada ide aktif.' : 'Arsip kosong.' }}
           </p>
-          <p v-if="data.daftar.isi.data.total === 1" class="redup">Baru satu ide tersimpan.</p>
-          <p v-if="!tampil.length" class="redup">
-            {{ tab === 'aktif' ? 'Tidak ada ide aktif' : 'Arsip kosong'
-            }}{{ banyakHalaman ? ' di halaman ini.' : '.' }}
-          </p>
-
           <ul>
             <li
-              v-for="ide in tampil"
+              v-for="ide in items"
               :key="ide.id"
               :class="{ diarsip: ide.status !== 'aktif' }"
               :data-ide="ide.id"
