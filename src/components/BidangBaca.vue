@@ -60,6 +60,7 @@ async function tutup() {
   background: transparent;
   border: 1px solid transparent;
   text-align: left;
+  font-weight: normal;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   cursor: text;
