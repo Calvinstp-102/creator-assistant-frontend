@@ -226,6 +226,11 @@ caption {
   outline-offset: 3px;
   box-shadow: 0 0 0 7px var(--lime);
 }
+/* Judul bertabindex -1 hanya difokus lewat kode, tidak pernah lewat Tab: tanpa garis. */
+:is(h1, h2)[tabindex='-1']:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
 
 /* Keadaan memuat, catatan, dan galat: sama di semua layar. */
 [role='status'],
