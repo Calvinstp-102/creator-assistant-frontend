@@ -298,7 +298,62 @@ export interface KeadaanRencana {
 
 export type IsianUsulan = Pick<Usulan, 'tanggal' | 'judul' | 'ide_id'>
 
-/** Jawaban model (chat, usul rencana) bisa puluhan detik. */
+export const PLATFORM = ['instagram', 'tiktok', 'threads', 'x', 'whatsapp'] as const
+export type Platform = (typeof PLATFORM)[number]
+
+const BIDANG_BATAS = ['judul', 'deskripsi', ...PLATFORM] as const
+/** Batas atas huruf per bidang. */
+export type BatasHuruf = Record<(typeof BIDANG_BATAS)[number], number>
+
+export type JenisDraf = 'kerangka' | 'paket'
+
+export interface IsiKerangka {
+  pembuka: string
+  bagian: { judul: string; poin: string[] }[]
+  penutup: string
+  /** Pertanyaan tamu bila ada tamu, selain itu poin bahasan. */
+  daftar: string[]
+}
+
+export interface IsiPaket {
+  judul: string[]
+  deskripsi: string
+  catatan_episode: string
+  caption: Record<Platform, string>
+}
+
+export interface BahanKerangka {
+  ada_tamu: boolean
+  topik: string
+  tamu: string | null
+}
+
+export interface BahanPaket {
+  catatan: string | null
+  transkrip: string | null
+}
+
+export interface Draf<B, I> {
+  bahan: B
+  isi: I
+  /** Angka di hasil yang tidak ada di bahan. */
+  angka_dicek: string[]
+  dibuat_pada: string
+}
+
+export type DrafKerangka = Draf<BahanKerangka, IsiKerangka>
+export type DrafPaket = Draf<{ catatan: string | null; ada_transkrip: boolean }, IsiPaket>
+
+export interface KeadaanDraf {
+  kerangka: DrafKerangka | null
+  paket: DrafPaket | null
+  batas: BatasHuruf
+  /** false bila model tidak dikonfigurasi atau kuota habis. */
+  tersedia: boolean
+  kuota: Pick<Kuota, 'harian' | 'bulanan'>
+}
+
+/** Jawaban model (chat, usul rencana, draf) bisa puluhan detik. */
 const BATAS_KIRIM_MS = 240_000
 
 export class GalatApi extends Error {
@@ -722,6 +777,65 @@ function daftarKalender(nilai: unknown): nilai is { items: KalenderItem[] } {
   return objek(nilai) && Array.isArray(nilai.items) && nilai.items.every(kalenderItem)
 }
 
+const daftarTeks = (nilai: unknown): nilai is string[] =>
+  Array.isArray(nilai) && nilai.every((t: unknown) => typeof t === 'string')
+
+function isiKerangka(nilai: unknown): nilai is IsiKerangka {
+  return (
+    objek(nilai) &&
+    typeof nilai.pembuka === 'string' &&
+    typeof nilai.penutup === 'string' &&
+    daftarTeks(nilai.daftar) &&
+    Array.isArray(nilai.bagian) &&
+    nilai.bagian.every(
+      (b: unknown) => objek(b) && typeof b.judul === 'string' && daftarTeks(b.poin),
+    )
+  )
+}
+
+function isiPaket(nilai: unknown): nilai is IsiPaket {
+  if (!objek(nilai) || !objek(nilai.caption)) return false
+  const { caption } = nilai
+  return (
+    daftarTeks(nilai.judul) &&
+    typeof nilai.deskripsi === 'string' &&
+    typeof nilai.catatan_episode === 'string' &&
+    PLATFORM.every((p) => typeof caption[p] === 'string')
+  )
+}
+
+function draf<B, I>(nilai: unknown, bahan: Penjaga<B>, isi: Penjaga<I>): nilai is Draf<B, I> {
+  return (
+    objek(nilai) &&
+    bahan(nilai.bahan) &&
+    isi(nilai.isi) &&
+    daftarTeks(nilai.angka_dicek) &&
+    typeof nilai.dibuat_pada === 'string'
+  )
+}
+
+const bahanKerangka = (nilai: unknown): nilai is BahanKerangka =>
+  objek(nilai) &&
+  typeof nilai.ada_tamu === 'boolean' &&
+  typeof nilai.topik === 'string' &&
+  teksAtauKosong(nilai.tamu)
+
+const bahanPaket = (nilai: unknown): nilai is DrafPaket['bahan'] =>
+  objek(nilai) && teksAtauKosong(nilai.catatan) && typeof nilai.ada_transkrip === 'boolean'
+
+function keadaanDraf(nilai: unknown): nilai is KeadaanDraf {
+  if (!objek(nilai) || !objek(nilai.batas) || !objek(nilai.kuota)) return false
+  const { batas, kuota: k } = nilai
+  return (
+    typeof nilai.tersedia === 'boolean' &&
+    BIDANG_BATAS.every((b) => typeof batas[b] === 'number') &&
+    hitungan(k.harian) &&
+    hitungan(k.bulanan) &&
+    (nilai.kerangka === null || draf(nilai.kerangka, bahanKerangka, isiKerangka)) &&
+    (nilai.paket === null || draf(nilai.paket, bahanPaket, isiPaket))
+  )
+}
+
 let belumMasuk = () => {}
 
 /** Dipanggil tiap server menjawab 401, misalnya saat sesi habis. */
@@ -842,6 +956,11 @@ export const api = {
   ubahTahap: (id: number, nama: NamaTahap, isi: UbahanTahap) =>
     minta('PATCH', `/kalender/${id}/tahap/${nama}`, tahap, isi),
   angkaEpisode: (id: number) => mintaDengan('GET', `/kalender/${id}/angka`, angkaEpisode, metaData),
+  draf: (id: number) => minta('GET', `/kalender/${id}/draf`, keadaanDraf),
+  buatDraf: (id: number, jenis: JenisDraf, bahan: BahanKerangka | BahanPaket) =>
+    mintaDengan('POST', `/kalender/${id}/draf/${jenis}`, keadaanDraf, meta, bahan, BATAS_KIRIM_MS),
+  simpanDraf: (id: number, jenis: JenisDraf, isi: IsiKerangka | IsiPaket) =>
+    minta('PUT', `/kalender/${id}/draf/${jenis}`, keadaanDraf, { isi }),
   percakapan: (halaman: number) =>
     minta('GET', `/percakapan?halaman=${halaman}`, halamanPercakapan),
   buatPercakapan: () => minta('POST', '/percakapan', percakapan),
