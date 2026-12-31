@@ -13,10 +13,10 @@ const props = defineProps<{
   terbit?: Map<string, string[]>
 }>()
 
-const TINGGI = 200
+const TINGGI = 240
 const KIRI = 52
 const KANAN = 8
-const ATAS = 8
+const ATAS = 20
 const BAWAH = 24
 
 const wadah = ref<HTMLElement>()
@@ -66,6 +66,10 @@ const pendek = (iso: string) =>
 
 const tulis = (n: number | null) => (n === null ? '-' : (props.format ?? angka)(n))
 const episode = (t: string) => props.terbit?.get(t)?.join(', ')
+/** Nomor hari terbit menurut urutan tanggal, sama dengan daftar di bawah grafik. */
+const nomor = computed(
+  () => new Map(props.tanggal.filter((t) => props.terbit?.has(t)).map((t, i) => [t, i + 1])),
+)
 
 const pilih = ref<number>()
 watch(
@@ -148,6 +152,18 @@ const bacaan = computed(() => {
               :width="jarak * 0.72"
               :height="y(0) - y(nilai[i]!)"
             />
+            <template v-if="nomor.has(t)">
+              <line
+                class="tanda"
+                :x1="x(i) - jarak * 0.36"
+                :x2="x(i) + jarak * 0.36"
+                :y1="y(0) + 3"
+                :y2="y(0) + 3"
+              />
+              <text class="nomor" :x="x(i)" :y="y(nilai[i] ?? 0) - 5" text-anchor="middle">
+                {{ nomor.get(t) }}
+              </text>
+            </template>
           </template>
           <line
             v-if="pilih !== undefined"
@@ -213,13 +229,21 @@ text {
   stroke-dasharray: 3 3;
 }
 rect {
-  fill: var(--batang);
+  fill: var(--hair);
 }
 rect.rilis {
-  fill: var(--kopi);
+  fill: var(--ink);
 }
 rect.pilih {
-  fill: var(--fokus);
+  fill: var(--mut);
+}
+.tanda {
+  stroke: var(--lime);
+  stroke-width: 4;
+}
+.nomor {
+  fill: var(--ink);
+  font-weight: 600;
 }
 .bacaan {
   min-height: 1.5em;
