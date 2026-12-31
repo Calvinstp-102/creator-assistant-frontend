@@ -16,8 +16,6 @@ const props = defineProps<{
   target: Target | null
   memuat: boolean
   galat: string
-  /** ID episode yang detailnya sedang terbuka. */
-  terbuka: number | null
   terpotong: boolean
 }>()
 
@@ -160,7 +158,6 @@ function kepingan({ item, sel }: Acara) {
               class="keping telat"
               data-aksi="item"
               :data-item="a.item.id"
-              :aria-expanded="terbuka === a.item.id"
               @click="emit('buka', a.item)"
             >
               <span aria-hidden="true">▲</span> {{ kepingan(a).judul }}
@@ -200,7 +197,6 @@ function kepingan({ item, sel }: Acara) {
               :class="kepingan(a).kelas"
               data-aksi="item"
               :data-item="a.item.id"
-              :aria-expanded="terbuka === a.item.id"
               @click="emit('buka', a.item)"
             >
               <span v-if="kepingan(a).tanda" aria-hidden="true">{{ kepingan(a).tanda }}</span>
