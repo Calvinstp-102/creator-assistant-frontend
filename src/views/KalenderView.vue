@@ -147,6 +147,8 @@ onUnmounted(episode.tutup)
       :bulan="data.bulan"
       :hari-ini="hariIni"
       :items="data.sebulan.isi?.data.items ?? []"
+      :momen="data.sebulan.isi?.data.momen ?? []"
+      :target="data.sebulan.isi?.data.target ?? null"
       :memuat="data.sebulan.memuat"
       :galat="data.sebulan.galat"
       :kosong="data.sebulan.isi?.meta.kecukupan === 'kosong'"
