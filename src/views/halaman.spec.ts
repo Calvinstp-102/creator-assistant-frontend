@@ -78,7 +78,7 @@ describe('halaman', () => {
 
     expect(router.currentRoute.value.path).toBe('/kanal')
     expect(halaman.text()).toContain('Belum ada kanal')
-    expect(halaman.get('a[href="/api/kanal/oauth/mulai"]').text()).toContain('Hubungkan')
+    expect(halaman.get('a[href="/api/kanal/oauth/mulai"]').text()).toContain('Sambungkan')
   })
 
   it('mengirim token undangan dari bagian #', async () => {
@@ -187,7 +187,7 @@ describe('halaman', () => {
   })
 
   it.each([
-    ['/masuk?hasil=belum_masuk', tamu, 'Silakan masuk dulu, lalu hubungkan kanal.'],
+    ['/masuk?hasil=belum_masuk', tamu, 'Silakan masuk dulu, lalu sambungkan kanal.'],
     ['/kanal?hasil=belum_siap', data(orang), 'Sambungan ke Google belum tersedia.'],
   ])('menampilkan pesan pengalihan dari %s', async (alamat, saya, pesan) => {
     server({ 'GET /saya': saya, 'GET /kanal': data([]) })
@@ -223,7 +223,7 @@ describe('halaman', () => {
 
     await halaman.get('[data-aksi="hapus"]').trigger('click')
     await halaman.get('input[name="sandi"]').setValue('sandi-panjang')
-    await halaman.get('form').trigger('submit')
+    await halaman.get('[data-form="hapus-akun"]').trigger('submit')
     await flushPromises()
 
     expect(router.currentRoute.value.path).toBe('/masuk')
