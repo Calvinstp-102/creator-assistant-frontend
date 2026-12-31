@@ -45,7 +45,7 @@ onMounted(toko.buka)
       <button type="button" data-aksi="ulang" @click="toko.muat">Coba lagi</button>
     </template>
 
-    <form v-if="form" @submit.prevent="simpan(form)" @input="tersimpan = false">
+    <form v-if="form" class="lembar" @submit.prevent="simpan(form)" @input="tersimpan = false">
       <p>
         <label>
           Ingatkan bila tidak upload selama (hari)
@@ -61,7 +61,9 @@ onMounted(toko.buka)
         </label>
       </p>
       <p v-for="[kunci, nama] in SAKELAR" :key="kunci">
-        <label><input v-model="form[kunci]" :name="kunci" type="checkbox" /> {{ nama }}</label>
+        <label class="pilih"
+          ><input v-model="form[kunci]" :name="kunci" type="checkbox" /> {{ nama }}</label
+        >
       </p>
       <p>Notifikasi di aplikasi tetap muncul walau emailnya dimatikan.</p>
       <fieldset>
@@ -92,7 +94,7 @@ onMounted(toko.buka)
         <p id="bantuan-target">Kosongkan jumlah untuk mematikan target.</p>
       </fieldset>
       <p>
-        <label>
+        <label class="pilih">
           <input v-model="form.ingatkan_momen" name="ingatkan_momen" type="checkbox" />
           Ingatkan momen dan hari besar, dan tampilkan di kalender
         </label>
@@ -103,3 +105,15 @@ onMounted(toko.buka)
     </form>
   </main>
 </template>
+
+<style scoped>
+main {
+  max-width: 40rem;
+}
+fieldset {
+  margin: 0 0 0.75rem;
+}
+p {
+  margin: 0.25rem 0;
+}
+</style>
