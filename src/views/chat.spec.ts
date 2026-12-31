@@ -240,7 +240,8 @@ describe('chat', () => {
     const { halaman, percakapanKe } = await buka()
     await percakapanKe(0)
 
-    expect(halaman.get('caption').text()).toBe('Video')
+    expect(halaman.get('caption').text()).toBe('Tabel 1. Video')
+    expect(halaman.get('[data-aksi="lihat-tabel"]').text()).toBe('Lihat tabel 1')
     expect(halaman.findAll('tbody td').map((s) => s.text())).toEqual(['Sambal', '1.200', '-'])
   })
 
