@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory, type RouterHistory, type RouteRecordRaw } from 'vue-router'
 import { useAkunStore } from './stores/akun'
-import AkunView from './views/AkunView.vue'
 import ChatView from './views/ChatView.vue'
 import EpisodeView from './views/EpisodeView.vue'
 import HariIniView from './views/HariIniView.vue'
@@ -40,7 +39,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/undangan', component: UndanganView },
   { path: '/status', component: StatusView },
   { path: '/kanal', component: KanalView, meta: { perluMasuk: true } },
-  { path: '/akun', component: AkunView, meta: { perluMasuk: true } },
+  { path: '/akun', redirect: '/pengaturan' },
   { path: '/:sisa(.*)*', redirect: '/' },
 ]
 
