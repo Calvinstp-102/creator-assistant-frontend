@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { pesanGalat } from '../api/klien'
+import PintuMasuk from '../components/PintuMasuk.vue'
 import { useAkunStore } from '../stores/akun'
 import { useDrafStore } from '../stores/draf'
 
@@ -26,34 +27,41 @@ async function kirim() {
 </script>
 
 <template>
-  <main class="pintu">
-    <p class="merek-pintu">Creator Assistant</p>
-    <h1>Masuk</h1>
+  <PintuMasuk>
     <p v-if="belumMasuk" role="status">Silakan masuk dulu, lalu sambungkan kanal.</p>
     <p v-if="akun.catatan" role="status">{{ akun.catatan }}</p>
-    <p v-if="galat || akun.galat" role="alert">{{ galat || akun.galat }}</p>
     <p v-if="draf.belumDisimpan" role="status">
       Ada ubahan draf atau transkrip yang belum disimpan. Masuk lagi dengan akun yang sama tanpa
       memuat ulang halaman agar tidak hilang.
     </p>
-    <form class="lembar" @submit.prevent="kirim">
-      <p>
-        <label
-          >Email <input v-model="email" type="email" name="email" autocomplete="username" required
-        /></label>
-      </p>
-      <p>
-        <label
-          >Sandi
-          <input
-            v-model="sandi"
-            type="password"
-            name="sandi"
-            autocomplete="current-password"
-            required
-        /></label>
-      </p>
-      <button type="submit" :disabled="mengirim">Masuk</button>
+    <form class="lembar pintu-isian" @submit.prevent="kirim">
+      <h1>Masuk</h1>
+      <label class="bidang">
+        Email
+        <input v-model="email" type="email" name="email" autocomplete="username" required />
+      </label>
+      <label class="bidang">
+        Sandi
+        <input
+          v-model="sandi"
+          type="password"
+          name="sandi"
+          autocomplete="current-password"
+          required
+        />
+      </label>
+      <p v-if="galat || akun.galat" role="alert">{{ galat || akun.galat }}</p>
+      <button type="submit" class="btn go" :disabled="mengirim">Masuk</button>
+      <p class="redup">Pendaftaran tertutup, hanya lewat undangan.</p>
     </form>
-  </main>
+  </PintuMasuk>
 </template>
+
+<style scoped>
+.redup {
+  color: var(--mut);
+}
+.btn {
+  width: 100%;
+}
+</style>
