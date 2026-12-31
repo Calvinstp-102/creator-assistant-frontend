@@ -236,7 +236,7 @@ async function kirimTanya() {
   if (tersedia && chat.dipilih === null && chat.titipan === isi) await chat.kirimTitipan()
 }
 
-const tujuan = (id: number, tab?: string) => ({ path: `/episode/${id}`, query: tab ? { tab } : {} })
+const tujuan = (id: string, tab?: string) => ({ path: `/episode/${id}`, query: tab ? { tab } : {} })
 
 onMounted(() => Promise.all([muatKanal(), muatJadwal(), muatTunggakan()]))
 onUnmounted(episode.tutup)
