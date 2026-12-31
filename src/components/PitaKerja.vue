@@ -14,7 +14,7 @@ const props = defineProps<{
 
 interface Kotak {
   kunci: string
-  id: number
+  id: string
   kolom: number
   lebar: number
   nama: string
@@ -77,7 +77,7 @@ const lajur = computed(() =>
       })
     })
     .filter((l) => l.length)
-    .sort((a, b) => a[0]!.kolom - b[0]!.kolom || a[0]!.id - b[0]!.id),
+    .sort((a, b) => a[0]!.kolom - b[0]!.kolom),
 )
 
 const namaMomen = (m: Momen) => (m.perkiraan ? `⚐ ${m.nama}, perkiraan` : `⚑ ${m.nama}`)
@@ -110,7 +110,7 @@ const terisi = computed(() => {
 })
 const sisaKosong = computed(() => perHari.value.slice(terisi.value.length))
 
-const tujuan = (id: number) => `/episode/${id}`
+const tujuan = (id: string) => `/episode/${id}`
 </script>
 
 <template>
