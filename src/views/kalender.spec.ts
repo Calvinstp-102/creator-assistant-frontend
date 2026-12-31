@@ -260,6 +260,8 @@ describe('jadwal mingguan', () => {
     const { halaman, klik, nilai } = await buka()
 
     expect(halaman.get('[data-aksi="belum-berjadwal"]').text()).toBe('Tukang cukur')
+    expect(halaman.findAll('a[href="/episode/9"]')).toHaveLength(1)
+    expect(halaman.findAll('[data-aksi="terbit"]')).toHaveLength(1)
 
     await klik('[data-aksi="beri-tanggal"]')
     expect(nilai('status')).toBe('dijadwalkan')
