@@ -7,6 +7,7 @@ import { useEpisodeStore } from './stores/episode'
 import { useIdeStore } from './stores/ide'
 import { useKalenderStore } from './stores/kalender'
 import { useNotifikasiStore } from './stores/notifikasi'
+import { useRencanaStore } from './stores/rencana'
 
 const akun = useAkunStore()
 const notifikasi = useNotifikasiStore()
@@ -14,6 +15,7 @@ const chat = useChatStore()
 const kalender = useKalenderStore()
 const episode = useEpisodeStore()
 const ide = useIdeStore()
+const rencana = useRencanaStore()
 const rute = useRoute()
 const router = useRouter()
 
@@ -34,6 +36,7 @@ watch(
     kalender.kosongkan()
     episode.kosongkan()
     ide.kosongkan()
+    rencana.kosongkan()
     if (id !== undefined) void notifikasi.muat()
   },
   { immediate: true },
@@ -45,6 +48,7 @@ watch(
     <RouterLink to="/dashboard">Dashboard</RouterLink>
     <RouterLink to="/chat">Chat</RouterLink>
     <RouterLink to="/ide">Ide</RouterLink>
+    <RouterLink to="/rencana">Rencana</RouterLink>
     <RouterLink to="/laporan">Laporan</RouterLink>
     <RouterLink to="/notifikasi">
       Notifikasi<template v-if="notifikasi.belumDibaca">
