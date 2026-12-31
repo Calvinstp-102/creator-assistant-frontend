@@ -78,8 +78,8 @@ onMounted(toko.muat)
       <p v-else-if="!toko.draf.length">Semua usul dibuang.</p>
 
       <template v-if="disetujui">
-        <ul>
-          <li v-for="(u, i) in rencana?.usulan" :key="i">
+        <ul class="daftar-kartu">
+          <li v-for="(u, i) in rencana?.usulan" :key="i" class="kartu">
             <h3>{{ u.judul }}</h3>
             <p>
               {{ tanggalData(u.tanggal) }} &middot;
@@ -91,8 +91,8 @@ onMounted(toko.muat)
       </template>
 
       <form v-else-if="toko.draf.length" @submit.prevent="bisaSetuju && toko.setujui()">
-        <ul>
-          <li v-for="(b, i) in toko.draf" :key="b.kunci" data-usul>
+        <ul class="daftar-kartu">
+          <li v-for="(b, i) in toko.draf" :key="b.kunci" class="kartu" data-usul>
             <fieldset :disabled="toko.mengirim !== null">
               <legend>
                 Usul {{ i + 1 }}: {{ b.asal === 'ide' ? 'dari bank ide' : 'usul baru' }}
@@ -159,27 +159,26 @@ onMounted(toko.muat)
 
 <style scoped>
 main {
-  max-width: 40rem;
+  max-width: 48rem;
 }
-ul {
-  list-style: none;
-  padding: 0;
-}
-li {
-  margin-bottom: 0.75rem;
-  overflow-wrap: anywhere;
+h3 {
+  margin: 0;
 }
 fieldset {
   min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+legend {
+  font: 600 1rem var(--sempit);
+  padding: 0;
+  margin-bottom: 0.4rem;
 }
 label {
-  display: block;
+  display: flex;
+  flex-direction: column;
   margin-bottom: 0.5rem;
-}
-input[type='text'] {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
 }
 .alasan {
   white-space: pre-wrap;
