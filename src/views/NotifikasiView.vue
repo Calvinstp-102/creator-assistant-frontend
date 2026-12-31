@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { pesanGalat, type Notifikasi } from '../api/klien'
+import KeadaanMemuat from '../components/KeadaanMemuat.vue'
+import KotakGagal from '../components/KotakGagal.vue'
+import KotakKeadaan from '../components/KotakKeadaan.vue'
 import NavHalaman from '../components/NavHalaman.vue'
 import { angka, NAMA_TAHAP, tanggalData, waktuZona } from '../format'
 import { useAkunStore } from '../stores/akun'
@@ -12,6 +15,18 @@ const galat = ref('')
 const mengirim = ref(false)
 
 const waktu = (iso: string) => waktuZona(iso, akun.pengguna?.zona_waktu)
+
+const JENIS: Record<Notifikasi['jenis'], string> = {
+  laporan_siap: 'Laporan siap',
+  lama_tidak_upload: 'Lama tidak mengunggah',
+  kanal_terputus: 'Kanal terputus',
+  jadwal_dekat: 'Jadwal dekat',
+  tahap_tenggat: 'Tenggat tahap',
+  ide_lama: 'Ide lama',
+  momen_dekat: 'Momen dekat',
+  target_belum: 'Target belum tercapai',
+  tonggak_subscriber: 'Tonggak subscriber',
+}
 
 function isi(n: Notifikasi): { teks: string; tujuan: string; tautan: string } {
   switch (n.jenis) {
@@ -95,38 +110,53 @@ onMounted(() => data.keHalaman(1))
 <template>
   <main :aria-busy="data.daftar.memuat">
     <h1>Notifikasi</h1>
+    <p v-if="data.daftar.isi && data.daftar.isi.meta.kecukupan !== 'kosong'" class="redup">
+      {{ data.belumDibaca }} belum dibaca
+    </p>
     <p v-if="galat" role="alert">{{ galat }}</p>
-    <p v-if="data.daftar.memuat" role="status">Memuat notifikasi...</p>
-    <template v-if="data.daftar.galat">
-      <p role="alert">{{ data.daftar.galat }}</p>
-      <button type="button" data-aksi="ulang" @click="data.muat">Coba lagi</button>
-    </template>
+    <KeadaanMemuat v-if="data.daftar.memuat">Memuat notifikasi...</KeadaanMemuat>
+    <KotakGagal
+      v-if="data.daftar.galat"
+      judul="Notifikasi gagal dimuat"
+      :pesan="data.daftar.galat"
+      @ulang="data.muat"
+    />
 
     <template v-if="data.daftar.isi">
-      <p v-if="data.daftar.isi.meta.kecukupan === 'kosong'">Belum ada notifikasi.</p>
+      <KotakKeadaan
+        v-if="data.daftar.isi.meta.kecukupan === 'kosong'"
+        judul="Belum ada notifikasi."
+      >
+        <p>Tidak ada yang perlu dikabarkan.</p>
+      </KotakKeadaan>
       <template v-else>
-        <p>{{ data.belumDibaca }} belum dibaca.</p>
-        <ul class="daftar-kartu">
+        <ul>
           <li
             v-for="n in data.daftar.isi.data.items"
             :key="n.id"
-            class="kartu"
-            :class="{ dibaca: n.dibaca_pada !== null }"
+            :class="{ baru: n.dibaca_pada === null }"
           >
-            <p :class="{ baru: n.dibaca_pada === null }">
-              <span v-if="n.dibaca_pada === null">Baru: </span>{{ isi(n).teks }}
-              <RouterLink :to="isi(n).tujuan">{{ isi(n).tautan }}</RouterLink>
-            </p>
-            <small>{{ waktu(n.dibuat_pada) }}</small>
-            <button
-              v-if="n.dibaca_pada === null"
-              type="button"
-              data-aksi="baca"
-              :disabled="mengirim"
-              @click="tandai(n.id)"
-            >
-              Tandai dibaca
-            </button>
+            <span class="penanda" aria-hidden="true" />
+            <div class="badan">
+              <div class="kop">
+                <span class="mono redup">{{ JENIS[n.jenis] }} · {{ waktu(n.dibuat_pada) }}</span>
+                <span v-if="n.dibaca_pada === null" class="tag lime">Belum dibaca</span>
+              </div>
+              <p class="teks">{{ isi(n).teks }}</p>
+              <div class="tombol-baris">
+                <RouterLink :to="isi(n).tujuan" class="btn thin">{{ isi(n).tautan }}</RouterLink>
+                <button
+                  v-if="n.dibaca_pada === null"
+                  type="button"
+                  class="btn thin"
+                  data-aksi="baca"
+                  :disabled="mengirim"
+                  @click="tandai(n.id)"
+                >
+                  Tandai dibaca
+                </button>
+              </div>
+            </div>
           </li>
         </ul>
         <NavHalaman
@@ -143,19 +173,54 @@ onMounted(() => data.keHalaman(1))
 
 <style scoped>
 main {
-  max-width: 48rem;
+  max-width: 860px;
+  padding-top: 2.5rem;
 }
-p {
-  margin-top: 0;
+.redup {
+  color: var(--mut);
 }
-.baru {
+ul {
+  list-style: none;
+  padding: 0;
+  border-top: 2px solid var(--ink);
+}
+li {
+  display: flex;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--hair);
+  overflow-wrap: anywhere;
+}
+.penanda {
+  flex: none;
+  width: 14px;
+  height: 40px;
+  border: 2px solid var(--hair);
+}
+.baru .penanda {
+  background: var(--lime);
+  border-color: var(--ink);
+}
+.badan {
+  flex: 1;
+  min-width: 0;
+}
+.kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.teks {
+  font-size: 17px;
+}
+.baru .teks {
   font-weight: 600;
 }
-.dibaca {
-  border-left-color: var(--garis);
-  box-shadow: none;
-}
-small {
-  margin-right: 1rem;
+@media (max-width: 700px) {
+  main {
+    padding-top: 1.5rem;
+  }
 }
 </style>
