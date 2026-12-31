@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { PERIODE, type BulanKalender, type UrutVideo } from '../api/klien'
+import { api, PERIODE, type BulanKalender, type Tunggakan, type UrutVideo } from '../api/klien'
 import GarisWaktu from '../components/GarisWaktu.vue'
 import GrafikHarian from '../components/GrafikHarian.vue'
 import { angka, durasi, jam, tanggalData, tanggalPeriode, waktuTonton } from '../format'
-import { ambilRentang, hariIniDi, strip, tambahHari, tanggalPendek } from '../jadwal'
+import { ambilRentang, gabung, hariIniDi, strip, tambahHari, tanggalPendek } from '../jadwal'
 import { useAkunStore } from '../stores/akun'
 import { useDashboardStore } from '../stores/dashboard'
 import { useKanalStore } from '../stores/kanal'
@@ -59,8 +59,12 @@ const jadwal = ref<Bagian<BulanKalender>>(awal())
 const isiJadwal = pemuat<BulanKalender>(jadwal)
 const muatJadwal = () => isiJadwal.muat(() => ambilRentang(awalKerja.value, HARI_KERJA))
 
+const tunggakan = ref<Bagian<Tunggakan>>(awal())
+const isiTunggakan = pemuat<Tunggakan>(tunggakan)
+const muatTunggakan = () => isiTunggakan.muat(() => api.tertunggak())
+
 const strips = computed(() =>
-  (jadwal.value.isi?.data.items ?? [])
+  gabung(jadwal.value.isi?.data.items ?? [], tunggakan.value.isi?.data.items ?? [])
     .filter((i) => i.status !== 'batal')
     .map((i) => strip(i, hariIni.value)),
 )
@@ -124,15 +128,16 @@ async function muat() {
   else await data.buka(id)
 }
 
-onMounted(() => Promise.all([muat(), muatJadwal()]))
+onMounted(() => Promise.all([muat(), muatJadwal(), muatTunggakan()]))
 </script>
 
 <template>
   <main>
     <div class="kepala">
       <div>
-        <h1>{{ judulHari }}</h1>
-        <p v-if="jadwal.isi" data-bagian="tagihan">
+        <h1>Dashboard</h1>
+        <p data-bagian="hari">{{ judulHari }}</p>
+        <p v-if="jadwal.isi && !tunggakan.memuat" data-bagian="tagihan">
           <template v-for="t in tagihan.telat.slice(0, 3)" :key="t.judul + t.tahap">
             <span class="merah">{{ t.tahap }} "{{ t.judul }}" lewat tenggat</span>
             ({{ tanggalData(t.tanggal) }}).
@@ -150,9 +155,18 @@ onMounted(() => Promise.all([muat(), muatJadwal()]))
               {{ angka(tagihan.kini.length - 3) }} lagi jatuh hari ini</RouterLink
             >.
           </template>
-          <template v-if="!tagihan.telat.length && !tagihan.kini.length">
+          <template v-if="!tagihan.telat.length && !tagihan.kini.length && !tunggakan.galat">
             Tidak ada tenggat yang lewat atau jatuh hari ini.
           </template>
+        </p>
+        <template v-if="tunggakan.galat">
+          <p role="alert">Episode yang lewat tenggat gagal dimuat. {{ tunggakan.galat }}</p>
+          <button type="button" data-aksi="ulang-tunggakan" @click="muatTunggakan">
+            Coba lagi
+          </button>
+        </template>
+        <p v-if="tunggakan.isi?.data.terpotong" role="status">
+          Lebih dari 50 episode lewat tenggat, hanya 50 yang diambil.
         </p>
       </div>
       <div v-if="dipilih" class="kanal">
@@ -260,6 +274,9 @@ onMounted(() => Promise.all([muat(), muatJadwal()]))
               <p class="kecil">
                 Batang gelap: hari ada episode terbit. Tanda "-": YouTube tidak memberi angka.
                 Tanggal grafik mengikuti waktu Pasifik.
+                <template v-if="(data.terbaru.isi?.data.total_halaman ?? 0) > 1">
+                  Hanya 25 video terbaru yang ditandai.
+                </template>
               </p>
             </template>
           </template>
