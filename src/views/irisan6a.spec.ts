@@ -59,7 +59,10 @@ function server(lain: Record<string, Jawaban> = {}) {
     ),
     'GET /ide?halaman=1': halamanDari([ide(7, 'Sambal bawang', { catatan: 'Pakai cobek' })]),
     'GET /kalender?halaman=1': halamanDari([item(4, 'Episode sambal'), item(5, 'Episode soto')]),
-    'GET /kalender/bulan?bulan=2026-12': data({ items: [], terpotong: false }, 'kosong'),
+    'GET /kalender/bulan?bulan=2026-12': data(
+      { items: [], terpotong: false, momen: [], target: null },
+      'kosong',
+    ),
     'GET /kalender/4/tahap': data({ items: [] }),
     'GET /kalender/5/tahap': data({ items: [] }),
     ...lain,
@@ -373,6 +376,8 @@ describe('detail episode', () => {
       'GET /kalender/bulan?bulan=2026-12': data({
         items: [item(4, 'Episode sambal', { jadwal_pada: '2026-12-31' })],
         terpotong: false,
+        momen: [],
+        target: null,
       }),
     })
     const { halaman, klik } = await buka('/kalender')
