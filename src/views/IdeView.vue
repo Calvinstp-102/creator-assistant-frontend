@@ -98,153 +98,166 @@ onMounted(() => data.keHalaman(1))
 
 <template>
   <main>
-    <h1>Ide</h1>
+    <div class="kepala">
+      <div>
+        <h1>Ide</h1>
+        <p>Simpan ide, lalu jadikan episode saat sudah siap dijadwalkan.</p>
+      </div>
+    </div>
     <p v-if="galat" role="alert">{{ galat }}</p>
     <p v-if="berhasilJadi" role="status">
       Episode dibuat. <RouterLink to="/kalender">Buka kalender</RouterLink>
     </p>
 
-    <form @submit.prevent="simpan">
-      <h2>{{ diubah === null ? 'Tambah ide' : 'Ubah ide' }}</h2>
-      <label
-        >Judul <input ref="isianJudul" v-model="form.judul" name="judul" maxlength="200" required
-      /></label>
-      <label
-        >Catatan
-        <textarea v-model="form.catatan" name="catatan" maxlength="2000" rows="3"></textarea>
-      </label>
-      <button type="submit" :disabled="mengirim">Simpan</button>
-      <button v-if="diubah !== null" type="button" data-aksi="batal-ubah" @click="batal">
-        Batal
-      </button>
-    </form>
+    <div class="kolom">
+      <form class="lembar" @submit.prevent="simpan">
+        <h2>{{ diubah === null ? 'Tambah ide' : 'Ubah ide' }}</h2>
+        <label
+          >Judul <input ref="isianJudul" v-model="form.judul" name="judul" maxlength="200" required
+        /></label>
+        <label
+          >Catatan
+          <textarea v-model="form.catatan" name="catatan" maxlength="2000" rows="3"></textarea>
+        </label>
+        <button type="submit" :disabled="mengirim">Simpan</button>
+        <button v-if="diubah !== null" type="button" data-aksi="batal-ubah" @click="batal">
+          Batal
+        </button>
+      </form>
 
-    <section aria-labelledby="judul-daftar" :aria-busy="data.daftar.memuat">
-      <h2 id="judul-daftar">Bank ide</h2>
-      <p v-if="data.daftar.memuat" role="status">Memuat ide...</p>
-      <template v-if="data.daftar.galat">
-        <p role="alert">{{ data.daftar.galat }}</p>
-        <button type="button" data-aksi="ulang" @click="data.muat">Coba lagi</button>
-      </template>
-
-      <template v-if="data.daftar.isi">
-        <p v-if="data.daftar.isi.meta.kecukupan === 'kosong'">Belum ada ide.</p>
-        <template v-else>
-          <ul>
-            <li v-for="ide in data.daftar.isi.data.items" :key="ide.id" :data-ide="ide.id">
-              <h3>{{ ide.judul }}</h3>
-              <p v-if="ide.catatan" class="catatan">{{ ide.catatan }}</p>
-              <p>
-                <small
-                  >{{ NAMA_STATUS_IDE[ide.status] }}. Terakhir disentuh
-                  {{ waktu(ide.disentuh_pada) }}.</small
-                >
-              </p>
-
-              <template v-if="konfirmasi === ide.id">
-                <p>Hapus "{{ ide.judul }}"? Tidak bisa dibatalkan.</p>
-                <button type="button" data-aksi="ya" :disabled="mengirim" @click="hapus(ide.id)">
-                  Ya, hapus
-                </button>
-                <button type="button" :disabled="mengirim" @click="konfirmasi = undefined">
-                  Batal
-                </button>
-              </template>
-              <form v-else-if="dijadikan === ide.id" @submit.prevent="jadikan(ide.id)">
-                <label
-                  >Jadwal (boleh kosong) <input v-model="jadwal" name="jadwal" type="date"
-                /></label>
-                <button type="submit" :disabled="mengirim">Buat episode</button>
-                <button type="button" :disabled="mengirim" @click="dijadikan = undefined">
-                  Batal
-                </button>
-              </form>
-              <template v-else>
-                <button
-                  v-if="ide.status === 'aktif'"
-                  type="button"
-                  data-aksi="jadikan"
-                  :disabled="mengirim"
-                  @click="mulaiJadikan(ide.id)"
-                >
-                  Jadikan episode
-                </button>
-                <button type="button" data-aksi="bahas" @click="bahas(ide)">Bahas di Chat</button>
-                <button type="button" data-aksi="ubah" :disabled="mengirim" @click="ubah(ide)">
-                  Ubah
-                </button>
-                <button
-                  v-if="ide.status === 'aktif'"
-                  type="button"
-                  data-aksi="arsip"
-                  :disabled="mengirim"
-                  @click="jalankan(() => data.ubah(ide.id, { status: 'arsip' }))"
-                >
-                  Arsipkan
-                </button>
-                <button
-                  v-else-if="ide.status === 'arsip'"
-                  type="button"
-                  data-aksi="aktifkan"
-                  :disabled="mengirim"
-                  @click="jalankan(() => data.ubah(ide.id, { status: 'aktif' }))"
-                >
-                  Aktifkan lagi
-                </button>
-                <button
-                  type="button"
-                  data-aksi="hapus"
-                  :disabled="mengirim"
-                  @click="konfirmasi = ide.id"
-                >
-                  Hapus
-                </button>
-              </template>
-            </li>
-          </ul>
-          <NavHalaman
-            :halaman="data.daftar.isi.data.halaman"
-            :total-halaman="data.daftar.isi.data.total_halaman"
-            :total="data.daftar.isi.data.total"
-            :sibuk="data.daftar.memuat"
-            @ke="data.keHalaman"
-          />
+      <section aria-labelledby="judul-daftar" :aria-busy="data.daftar.memuat">
+        <h2 id="judul-daftar">Bank ide</h2>
+        <p v-if="data.daftar.memuat" role="status">Memuat ide...</p>
+        <template v-if="data.daftar.galat">
+          <p role="alert">{{ data.daftar.galat }}</p>
+          <button type="button" data-aksi="ulang" @click="data.muat">Coba lagi</button>
         </template>
-      </template>
-    </section>
+
+        <template v-if="data.daftar.isi">
+          <p v-if="data.daftar.isi.meta.kecukupan === 'kosong'">Belum ada ide.</p>
+          <template v-else>
+            <ul class="daftar-kartu">
+              <li
+                v-for="ide in data.daftar.isi.data.items"
+                :key="ide.id"
+                class="kartu"
+                :data-ide="ide.id"
+              >
+                <h3>{{ ide.judul }}</h3>
+                <p v-if="ide.catatan" class="catatan">{{ ide.catatan }}</p>
+                <p>
+                  <small
+                    >{{ NAMA_STATUS_IDE[ide.status] }}. Terakhir disentuh
+                    {{ waktu(ide.disentuh_pada) }}.</small
+                  >
+                </p>
+
+                <div v-if="konfirmasi === ide.id" class="konfirmasi">
+                  <p>Hapus "{{ ide.judul }}"? Tidak bisa dibatalkan.</p>
+                  <button
+                    type="button"
+                    class="bahaya"
+                    data-aksi="ya"
+                    :disabled="mengirim"
+                    @click="hapus(ide.id)"
+                  >
+                    Ya, hapus
+                  </button>
+                  <button type="button" :disabled="mengirim" @click="konfirmasi = undefined">
+                    Batal
+                  </button>
+                </div>
+                <form v-else-if="dijadikan === ide.id" @submit.prevent="jadikan(ide.id)">
+                  <label
+                    >Jadwal (boleh kosong) <input v-model="jadwal" name="jadwal" type="date"
+                  /></label>
+                  <button type="submit" :disabled="mengirim">Buat episode</button>
+                  <button type="button" :disabled="mengirim" @click="dijadikan = undefined">
+                    Batal
+                  </button>
+                </form>
+                <div v-else class="tombol-baris">
+                  <button
+                    v-if="ide.status === 'aktif'"
+                    type="button"
+                    data-aksi="jadikan"
+                    :disabled="mengirim"
+                    @click="mulaiJadikan(ide.id)"
+                  >
+                    Jadikan episode
+                  </button>
+                  <button type="button" data-aksi="bahas" @click="bahas(ide)">Bahas di Chat</button>
+                  <button type="button" data-aksi="ubah" :disabled="mengirim" @click="ubah(ide)">
+                    Ubah
+                  </button>
+                  <button
+                    v-if="ide.status === 'aktif'"
+                    type="button"
+                    data-aksi="arsip"
+                    :disabled="mengirim"
+                    @click="jalankan(() => data.ubah(ide.id, { status: 'arsip' }))"
+                  >
+                    Arsipkan
+                  </button>
+                  <button
+                    v-else-if="ide.status === 'arsip'"
+                    type="button"
+                    data-aksi="aktifkan"
+                    :disabled="mengirim"
+                    @click="jalankan(() => data.ubah(ide.id, { status: 'aktif' }))"
+                  >
+                    Aktifkan lagi
+                  </button>
+                  <button
+                    type="button"
+                    data-aksi="hapus"
+                    :disabled="mengirim"
+                    @click="konfirmasi = ide.id"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              </li>
+            </ul>
+            <NavHalaman
+              :halaman="data.daftar.isi.data.halaman"
+              :total-halaman="data.daftar.isi.data.total_halaman"
+              :total="data.daftar.isi.data.total"
+              :sibuk="data.daftar.memuat"
+              @ke="data.keHalaman"
+            />
+          </template>
+        </template>
+      </section>
+    </div>
   </main>
 </template>
 
 <style scoped>
 main {
-  max-width: 40rem;
+  max-width: 70rem;
 }
-label {
-  display: block;
-  margin-bottom: 0.5rem;
+.kolom {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
 }
-input:not([type='date']),
-textarea {
-  box-sizing: border-box;
-  max-width: 100%;
+section h2 {
+  margin-top: 0;
 }
-textarea {
-  display: block;
-  width: 100%;
-}
-ul {
-  list-style: none;
-  padding: 0;
-}
-li {
-  border-bottom: 1px solid #e7e7e7;
-  padding-bottom: 0.5rem;
-  overflow-wrap: anywhere;
+li h3 {
+  margin: 0;
 }
 .catatan {
   white-space: pre-wrap;
 }
-button {
+.kartu button[type='submit'] {
   margin-right: 0.5rem;
+}
+@media (max-width: 800px) {
+  .kolom {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>
