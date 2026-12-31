@@ -298,7 +298,7 @@ section + section {
 }
 dl {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
   gap: 20px;
   margin: 0.75rem 0;
 }
@@ -315,6 +315,7 @@ dt {
 dd {
   margin: 0;
   font-size: clamp(22px, 2.6vw, 34px);
+  white-space: nowrap;
 }
 .bendera {
   display: flex;
