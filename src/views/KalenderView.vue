@@ -38,6 +38,12 @@ const belumBerjadwal = computed(() => {
   return isi.items.filter((i) => !i.jadwal_pada && !i.terbit_pada && i.status !== 'batal')
 })
 
+/** Yang tampil di "Potongan lepas" tidak diulang di daftar; halaman dan total tetap dari server. */
+const berjadwal = computed(() => {
+  const lepas = new Set(belumBerjadwal.value.map((i) => i.id))
+  return (data.daftar.isi?.data.items ?? []).filter((i) => !lepas.has(i.id))
+})
+
 /** Yang lewat tenggat hanya ditambahkan pada minggu yang memuat hari ini. */
 const itemPapan = computed(() => {
   const items = data.papan.isi?.data.items ?? []
@@ -104,7 +110,14 @@ function keterangan(item: KalenderItem): string {
   return `${awalan} ${tanggalData(item.jadwal_pada)}`
 }
 
-onMounted(() => data.buka(hariIni.value))
+onMounted(async () => {
+  const fokus = data.fokusJadwal
+  data.fokusJadwal = false
+  void data.buka(hariIni.value)
+  if (!fokus) return
+  await nextTick()
+  papan.value?.fokus()
+})
 </script>
 
 <template>
@@ -162,8 +175,11 @@ onMounted(() => data.buka(hariIni.value))
           </template>
         </KotakKeadaan>
         <template v-else>
+          <p v-if="!berjadwal.length">
+            Episode di halaman ini belum bertanggal, ada di Potongan lepas di bawah.
+          </p>
           <ul class="baris-episode">
-            <li v-for="item in data.daftar.isi.data.items" :key="item.id">
+            <li v-for="item in berjadwal" :key="item.id">
               <div class="nama">
                 <RouterLink class="judul" data-aksi="detail" :to="halamanEpisode(item)">
                   {{ item.judul }}
@@ -231,6 +247,25 @@ onMounted(() => data.buka(hariIni.value))
           </div>
           <div class="aksi">
             <button
+              v-if="item.status === 'ide' || item.status === 'dijadwalkan'"
+              type="button"
+              class="btn thin"
+              data-aksi="terbit"
+              :disabled="mengirim"
+              @click="jalankan(item.id, () => data.ubah(item.id, { status: 'terbit' }))"
+            >
+              Tandai terbit
+            </button>
+            <button
+              type="button"
+              class="btn thin"
+              data-aksi="ubah"
+              :disabled="mengirim"
+              @click="ubah(item)"
+            >
+              Ubah
+            </button>
+            <button
               type="button"
               class="btn thin"
               data-aksi="beri-tanggal"
@@ -249,6 +284,7 @@ onMounted(() => data.buka(hariIni.value))
               Hapus
             </button>
           </div>
+          <p v-if="galat?.di === item.id" role="alert">{{ galat.pesan }}</p>
         </li>
       </ul>
     </section>
