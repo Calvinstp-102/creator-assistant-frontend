@@ -8,9 +8,9 @@ import { useKanalStore } from '../stores/kanal'
 const PESAN_HASIL: Record<string, string> = {
   tersambung: 'Kanal tersambung.',
   ditolak_pengguna: 'Anda membatalkan pemberian izin.',
-  state_tidak_sah: 'Permintaan sambungan sudah tidak berlaku. Coba hubungkan lagi.',
+  state_tidak_sah: 'Permintaan sambungan sudah tidak berlaku. Coba sambungkan lagi.',
   izin_tidak_lengkap: 'Izin belum lengkap. Coba lagi dan centang semua izin yang diminta.',
-  tanpa_refresh_token: 'Google tidak memberi akses jangka panjang. Coba hubungkan lagi.',
+  tanpa_refresh_token: 'Google tidak memberi akses jangka panjang. Coba sambungkan lagi.',
   tanpa_kanal: 'Akun Google ini tidak punya kanal YouTube.',
   kanal_berbeda: 'Kanal yang dipilih berbeda. Putuskan kanal lama dulu untuk menggantinya.',
   gagal_google: 'Google tidak dapat dihubungi. Coba lagi nanti.',
@@ -87,7 +87,7 @@ onMounted(kanal.muat)
     <template v-else>
       <template v-if="kanal.keadaan.daftar.length === 0">
         <p>Belum ada kanal yang tersambung. Akses yang diminta hanya untuk membaca.</p>
-        <a class="tombol" href="/api/kanal/oauth/mulai">Hubungkan kanal YouTube</a>
+        <a class="tombol" href="/api/kanal/oauth/mulai">Sambungkan kanal YouTube</a>
       </template>
 
       <section
