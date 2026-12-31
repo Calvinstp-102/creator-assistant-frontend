@@ -39,6 +39,7 @@ const item = (id: number, judul: string, isi: object = {}) => ({
   status: 'dijadwalkan',
   terbit_pada: null,
   video_id: null,
+  tahap: [],
   ...isi,
 })
 const tahap = (nama: string, isi: object = {}) => ({
@@ -59,6 +60,10 @@ function server(lain: Record<string, Jawaban> = {}) {
     ),
     'GET /ide?halaman=1': halamanDari([ide(7, 'Sambal bawang', { catatan: 'Pakai cobek' })]),
     'GET /kalender?halaman=1': halamanDari([item(4, 'Episode sambal'), item(5, 'Episode soto')]),
+    'GET /kalender/bulan?bulan=2027-01': data(
+      { items: [], terpotong: false, momen: [], target: null },
+      'kosong',
+    ),
     'GET /kalender/bulan?bulan=2026-12': data(
       { items: [], terpotong: false, momen: [], target: null },
       'kosong',
@@ -371,8 +376,12 @@ describe('detail episode', () => {
     expect(tabel.text()).not.toContain('%')
   })
 
-  it('terbuka dari kalender bulanan tanpa menghilangkan ubah, kosong saat ganti akun', async () => {
+  it('terbuka dari papan tanpa menghilangkan ubah, kosong saat ganti akun', async () => {
     server({
+      'GET /kalender/bulan?bulan=2027-01': data(
+        { items: [], terpotong: false, momen: [], target: null },
+        'kosong',
+      ),
       'GET /kalender/bulan?bulan=2026-12': data({
         items: [item(4, 'Episode sambal', { jadwal_pada: '2026-12-31' })],
         terpotong: false,
@@ -381,7 +390,7 @@ describe('detail episode', () => {
       }),
     })
     const { halaman, klik } = await buka('/kalender')
-    await klik('[data-tanggal="2026-12-31"] [data-aksi="item"]')
+    await klik('[data-item="4"]')
 
     expect(halaman.get('#judul-panel').text()).toContain('Episode sambal')
     expect(halaman.get('form h2').text()).toBe('Ubah episode')
