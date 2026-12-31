@@ -16,23 +16,8 @@
   --soft: light-dark(#dfe3d7, #22251d);
   /* Teks di atas lime dan coral gelap di kedua tema. */
   --di-terang: #11130f;
-
-  /* Nama lama, dipakai halaman yang tata letaknya belum diubah. */
-  --papan: var(--bg);
-  --rel: var(--hair);
-  --kertas: var(--paper);
-  --kertas2: var(--soft);
-  --tinta: var(--ink);
-  --kopi: var(--ink);
-  --redup: var(--mut);
-  --garis: var(--hair);
-  --bingkai: var(--hair);
-  --kunyit: var(--lime);
-  --merah: var(--late);
-  --fokus: var(--ink);
-  --batang: var(--mut);
   --sudut: 2px;
-  --sempit: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --huruf: 'Schibsted Grotesk Variable', system-ui, sans-serif;
   --lebar: 'Anybody Variable', 'Schibsted Grotesk Variable', system-ui, sans-serif;
 }
 :root[data-tema='terang'] {
@@ -301,9 +286,8 @@ caption {
   }
 }
 
-/* Lembar: kertas untuk formulir. Kartu: strip kertas untuk satu benda dalam daftar. */
-.lembar,
-.kartu {
+/* Lembar: kertas untuk formulir. */
+.lembar {
   background: var(--paper);
   border: 1px solid var(--hair);
   border-radius: var(--sudut);
@@ -311,28 +295,14 @@ caption {
   margin: 0 0 0.75rem;
   overflow-wrap: anywhere;
 }
-.kartu {
-  border-left: 9px solid var(--ink);
-}
-.lembar > :first-child,
-.kartu > :first-child {
+.lembar > :first-child {
   margin-top: 0;
 }
-.lembar label:not(.pilih) {
+.lembar label {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
   margin-bottom: 0.6rem;
-}
-label.pilih {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-height: 44px;
-}
-ul.daftar-kartu {
-  list-style: none;
-  padding: 0;
 }
 .tombol-baris {
   display: flex;
@@ -351,13 +321,6 @@ button.bahaya:hover:not(:disabled) {
   color: var(--bg);
   opacity: 1;
 }
-.konfirmasi {
-  border: 1px dashed var(--late);
-  border-radius: var(--sudut);
-  padding: 0.25rem 0.75rem 0.75rem;
-  margin-top: 0.5rem;
-}
-
 /* Isian di dialog dan lembar desain baru. */
 .bidang {
   display: flex;
@@ -411,15 +374,45 @@ button.bahaya:hover:not(:disabled) {
   color: var(--di-terang);
 }
 
-/* Halaman sebelum masuk: satu lembar di tengah. */
-main.pintu {
-  max-width: 26rem;
-  padding-top: 3rem;
+/* Bagian pengaturan: judul di kiri, isi di kanan. */
+.bagian {
+  display: flex;
+  align-items: flex-start;
+  gap: 40px;
+  margin-bottom: 2rem;
+  padding-top: 22px;
+  border-top: 2px solid var(--ink);
 }
-.merek-pintu {
-  font: 800 1.1rem var(--lebar);
-  font-stretch: 140%;
-  border-bottom: 4px solid var(--lime);
-  padding-bottom: 0.4rem;
-  margin-bottom: 1rem;
+.bagian > h2 {
+  flex: none;
+  width: 240px;
+  margin: 0;
+}
+.bagian > .isian {
+  flex: 1;
+  min-width: 0;
+  max-width: 620px;
+}
+.bagian .isian > :first-child {
+  margin-top: 0;
+}
+@media (max-width: 700px) {
+  .bagian {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .bagian > h2 {
+    width: auto;
+  }
+}
+
+/* Lembar pintu masuk: garis lime tebal di atas. */
+.pintu-isian {
+  padding: 28px;
+  border: 0;
+  border-top: 10px solid var(--lime);
+}
+.pintu-isian h1 {
+  font-size: 1.5rem;
 }
