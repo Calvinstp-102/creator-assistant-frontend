@@ -14,7 +14,7 @@ onMounted(status.periksa)
 </script>
 
 <template>
-  <main>
+  <main class="pintu">
     <h1>Creator Assistant</h1>
     <p v-if="status.keadaan.jenis === 'memuat'" role="status">Memeriksa server...</p>
     <p v-else-if="status.keadaan.jenis === 'berhasil'" role="status">
