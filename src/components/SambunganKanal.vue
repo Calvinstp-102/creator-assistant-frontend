@@ -1,5 +1,7 @@
 <script setup lang="ts">
 // Semua keadaan sambungan dan hasil izin Google.
+import KotakGagal from './KotakGagal.vue'
+import KeadaanMemuat from './KeadaanMemuat.vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { pesanGalat, type Kanal } from '../api/klien'
@@ -140,11 +142,13 @@ async function putus(id: number) {
       >.
     </p>
 
-    <p v-if="kanal.keadaan.jenis === 'memuat'" role="status">Memuat kanal...</p>
-    <template v-else-if="kanal.keadaan.jenis === 'gagal'">
-      <p role="alert">{{ kanal.keadaan.pesan }}</p>
-      <button type="button" @click="kanal.muat">Coba lagi</button>
-    </template>
+    <KeadaanMemuat v-if="kanal.keadaan.jenis === 'memuat'">Memuat kanal...</KeadaanMemuat>
+    <KotakGagal
+      v-else-if="kanal.keadaan.jenis === 'gagal'"
+      judul="Kanal gagal dimuat"
+      :pesan="kanal.keadaan.pesan"
+      @ulang="kanal.muat"
+    />
     <template v-else>
       <div class="petak">
         <article v-if="!kanal.keadaan.daftar.length" class="kartu-sambung netral">
