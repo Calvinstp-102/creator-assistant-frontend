@@ -36,7 +36,7 @@ const TIDAK_TERSIMPAN = ['kuota_habis', 'batas_biaya', 'ai_tidak_tersedia']
 
 const data = useChatStore()
 const akun = useAkunStore()
-const akanDihapus = ref<{ id: number; judul: string }>()
+const akanDihapus = ref<{ id: string; judul: string }>()
 /** Di HP hanya percakapan yang dibuka yang tampil, kecuali diminta semua. */
 const semua = ref(false)
 
@@ -159,7 +159,7 @@ function kirim() {
   void (data.dipilih === null ? data.kirimTitipan() : data.kirim())
 }
 
-function buka(id: number) {
+function buka(id: string) {
   semua.value = false
   void data.pilih(id)
 }
@@ -169,7 +169,7 @@ async function hapus() {
   if (target && (await data.hapus(target.id))) akanDihapus.value = undefined
 }
 
-function mintaHapus(id: number, nama: string) {
+function mintaHapus(id: string, nama: string) {
   data.galatAksi = null
   akanDihapus.value = { id, judul: nama }
 }
