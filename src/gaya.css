@@ -407,6 +407,28 @@ button.bahaya:hover:not(:disabled) {
   }
 }
 
+/* Berkas logo beda per tema; gambar tidak ikut light-dark(). */
+.hanya-terang {
+  display: block;
+}
+.hanya-gelap {
+  display: none;
+}
+:root[data-tema='gelap'] .hanya-terang {
+  display: none;
+}
+:root[data-tema='gelap'] .hanya-gelap {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='terang']) .hanya-terang {
+    display: none;
+  }
+  :root:not([data-tema='terang']) .hanya-gelap {
+    display: block;
+  }
+}
+
 /* Lembar pintu masuk: garis lime tebal di atas. */
 .pintu-isian {
   padding: 28px;
