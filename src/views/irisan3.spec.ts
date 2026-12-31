@@ -58,6 +58,7 @@ const episode = {
   status: 'dijadwalkan',
   terbit_pada: null,
   video_id: null,
+  tahap: [],
 }
 const setelan = {
   hari_tanpa_upload: 14,
@@ -77,6 +78,10 @@ function server(lain: Record<string, Jawaban> = {}) {
     'GET /laporan?halaman=1': arsip([laporan]),
     'GET /kalender?halaman=1': data(halamanIsi([episode])),
     'GET /pengaturan': data(setelan),
+    'GET /kalender/bulan?bulan=2027-01': data(
+      { items: [], terpotong: false, momen: [], target: null },
+      'kosong',
+    ),
     'GET /kalender/bulan?bulan=2026-12': data(
       { items: [], terpotong: false, momen: [], target: null },
       'kosong',
