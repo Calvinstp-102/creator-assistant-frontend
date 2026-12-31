@@ -1,3 +1,4 @@
+import { u } from './uji'
 import { describe, expect, it } from 'vitest'
 import type { ItemBulan, NamaTahap } from './api/klien'
 import { agenda, rentangPapan, seninDari, strip } from './jadwal'
@@ -6,7 +7,7 @@ const HARI_INI = '2026-12-31'
 
 const episode = (jadwal_pada: string, tahap: [NamaTahap, string][], status = 'dijadwalkan') =>
   ({
-    id: 1,
+    id: u(1),
     judul: 'Sambal',
     jadwal_pada,
     status,
