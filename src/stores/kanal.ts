@@ -34,7 +34,7 @@ export const useKanalStore = defineStore('kanal', () => {
   }
 
   /** false bila akses di Google perlu dicabut sendiri. */
-  async function putus(id: number): Promise<boolean> {
+  async function putus(id: string): Promise<boolean> {
     const { data } = await api.putusKanal(id)
     await muat()
     return data.dicabut_di_google
