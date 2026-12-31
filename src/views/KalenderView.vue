@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { pesanGalat, STATUS_KALENDER, type KalenderItem, type StatusKalender } from '../api/klien'
 import KalenderBulanan from '../components/KalenderBulanan.vue'
 import NavHalaman from '../components/NavHalaman.vue'
@@ -72,6 +72,16 @@ function bukaItem(item: KalenderItem) {
   void episode.buka(item)
   ubah(item)
 }
+
+// Judul diganti dari panel ("Pakai judul ini"): form ubah jangan menimpanya dengan judul lama.
+watch(
+  () => [episode.item?.id, episode.item?.judul] as const,
+  ([id, judul], [idLama, judulLama]) => {
+    if (id === idLama && id === diubah.value && form.value.judul === judulLama) {
+      form.value.judul = judul ?? ''
+    }
+  },
+)
 
 /** true bila berhasil. */
 async function jalankan(aksi: () => Promise<void>): Promise<boolean> {
