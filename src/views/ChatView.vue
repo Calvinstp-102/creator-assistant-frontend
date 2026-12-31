@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AsalYoutube from '../components/AsalYoutube.vue'
 import KotakGagal from '../components/KotakGagal.vue'
 import KeadaanMemuat from '../components/KeadaanMemuat.vue'
 import { computed, nextTick, onMounted, ref } from 'vue'
@@ -109,6 +110,16 @@ const bukti = computed(() =>
   (data.dipilih === null ? [] : (data.pesan.isi?.data.items ?? []))
     .flatMap((p) => (p.data_mentah ?? []).map((tabel) => ({ pesan: p.id, tabel })))
     .map((b, i) => ({ ...b, nomor: i + 1 })),
+)
+
+// Selain "Jadwal konten" (buatan pengguna), tabel bukti berasal dari YouTube.
+const buktiYoutube = computed(() => bukti.value.some((b) => b.tabel.judul !== 'Jadwal konten'))
+// Pesan baku (ditolak) bukan tulisan AI. data_mentah hanya terisi pada jawaban yang ditolak,
+// jadi penanda YouTube di kolom obrolan tidak bisa bergantung pada tabel.
+const adaJawaban = computed(
+  () =>
+    data.dipilih !== null &&
+    !!data.pesan.isi?.data.items.some((p) => p.peran === 'asisten' && !p.ditolak),
 )
 
 async function lihat(nomor: number) {
@@ -310,6 +321,13 @@ onMounted(data.segarkan)
         <p role="note">{{ terkunci.isi }}</p>
       </KotakKeadaan>
 
+      <template v-if="adaJawaban">
+        <p class="kecil">
+          Kalimat jawaban disusun AI; angka kanal dan judul video berasal dari YouTube.
+        </p>
+        <AsalYoutube />
+      </template>
+
       <form @submit.prevent="kirim">
         <div class="bidang">
           <label for="pertanyaan">Pertanyaan</label>
@@ -351,6 +369,7 @@ onMounted(data.segarkan)
     <aside v-if="bukti.length" class="bukti" aria-labelledby="judul-bukti">
       <h2 id="judul-bukti">Bukti</h2>
       <p class="redup">Asal angka di jawaban.</p>
+      <AsalYoutube v-if="buktiYoutube" />
       <div
         v-for="r in bukti"
         :id="`tabel-${r.nomor}`"
