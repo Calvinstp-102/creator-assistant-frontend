@@ -64,8 +64,8 @@ onMounted(toko.muat)
 
     <div v-if="data" :aria-busy="toko.mengirim !== null || toko.keadaan.memuat">
       <p v-if="disetujui" role="status">
-        Sudah disetujui dan masuk kalender.
-        <RouterLink to="/kalender">Buka kalender</RouterLink>
+        Sudah disetujui dan masuk jadwal.
+        <RouterLink to="/kalender">Lihat jadwal</RouterLink>
       </p>
       <KotakKeadaan v-else-if="!rencana" judul="Belum ada usul untuk minggu ini." />
       <KotakKeadaan
