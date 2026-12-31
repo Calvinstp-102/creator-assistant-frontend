@@ -124,13 +124,13 @@ describe('form ubah mengikuti perubahan dari luar form', () => {
 describe('tunggakan bulan lalu', () => {
   const rute = { 'GET /kalender/tertunggak': data({ items: [lama], terpotong: false }) }
 
-  it('muncul di dasbor, dan stripnya membuka episodenya', async () => {
+  it('muncul di Hari ini, dan kotak pitanya membuka episodenya', async () => {
     server({ ...rute, 'GET /kanal': [500, { kode: 'x', pesan: 'Kanal gagal.' }] })
-    const { halaman } = await buka('/dashboard')
+    const { halaman } = await buka('/')
 
     const tagihan = halaman.get('[data-bagian="tagihan"]').text().replace(/\s+/g, ' ')
-    expect(tagihan).toContain('Edit "Episode lama" lewat tenggat (18 November 2026).')
-    expect(halaman.findAll('.hari .strip').map((s) => s.attributes('href'))).toContain(
+    expect(tagihan).toContain('Tenggat editnya Rabu, 18 November.')
+    expect(halaman.findAll('.lajur .kotak').map((s) => s.attributes('href'))).toContain(
       '/kalender?episode=30',
     )
   })
@@ -157,7 +157,7 @@ describe('tunggakan bulan lalu', () => {
       'GET /kalender/tertunggak': [500, { kode: 'x', pesan: 'Server sibuk.' }],
       'GET /kanal': [500, { kode: 'x', pesan: 'Kanal gagal.' }],
     })
-    const { halaman } = await buka('/dashboard')
+    const { halaman } = await buka('/')
 
     expect(halaman.text()).toContain('Episode yang lewat tenggat gagal dimuat.')
     expect(halaman.text()).not.toContain('Tidak ada tenggat yang lewat')
