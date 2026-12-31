@@ -35,7 +35,10 @@ const MENU = [
 const menu = computed(() =>
   MENU.map((m) => ({
     ...m,
-    kini: rute.path === m.ke || (m.juga as readonly string[]).includes(rute.path),
+    kini:
+      rute.path === m.ke ||
+      (m.juga as readonly string[]).includes(rute.path) ||
+      (m.ke === '/kalender' && rute.path.startsWith('/episode/')),
   })),
 )
 const diPengaturan = computed(() => rute.path === '/pengaturan' || rute.path === '/akun')
