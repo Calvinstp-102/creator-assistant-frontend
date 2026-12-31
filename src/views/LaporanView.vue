@@ -52,7 +52,7 @@ onMounted(() => Promise.all([data.buka(), kanal.muat()]))
         </p>
         <p v-if="data.daftar.isi.meta.kecukupan === 'tipis'" role="note">Data masih tipis.</p>
 
-        <article v-for="l in data.daftar.isi.data.items" :key="l.id">
+        <article v-for="l in data.daftar.isi.data.items" :key="l.id" class="kartu">
           <h2>{{ tanggalData(l.minggu) }} sampai {{ tanggalData(l.sampai) }}</h2>
           <p v-if="namaKanal(l.kanal_id)">Kanal {{ namaKanal(l.kanal_id) }}</p>
           <table>
@@ -103,24 +103,19 @@ onMounted(() => Promise.all([data.buka(), kanal.muat()]))
 
 <style scoped>
 main {
-  max-width: 40rem;
-}
-article {
-  border-bottom: 1px solid #e7e7e7;
-  margin-bottom: 1rem;
-  overflow-wrap: anywhere;
-}
-table {
-  border-collapse: collapse;
-  width: 100%;
+  max-width: 48rem;
 }
 th,
 td {
-  padding: 0.4rem;
   text-align: right;
+  font-variant-numeric: tabular-nums;
+  padding: 0.45rem 0.5rem;
 }
 th:first-child {
   text-align: left;
+}
+tbody th {
+  font-weight: 600;
 }
 .narasi {
   white-space: pre-line;
