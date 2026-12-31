@@ -6,7 +6,8 @@ const BILAH = Array.from({ length: 60 }, (_, i) => 6 + ((i * 37) % 43))
 <template>
   <main class="pintu">
     <section class="pita">
-      <span class="wide merek">Creator Assistant</span>
+      <!-- Pita gelap di kedua tema. -->
+      <img class="merek" src="../assets/merek/logo-horizontal_gelap.svg" alt="Creator Assistant" />
       <p class="wide semboyan">
         Rencanakan.<br />Siapkan.<br />Terbitkan.<br /><span>Tumbuh.</span>
       </p>
@@ -47,8 +48,12 @@ section {
   background: var(--tape);
   color: var(--tapeink);
 }
+/* Lebar 232 px: simbol di atas 48 px. Margin negatif meratakan ruang kosong bawaan berkas. */
 .merek {
-  font-size: 16px;
+  align-self: flex-start;
+  width: 232px;
+  height: auto;
+  margin: -12px 0 0 -12px;
 }
 .semboyan {
   margin: 0;
