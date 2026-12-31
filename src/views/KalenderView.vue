@@ -157,7 +157,11 @@ onUnmounted(episode.tutup)
 
 <template>
   <main>
-    <h1>Kalender</h1>
+    <h1>Jadwal</h1>
+    <nav class="tautan-lain" aria-label="Terkait">
+      <RouterLink to="/rencana">Rencana minggu ini</RouterLink>
+      <RouterLink to="/laporan">Laporan mingguan</RouterLink>
+    </nav>
 
     <PapanKalender
       v-if="data.awalPapan"
