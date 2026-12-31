@@ -48,7 +48,7 @@ onMounted(toko.buka)
     <form v-if="form" class="lembar" @submit.prevent="simpan(form)" @input="tersimpan = false">
       <p>
         <label>
-          Ingatkan bila tidak upload selama (hari)
+          Ingatkan bila tidak mengunggah selama (hari)
           <input
             v-model.number="form.hari_tanpa_upload"
             name="hari_tanpa_upload"
