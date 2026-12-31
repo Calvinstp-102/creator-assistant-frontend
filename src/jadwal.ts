@@ -9,8 +9,6 @@ export function gabung(items: ItemBulan[], tertunggak: ItemBulan[]): ItemBulan[]
 import { NAMA_TAHAP } from './format'
 
 const HARI_MS = 86_400_000
-/** Lebar paling sempit sebuah strip, dalam hari, agar judulnya terbaca. */
-export const LEBAR_MIN = 4
 /** Jarak terjauh antara tahap dan tanggal terbit yang ikut diambil. */
 const TEPI = 14
 
@@ -109,62 +107,37 @@ export function strip(item: ItemBulan, hariIni: string): Strip {
   return { item, sel, usai, lewat: sel.some((s) => s.keadaan === 'telat') }
 }
 
-export interface Potong {
-  /** Kolom awal di jendela, mulai 0. */
-  mulai: number
-  lebar: number
-  /** Tahap yang jatuh di kolom yang sama ditumpuk; kosong adalah pengisi. */
-  sel: SelTahap[][]
-  /** Ukuran tiap isi `sel`, dalam hari. */
-  ukuran: number[]
+/** Senin dari minggu yang memuat tanggal itu. */
+export const seninDari = (iso: string) => tambahHari(iso, -((new Date(iso).getUTCDay() + 6) % 7))
+
+/** Bulan kalender mengikuti hari Minggu dari minggu yang tampil. */
+export const bulanMinggu = (senin: string) => tambahHari(senin, 6).slice(0, 7)
+
+export const akhirBulan = (bulan: string) => {
+  const [tahun, nomor] = bulan.split('-').map(Number) as [number, number]
+  return new Date(Date.UTC(tahun, nomor, 0)).toISOString().slice(0, 10)
 }
 
-/** Bagian strip yang jatuh di jendela [awal, awal + jumlah). Yang lewat tenggat selalu ikut. */
-export function potong(s: Strip, awal: string, jumlah: number): Potong | null {
-  const kelompok: { kiri: number; kanan: number; sel: SelTahap[] }[] = []
-  s.sel.forEach((satu, i) => {
-    const dari = selisihHari(awal, satu.tanggal)
-    const berikut = s.sel[i + 1]
-    const sampai = dari + Math.max(1, berikut ? selisihHari(satu.tanggal, berikut.tanggal) : 1)
-    if (dari >= jumlah || (sampai <= 0 && satu.keadaan !== 'telat')) return
-    const kiri = Math.max(0, dari)
-    const kanan = Math.max(kiri + 1, Math.min(jumlah, sampai))
-    const terakhir = kelompok.at(-1)
-    if (terakhir?.kiri === kiri) {
-      terakhir.sel.push(satu)
-      terakhir.kanan = kanan
-    } else kelompok.push({ kiri, kanan, sel: [satu] })
-  })
-  const pertama = kelompok[0]
-  if (!pertama) return null
-
-  const sel = kelompok.map((k) => k.sel)
-  const ukuran = kelompok.map((k, i) => (kelompok[i + 1]?.kiri ?? k.kanan) - k.kiri)
-  let mulai = pertama.kiri
-  let lebar = ukuran.reduce((a, b) => a + b, 0)
-  // Pengisi di depan bila strip mepet ujung kanan, agar tiap tahap tetap di tanggalnya.
-  const depan = Math.max(0, mulai - (jumlah - LEBAR_MIN))
-  if (depan) {
-    sel.unshift([])
-    ukuran.unshift(depan)
-    mulai -= depan
-    lebar += depan
-  }
-  if (lebar < LEBAR_MIN) {
-    sel.push([])
-    ukuran.push(LEBAR_MIN - lebar)
-    lebar = LEBAR_MIN
-  }
-  return { mulai, lebar, sel, ukuran }
+/** Rentang yang diambil: minggu yang tampil dan seluruh bulan kalendernya. */
+export function rentangPapan(senin: string): { awal: string; jumlah: number } {
+  const bulan = bulanMinggu(senin)
+  const satu = `${bulan}-01`
+  const awal = senin < satu ? senin : satu
+  return { awal, jumlah: selisihHari(awal, akhirBulan(bulan)) + 1 }
 }
 
-/** Lajur untuk papan tegak: strip yang harinya bertumpuk tidak berbagi lajur. */
-export function lajur(potongan: Pick<Potong, 'mulai' | 'lebar'>[]): number[] {
-  const akhir: number[] = []
-  return potongan.map(({ mulai, lebar }) => {
-    let i = akhir.findIndex((a) => a <= mulai)
-    if (i < 0) i = akhir.length
-    akhir[i] = mulai + lebar
-    return i
-  })
+export interface Acara {
+  item: ItemBulan
+  sel: SelTahap
+}
+
+/** Semua tahap dan jadwal terbit, dikelompokkan per tanggal. */
+export function agenda(items: ItemBulan[], hariIni: string): Map<string, Acara[]> {
+  const hasil = new Map<string, Acara[]>()
+  for (const item of [...items].sort((a, b) => a.id - b.id)) {
+    for (const sel of strip(item, hariIni).sel) {
+      hasil.set(sel.tanggal, [...(hasil.get(sel.tanggal) ?? []), { item, sel }])
+    }
+  }
+  return hasil
 }
