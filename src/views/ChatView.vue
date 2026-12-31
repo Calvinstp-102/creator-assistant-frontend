@@ -616,6 +616,10 @@ tr > :first-child {
 td.utuh {
   white-space: nowrap;
 }
+/* Kolom Judul juga tidak dipatah di tengah kata. */
+td:not(.utuh) {
+  overflow-wrap: normal;
+}
 caption {
   font-weight: 600;
 }
