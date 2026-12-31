@@ -26,7 +26,8 @@ async function kirim() {
 </script>
 
 <template>
-  <main>
+  <main class="pintu">
+    <p class="merek-pintu">Creator Assistant</p>
     <h1>Masuk</h1>
     <p v-if="belumMasuk" role="status">Silakan masuk dulu, lalu hubungkan kanal.</p>
     <p v-if="akun.catatan" role="status">{{ akun.catatan }}</p>
@@ -35,7 +36,7 @@ async function kirim() {
       Ada ubahan draf atau transkrip yang belum disimpan. Masuk lagi dengan akun yang sama tanpa
       memuat ulang halaman agar tidak hilang.
     </p>
-    <form @submit.prevent="kirim">
+    <form class="lembar" @submit.prevent="kirim">
       <p>
         <label
           >Email <input v-model="email" type="email" name="email" autocomplete="username" required
