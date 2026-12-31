@@ -14,6 +14,8 @@ const BENTUK = {
   atur: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   buka: '<path d="M7 17 17 7M8 7h9v9"/>',
   kirim: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  tambah: '<path d="M12 5v14M5 12h14"/>',
+  tutup: '<path d="M18 6 6 18M6 6l12 12"/>',
 } as const
 
 withDefaults(defineProps<{ nama: keyof typeof BENTUK; ukuran?: number }>(), { ukuran: 22 })
