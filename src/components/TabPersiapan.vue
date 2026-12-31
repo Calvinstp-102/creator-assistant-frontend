@@ -68,6 +68,10 @@ function rupa(t: Tahap): { nada: string; ikon: string; teks: string } {
   return { nada: 'biasa', ikon: '○', teks: nanti ? 'Sesudah terbit' : 'Belum' }
 }
 
+/** Tombol hapus butir hanya tampil dalam mode ubah, agar tidak terhapus sekali sentuh. */
+const modeUbah = ref(false)
+watch([() => data.item?.id, () => kini.value?.tahap], () => (modeUbah.value = false))
+
 /** Ketikan yang belum disimpan, per tahap. */
 const butirBaru = ref<Record<string, string>>({})
 const tenggatBaru = ref<Record<string, string>>({})
@@ -232,6 +236,7 @@ const sudah = (t: Tahap) => t.daftar_periksa.filter((b) => b.selesai).length
                 <span :class="{ coret: butir.selesai }">{{ butir.teks }}</span>
               </label>
               <button
+                v-if="modeUbah"
                 type="button"
                 class="hapus"
                 data-aksi="hapus-butir"
@@ -243,6 +248,15 @@ const sudah = (t: Tahap) => t.daftar_periksa.filter((b) => b.selesai).length
               </button>
             </li>
           </ul>
+          <button
+            v-if="kini.daftar_periksa.length"
+            type="button"
+            class="btn thin"
+            data-aksi="mode-ubah"
+            @click="modeUbah = !modeUbah"
+          >
+            {{ modeUbah ? 'Selesai mengubah' : 'Hapus butir' }}
+          </button>
 
           <form
             v-if="kini.daftar_periksa.length < MAKS_BUTIR"
