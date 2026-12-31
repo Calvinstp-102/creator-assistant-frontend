@@ -41,7 +41,7 @@ const menu = computed(() =>
       (m.ke === '/kalender' && rute.path.startsWith('/episode/')),
   })),
 )
-const diPengaturan = computed(() => rute.path === '/pengaturan' || rute.path === '/akun')
+const diPengaturan = computed(() => rute.path === '/pengaturan')
 const labelLonceng = computed(() =>
   notifikasi.belumDibaca ? `Notifikasi, ${notifikasi.belumDibaca} belum dibaca` : 'Notifikasi',
 )
