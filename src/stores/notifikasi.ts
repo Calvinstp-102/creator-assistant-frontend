@@ -22,7 +22,7 @@ export const useNotifikasiStore = defineStore('notifikasi', () => {
     return muat()
   }
 
-  async function tandai(id: number): Promise<void> {
+  async function tandai(id: string): Promise<void> {
     await api.bacaNotifikasi(id)
     await muat()
   }
