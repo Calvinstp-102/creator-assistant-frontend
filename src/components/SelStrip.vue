@@ -68,7 +68,7 @@ const KETERANGAN = {
 i {
   flex: 1;
   font-style: normal;
-  padding: 0.3rem 0.35rem;
+  padding: 0.3rem 0.15rem;
   min-width: 0;
   overflow: hidden;
 }
