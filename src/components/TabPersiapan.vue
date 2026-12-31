@@ -1,5 +1,7 @@
 <script setup lang="ts">
 // Tab Persiapan: daftar tahap di kiri, tenggat dan daftar periksa tahap terpilih di kanan.
+import KotakGagal from './KotakGagal.vue'
+import KeadaanMemuat from './KeadaanMemuat.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, NAMA_TAHAP_API, type Butir, type Tahap, type UbahanTahap } from '../api/klien'
@@ -121,11 +123,14 @@ const sudah = (t: Tahap) => t.daftar_periksa.filter((b) => b.selesai).length
 <template>
   <section aria-labelledby="judul-persiapan">
     <h2 id="judul-persiapan" class="sr">Persiapan</h2>
-    <p v-if="data.tahap.memuat" role="status">Memuat persiapan...</p>
-    <template v-if="data.tahap.galat">
-      <p role="alert">{{ data.tahap.galat }}</p>
-      <button type="button" data-aksi="ulang-tahap" @click="data.muatTahap">Coba lagi</button>
-    </template>
+    <KeadaanMemuat v-if="data.tahap.memuat">Memuat persiapan...</KeadaanMemuat>
+    <KotakGagal
+      v-if="data.tahap.galat"
+      judul="Persiapan gagal dimuat"
+      :pesan="data.tahap.galat"
+      aksi="ulang-tahap"
+      @ulang="data.muatTahap"
+    />
 
     <template v-if="data.tahap.isi && data.item">
       <KotakKeadaan v-if="bolehSiapkan" judul="Belum ada persiapan.">
@@ -142,12 +147,11 @@ const sudah = (t: Tahap) => t.daftar_periksa.filter((b) => b.selesai).length
           </button>
         </template>
       </KotakKeadaan>
-      <template v-else-if="!items.length">
-        <p>Belum ada persiapan.</p>
+      <KotakKeadaan v-else-if="!items.length" judul="Belum ada persiapan.">
         <p v-if="data.item.status !== 'terbit'">
           Persiapan hanya untuk episode berstatus Dijadwalkan yang punya jadwal.
         </p>
-      </template>
+      </KotakKeadaan>
 
       <div v-if="kini" class="dua">
         <ul class="tahap">
