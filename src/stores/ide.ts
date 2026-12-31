@@ -40,7 +40,7 @@ export const useIdeStore = defineStore('ide', () => {
   }
 
   /** Ide keluar dari tab ini: bila ia satu-satunya di halaman terakhir, mundur dulu. */
-  function muatTanpa(id: number): Promise<void> {
+  function muatTanpa(id: string): Promise<void> {
     const items = daftar.value.isi?.data.items
     if (items?.length === 1 && items[0]?.id === id && halaman.value > 1) halaman.value--
     return muat()
@@ -52,19 +52,19 @@ export const useIdeStore = defineStore('ide', () => {
   }
 
   async function ubah(
-    id: number,
+    id: string,
     perubahan: Partial<IsianIde> & { status?: SaringanIde },
   ): Promise<void> {
     await api.ubahIde(id, perubahan)
     await (perubahan.status ? muatTanpa(id) : muat())
   }
 
-  async function hapus(id: number): Promise<void> {
+  async function hapus(id: string): Promise<void> {
     await api.hapusIde(id)
     await muatTanpa(id)
   }
 
-  async function jadikanEpisode(id: number, jadwal: string | null): Promise<void> {
+  async function jadikanEpisode(id: string, jadwal: string | null): Promise<void> {
     await api.jadikanEpisode(id, jadwal)
     await muatTanpa(id)
   }
