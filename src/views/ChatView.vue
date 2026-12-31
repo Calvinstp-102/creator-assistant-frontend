@@ -457,9 +457,12 @@ h1 {
 .redup {
   color: var(--mut);
 }
+.daftar > .antara {
+  margin-bottom: 12px;
+}
 ul {
   list-style: none;
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
 }
 li {
@@ -601,8 +604,10 @@ td {
   text-align: right;
   overflow-wrap: anywhere;
 }
+/* Judul kolom tidak dipatah di tengah kata; tabel bisa digeser. */
 thead th {
   border-bottom: 2px solid var(--ink);
+  overflow-wrap: normal;
 }
 tr > :first-child {
   padding-left: 0;
