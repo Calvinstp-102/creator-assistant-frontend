@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import App from '../App.vue'
 import { buatRouter } from '../router'
@@ -66,6 +66,8 @@ const gagal: Jawaban = [500, { kode: 'x', pesan: 'Server sibuk.' }]
 const R = 'GET /kanal/7/ringkasan?periode=28'
 const V = 'GET /kanal/7/video?periode=28&urut=views&halaman=1'
 
+const bulanKosong = data({ items: [], terpotong: false, momen: [], target: null })
+
 /** Jawaban per "METODE /alamat", boleh diubah selagi uji berjalan. */
 function server(lain: Record<string, Jawaban> = {}) {
   const rute: Record<string, Jawaban> = {
@@ -73,6 +75,8 @@ function server(lain: Record<string, Jawaban> = {}) {
     'GET /kanal': data([aktif]),
     [R]: angkaData(ringkasan),
     [V]: angkaData(video),
+    'GET /kalender/bulan?bulan=2026-12': bulanKosong,
+    'GET /kalender/bulan?bulan=2027-01': bulanKosong,
     ...lain,
   }
   const tiruan = vi.fn<typeof fetch>(async (alamat, pilihan) => {
@@ -101,7 +105,13 @@ const angkaUtama = (halaman: Halaman) =>
   )
 
 describe('dashboard', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T12:00:00Z') })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
 
   it.each(['/', '/masuk'])('menjadi halaman utama dari %s', async (alamat) => {
     server()
@@ -148,7 +158,7 @@ describe('dashboard', () => {
     expect(kosong.findAll('th, td').map((s) => s.text())).toEqual(['-', '-', '-', '-', '-', '-'])
   })
 
-  it('menandai hari tanpa data "-" dan memutus garis grafik', async () => {
+  it('menandai hari tanpa data "-", tanpa batang', async () => {
     server()
     const { halaman } = await buka()
     const grafik = halaman.findAll('figure')[0]!
@@ -156,8 +166,8 @@ describe('dashboard', () => {
 
     expect(baris).toHaveLength(28)
     expect(baris.slice(-3)).toEqual(['26 Des 202610', '27 Des 2026-', '28 Des 202630'])
-    expect(grafik.findAll('polyline')).toHaveLength(0)
-    expect(grafik.findAll('circle')).toHaveLength(2)
+    expect(grafik.findAll('rect')).toHaveLength(2)
+    expect(grafik.findAll('text.nihil')).toHaveLength(26)
   })
 
   it('membaca angka grafik lewat papan ketik', async () => {
@@ -171,6 +181,66 @@ describe('dashboard', () => {
     expect(grafik.get('[aria-live]').text()).toBe('27 Desember 2026: -')
   })
 
+  it('mengganti angka yang digambar', async () => {
+    server()
+    const { halaman } = await buka()
+
+    await halaman.get('[data-seri="menit"]').trigger('click')
+
+    expect(halaman.get('figcaption').text()).toBe('Waktu tonton harian (menit)')
+    expect(halaman.findAll('figure rect')).toHaveLength(1)
+  })
+
+  it('menandai hari terbit dari video menurut tanggal terbit', async () => {
+    const terbit = [{ ...video.items[0], terbit_pada: '2026-12-26T20:00:00+00:00' }]
+    server({
+      'GET /kanal/7/video?periode=28&urut=terbit_pada&halaman=1': angkaData({
+        ...video,
+        items: terbit,
+      }),
+    })
+    const { halaman } = await buka()
+
+    expect(halaman.get('.bendera').text()).toContain('Sambal bawang')
+    expect(halaman.findAll('figure rect.rilis')).toHaveLength(1)
+  })
+
+  it('menulis tenggat yang lewat dan jatuh hari ini di garis waktu', async () => {
+    const episode = {
+      id: 4,
+      judul: 'Servis AC',
+      jadwal_pada: '2027-01-02',
+      status: 'dijadwalkan',
+      terbit_pada: null,
+      video_id: null,
+      tahap: [
+        { tahap: 'edit', tenggat: '2026-12-29', selesai_pada: null },
+        { tahap: 'unggah', tenggat: '2026-12-30', selesai_pada: null },
+      ],
+    }
+    server({
+      'GET /kalender/bulan?bulan=2027-01': data({
+        items: [episode],
+        terpotong: false,
+        momen: [],
+        target: {
+          periode: 'minggu',
+          jumlah: 1,
+          terbit: 0,
+          sampai: '2027-01-03',
+          mulai: '2026-12-28',
+        },
+      }),
+    })
+    const { halaman } = await buka()
+    const tagihan = halaman.get('[data-bagian="tagihan"]').text().replace(/\s+/g, ' ')
+
+    expect(halaman.get('h1').text()).toBe('Rabu, 30 Desember 2026')
+    expect(tagihan).toContain('Edit "Servis AC" lewat tenggat (29 Desember 2026).')
+    expect(tagihan).toContain('Unggah "Servis AC" jatuh hari ini.')
+    expect(halaman.get('.hari .strip').classes()).toContain('lewat')
+    expect(halaman.text()).not.toContain('%')
+  })
   it('menampilkan keadaan memuat', async () => {
     server()
     const asli = globalThis.fetch
