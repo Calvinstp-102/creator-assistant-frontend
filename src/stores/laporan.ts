@@ -17,10 +17,16 @@ export const useLaporanStore = defineStore('laporan', () => {
     return muat()
   }
 
+  /** Dipanggil App.vue saat akun berganti. */
+  function kosongkan(): void {
+    halaman.value = 1
+    isi.kosongkan()
+  }
+
   function keHalaman(nilai: number): Promise<void> {
     halaman.value = nilai
     return muat()
   }
 
-  return { daftar, buka, muat, keHalaman }
+  return { daftar, buka, muat, keHalaman, kosongkan }
 })
