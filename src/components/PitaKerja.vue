@@ -110,7 +110,7 @@ const terisi = computed(() => {
 })
 const sisaKosong = computed(() => perHari.value.slice(terisi.value.length))
 
-const tujuan = (id: number) => ({ path: '/kalender', query: { episode: id } })
+const tujuan = (id: number) => `/episode/${id}`
 </script>
 
 <template>
