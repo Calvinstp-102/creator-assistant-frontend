@@ -5,6 +5,10 @@ import pluginVue from 'eslint-plugin-vue'
 
 export default defineConfigWithVueTs(
   { ignores: ['dist/**'] },
+  {
+    files: ['public/**'],
+    languageOptions: { globals: { localStorage: 'readonly', document: 'readonly' } },
+  },
   js.configs.recommended,
   pluginVue.configs['flat/recommended'],
   vueTsConfigs.recommended,
