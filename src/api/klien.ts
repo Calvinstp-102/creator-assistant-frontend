@@ -15,6 +15,9 @@ export interface Sukses<T, M = Meta> {
   meta: M
 }
 
+/** Bentuk uuid dari server (huruf kecil), untuk id yang datang dari alamat halaman. */
+export const POLA_UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
+
 export const PERIODE = [7, 28, 90] as const
 export type Periode = (typeof PERIODE)[number]
 
@@ -34,7 +37,7 @@ export interface Ringkasan {
 }
 
 export interface Video {
-  id: number
+  id: string
   judul: string | null
   terbit_pada: string | null
   durasi: number | null
@@ -55,14 +58,14 @@ export interface Kesehatan {
 }
 
 export interface Pengguna {
-  id: number
+  id: string
   nama: string
   email: string
   zona_waktu: string
 }
 
 export interface Kanal {
-  id: number
+  id: string
   judul: string | null
   status: 'aktif' | 'terputus'
   status_sebab: 'token_mati' | null
@@ -105,36 +108,41 @@ export interface AngkaMinggu {
 }
 
 export interface Laporan {
-  id: number
-  kanal_id: number
+  id: string
+  kanal_id: string
   /** Tanggal data (hari Pasifik), jangan dikonversi. */
   minggu: string
   sampai: string
   minggu_ini: AngkaMinggu
   minggu_lalu: AngkaMinggu | null
-  video_terbit: { id: number; judul: string | null; terbit_pada: string | null }[]
+  video_terbit: { id: string; judul: string | null; terbit_pada: string | null }[]
   narasi: string | null
   narasi_dari_ai: boolean
   terkirim_pada: string | null
 }
 
 export type Notifikasi = {
-  id: number
+  id: string
   dibaca_pada: string | null
   dibuat_pada: string
 } & (
-  | { jenis: 'laporan_siap'; data: { laporan_id: number; minggu: string } }
+  | { jenis: 'laporan_siap'; data: { laporan_id: string | null; minggu: string } }
   | { jenis: 'lama_tidak_upload'; data: { hari: number; terakhir_terbit: string } }
   | { jenis: 'kanal_terputus'; data: { dihapus_pada: string } }
   | {
       jenis: 'jadwal_dekat'
-      data: { kalender_item_id: number; judul: string; jadwal_pada: string; sisa_hari: number }
+      data: {
+        kalender_item_id: string | null
+        judul: string
+        jadwal_pada: string
+        sisa_hari: number
+      }
     }
   | {
       jenis: 'tahap_tenggat'
-      data: { kalender_item_id: number; judul: string; tahap: NamaTahap; tenggat: string }
+      data: { kalender_item_id: string | null; judul: string; tahap: NamaTahap; tenggat: string }
     }
-  | { jenis: 'ide_lama'; data: { ide_id: number; judul: string; hari: number } }
+  | { jenis: 'ide_lama'; data: { ide_id: string | null; judul: string; hari: number } }
   | {
       jenis: 'momen_dekat'
       data: { nama: string; tanggal: string; hari_lagi: number; perkiraan: boolean }
@@ -182,12 +190,12 @@ export const STATUS_KALENDER = ['ide', 'dijadwalkan', 'terbit', 'batal'] as cons
 export type StatusKalender = (typeof STATUS_KALENDER)[number]
 
 export interface KalenderItem {
-  id: number
+  id: string
   judul: string
   jadwal_pada: string | null
   status: StatusKalender
   terbit_pada: string | null
-  video_id: number | null
+  video_id: string | null
 }
 
 export type IsianKalender = Omit<KalenderItem, 'id' | 'video_id'>
@@ -197,7 +205,7 @@ export const STATUS_IDE = ['aktif', 'dipakai', 'arsip'] as const
 export type StatusIde = (typeof STATUS_IDE)[number]
 
 export interface Ide {
-  id: number
+  id: string
   judul: string
   catatan: string | null
   status: StatusIde
@@ -239,7 +247,7 @@ export interface AngkaHari {
 }
 
 export interface AngkaEpisode {
-  video: { id: number; judul: string | null } | null
+  video: { id: string; judul: string | null } | null
   hari1: AngkaHari | null
   hari7: AngkaHari | null
 }
@@ -262,7 +270,7 @@ export interface Tunggakan {
 }
 
 export interface Percakapan {
-  id: number
+  id: string
   judul: string | null
   diperbarui_pada: string
 }
@@ -274,7 +282,7 @@ export interface TabelMentah {
 }
 
 export interface Pesan {
-  id: number
+  id: string
   peran: 'pengguna' | 'asisten'
   isi: string
   /** true berarti isi adalah pesan baku. */
@@ -298,7 +306,7 @@ export interface HasilKirim {
 export interface Usulan {
   tanggal: string
   judul: string
-  ide_id: number | null
+  ide_id: string | null
   asal: 'ide' | 'baru'
   alasan: string | null
 }
@@ -309,7 +317,7 @@ export interface KeadaanRencana {
   sisa_buat: number
   /** false bila model tidak dikonfigurasi. */
   tersedia: boolean
-  rencana: { id: number; status: 'usul' | 'disetujui'; usulan: Usulan[] } | null
+  rencana: { id: string; status: 'usul' | 'disetujui'; usulan: Usulan[] } | null
 }
 
 export type IsianUsulan = Pick<Usulan, 'tanggal' | 'judul' | 'ide_id'>
@@ -436,7 +444,7 @@ function ringkasan(nilai: unknown): nilai is Ringkasan {
 function video(nilai: unknown): nilai is Video {
   return (
     objek(nilai) &&
-    typeof nilai.id === 'number' &&
+    typeof nilai.id === 'string' &&
     teksAtauKosong(nilai.judul) &&
     teksAtauKosong(nilai.terbit_pada) &&
     angkaAtauKosong(nilai.durasi) &&
@@ -464,7 +472,7 @@ function kesehatan(nilai: unknown): nilai is Kesehatan {
 function pengguna(nilai: unknown): nilai is Pengguna {
   return (
     objek(nilai) &&
-    typeof nilai.id === 'number' &&
+    typeof nilai.id === 'string' &&
     typeof nilai.nama === 'string' &&
     typeof nilai.email === 'string' &&
     typeof nilai.zona_waktu === 'string'
@@ -474,7 +482,7 @@ function pengguna(nilai: unknown): nilai is Pengguna {
 function kanal(nilai: unknown): nilai is Kanal {
   return (
     objek(nilai) &&
-    typeof nilai.id === 'number' &&
+    typeof nilai.id === 'string' &&
     teksAtauKosong(nilai.judul) &&
     (nilai.status === 'aktif' || nilai.status === 'terputus') &&
     (nilai.status_sebab === null || nilai.status_sebab === 'token_mati') &&
@@ -519,8 +527,8 @@ function angkaMinggu(nilai: unknown): nilai is AngkaMinggu {
 function laporan(nilai: unknown): nilai is Laporan {
   return (
     objek(nilai) &&
-    typeof nilai.id === 'number' &&
-    typeof nilai.kanal_id === 'number' &&
+    typeof nilai.id === 'string' &&
+    typeof nilai.kanal_id === 'string' &&
     typeof nilai.minggu === 'string' &&
     typeof nilai.sampai === 'string' &&
     angkaMinggu(nilai.minggu_ini) &&
@@ -529,7 +537,7 @@ function laporan(nilai: unknown): nilai is Laporan {
     nilai.video_terbit.every(
       (v: unknown) =>
         objek(v) &&
-        typeof v.id === 'number' &&
+        typeof v.id === 'string' &&
         teksAtauKosong(v.judul) &&
         teksAtauKosong(v.terbit_pada),
     ) &&
@@ -545,28 +553,28 @@ function notifikasi(nilai: unknown): nilai is Notifikasi {
   if (!objek(nilai) || !objek(nilai.data)) return false
   const { jenis, data } = nilai
   return (
-    typeof nilai.id === 'number' &&
+    typeof nilai.id === 'string' &&
     teksAtauKosong(nilai.dibaca_pada) &&
     typeof nilai.dibuat_pada === 'string' &&
     ((jenis === 'laporan_siap' &&
-      typeof data.laporan_id === 'number' &&
+      teksAtauKosong(data.laporan_id) &&
       typeof data.minggu === 'string') ||
       (jenis === 'lama_tidak_upload' &&
         typeof data.hari === 'number' &&
         typeof data.terakhir_terbit === 'string') ||
       (jenis === 'kanal_terputus' && typeof data.dihapus_pada === 'string') ||
       (jenis === 'jadwal_dekat' &&
-        typeof data.kalender_item_id === 'number' &&
+        teksAtauKosong(data.kalender_item_id) &&
         typeof data.judul === 'string' &&
         typeof data.jadwal_pada === 'string' &&
         typeof data.sisa_hari === 'number') ||
       (jenis === 'tahap_tenggat' &&
-        typeof data.kalender_item_id === 'number' &&
+        teksAtauKosong(data.kalender_item_id) &&
         typeof data.judul === 'string' &&
         namaTahap(data.tahap) &&
         typeof data.tenggat === 'string') ||
       (jenis === 'ide_lama' &&
-        typeof data.ide_id === 'number' &&
+        teksAtauKosong(data.ide_id) &&
         typeof data.judul === 'string' &&
         typeof data.hari === 'number') ||
       (jenis === 'momen_dekat' &&
@@ -605,19 +613,19 @@ function pengaturan(nilai: unknown): nilai is Pengaturan {
 function kalenderItem(nilai: unknown): nilai is KalenderItem {
   return (
     objek(nilai) &&
-    typeof nilai.id === 'number' &&
+    typeof nilai.id === 'string' &&
     typeof nilai.judul === 'string' &&
     teksAtauKosong(nilai.jadwal_pada) &&
     (STATUS_KALENDER as readonly unknown[]).includes(nilai.status) &&
     teksAtauKosong(nilai.terbit_pada) &&
-    angkaAtauKosong(nilai.video_id)
+    teksAtauKosong(nilai.video_id)
   )
 }
 
 function ide(nilai: unknown): nilai is Ide {
   return (
     objek(nilai) &&
-    typeof nilai.id === 'number' &&
+    typeof nilai.id === 'string' &&
     typeof nilai.judul === 'string' &&
     teksAtauKosong(nilai.catatan) &&
     (STATUS_IDE as readonly unknown[]).includes(nilai.status) &&
@@ -665,7 +673,7 @@ function angkaEpisode(nilai: unknown): nilai is AngkaEpisode {
   if (!objek(nilai)) return false
   const { video: v, hari1, hari7 } = nilai
   return (
-    (v === null || (objek(v) && typeof v.id === 'number' && teksAtauKosong(v.judul))) &&
+    (v === null || (objek(v) && typeof v.id === 'string' && teksAtauKosong(v.judul))) &&
     (hari1 === null || angkaHari(hari1)) &&
     (hari7 === null || angkaHari(hari7))
   )
@@ -733,7 +741,7 @@ function target(nilai: unknown): nilai is Target {
 function percakapan(nilai: unknown): nilai is Percakapan {
   return (
     objek(nilai) &&
-    typeof nilai.id === 'number' &&
+    typeof nilai.id === 'string' &&
     teksAtauKosong(nilai.judul) &&
     typeof nilai.diperbarui_pada === 'string'
   )
@@ -760,7 +768,7 @@ function tabelMentah(nilai: unknown): nilai is TabelMentah {
 function pesan(nilai: unknown): nilai is Pesan {
   return (
     objek(nilai) &&
-    typeof nilai.id === 'number' &&
+    typeof nilai.id === 'string' &&
     (nilai.peran === 'pengguna' || nilai.peran === 'asisten') &&
     typeof nilai.isi === 'string' &&
     typeof nilai.ditolak === 'boolean' &&
@@ -796,7 +804,7 @@ function usulan(nilai: unknown): nilai is Usulan {
     objek(nilai) &&
     typeof nilai.tanggal === 'string' &&
     typeof nilai.judul === 'string' &&
-    angkaAtauKosong(nilai.ide_id) &&
+    teksAtauKosong(nilai.ide_id) &&
     (nilai.asal === 'ide' || nilai.asal === 'baru') &&
     teksAtauKosong(nilai.alasan)
   )
@@ -811,7 +819,7 @@ function keadaanRencana(nilai: unknown): nilai is KeadaanRencana {
     typeof nilai.tersedia === 'boolean' &&
     (r === null ||
       (objek(r) &&
-        typeof r.id === 'number' &&
+        typeof r.id === 'string' &&
         (r.status === 'usul' || r.status === 'disetujui') &&
         Array.isArray(r.usulan) &&
         r.usulan.every(usulan)))
@@ -969,10 +977,10 @@ export const api = {
     void (await panggil('PUT', '/sandi', { sandi_lama, sandi_baru })),
   tertunggak: () => minta('GET', '/kalender/tertunggak', tunggakan),
   kanal: () => minta('GET', '/kanal', daftarKanal),
-  putusKanal: (id: number) => minta('DELETE', `/kanal/${id}`, hasilCabut),
-  ringkasan: (id: number, periode: Periode) =>
+  putusKanal: (id: string) => minta('DELETE', `/kanal/${id}`, hasilCabut),
+  ringkasan: (id: string, periode: Periode) =>
     mintaDengan('GET', `/kanal/${id}/ringkasan?periode=${periode}`, ringkasan, metaData),
-  video: (id: number, periode: Periode, urut: UrutVideo, halaman: number) =>
+  video: (id: string, periode: Periode, urut: UrutVideo, halaman: number) =>
     mintaDengan(
       'GET',
       `/kanal/${id}/video?periode=${periode}&urut=${urut}&halaman=${halaman}`,
@@ -983,45 +991,45 @@ export const api = {
     mintaDengan('GET', `/laporan?halaman=${halaman}`, halamanLaporan, metaData),
   notifikasi: (halaman: number) =>
     minta('GET', `/notifikasi?halaman=${halaman}`, halamanNotifikasi),
-  bacaNotifikasi: async (id: number) => void (await panggil('POST', `/notifikasi/${id}/baca`)),
+  bacaNotifikasi: async (id: string) => void (await panggil('POST', `/notifikasi/${id}/baca`)),
   pengaturan: () => minta('GET', '/pengaturan', pengaturan),
   simpanPengaturan: (isi: Pengaturan) => minta('PUT', '/pengaturan', pengaturan, isi),
   kalender: (halaman: number) => minta('GET', `/kalender?halaman=${halaman}`, halamanKalender),
   kalenderBulan: (bulan: string) => minta('GET', `/kalender/bulan?bulan=${bulan}`, bulanKalender),
-  satuKalender: (id: number) => minta('GET', `/kalender/${id}`, kalenderItem),
+  satuKalender: (id: string) => minta('GET', `/kalender/${id}`, kalenderItem),
   buatKalender: (isi: IsianKalender) => minta('POST', '/kalender', kalenderItem, isi),
-  ubahKalender: (id: number, isi: UbahanKalender) =>
+  ubahKalender: (id: string, isi: UbahanKalender) =>
     minta('PATCH', `/kalender/${id}`, kalenderItem, isi),
-  hapusKalender: async (id: number) => void (await panggil('DELETE', `/kalender/${id}`)),
+  hapusKalender: async (id: string) => void (await panggil('DELETE', `/kalender/${id}`)),
   ide: (status: SaringanIde, halaman: number) =>
     minta('GET', `/ide?status=${status}&halaman=${halaman}`, halamanIde),
   buatIde: (isi: IsianIde) => minta('POST', '/ide', ide, isi),
-  ubahIde: (id: number, isi: Partial<IsianIde> & { status?: SaringanIde }) =>
+  ubahIde: (id: string, isi: Partial<IsianIde> & { status?: SaringanIde }) =>
     minta('PATCH', `/ide/${id}`, ide, isi),
-  hapusIde: async (id: number) => void (await panggil('DELETE', `/ide/${id}`)),
-  jadikanEpisode: (id: number, jadwal_pada: string | null) =>
+  hapusIde: async (id: string) => void (await panggil('DELETE', `/ide/${id}`)),
+  jadikanEpisode: (id: string, jadwal_pada: string | null) =>
     minta('POST', `/ide/${id}/jadikan-episode`, kalenderItem, { jadwal_pada }),
-  tahap: (id: number) => minta('GET', `/kalender/${id}/tahap`, daftarTahap),
-  siapkanTahap: (id: number) => minta('POST', `/kalender/${id}/tahap`, daftarTahap),
-  ubahTahap: (id: number, nama: NamaTahap, isi: UbahanTahap) =>
+  tahap: (id: string) => minta('GET', `/kalender/${id}/tahap`, daftarTahap),
+  siapkanTahap: (id: string) => minta('POST', `/kalender/${id}/tahap`, daftarTahap),
+  ubahTahap: (id: string, nama: NamaTahap, isi: UbahanTahap) =>
     minta('PATCH', `/kalender/${id}/tahap/${nama}`, tahap, isi),
-  angkaEpisode: (id: number) => mintaDengan('GET', `/kalender/${id}/angka`, angkaEpisode, metaData),
-  draf: (id: number) => minta('GET', `/kalender/${id}/draf`, keadaanDraf),
-  buatDraf: (id: number, jenis: JenisDraf, bahan: BahanKerangka | BahanPaket) =>
+  angkaEpisode: (id: string) => mintaDengan('GET', `/kalender/${id}/angka`, angkaEpisode, metaData),
+  draf: (id: string) => minta('GET', `/kalender/${id}/draf`, keadaanDraf),
+  buatDraf: (id: string, jenis: JenisDraf, bahan: BahanKerangka | BahanPaket) =>
     mintaDengan('POST', `/kalender/${id}/draf/${jenis}`, keadaanDraf, meta, bahan, BATAS_KIRIM_MS),
-  simpanDraf: (id: number, jenis: JenisDraf, isi: IsiKerangka | IsiPaket) =>
+  simpanDraf: (id: string, jenis: JenisDraf, isi: IsiKerangka | IsiPaket) =>
     minta('PUT', `/kalender/${id}/draf/${jenis}`, keadaanDraf, { isi }),
   percakapan: (halaman: number) =>
     minta('GET', `/percakapan?halaman=${halaman}`, halamanPercakapan),
   buatPercakapan: () => minta('POST', '/percakapan', percakapan),
-  hapusPercakapan: async (id: number) => void (await panggil('DELETE', `/percakapan/${id}`)),
-  pesan: (id: number) => minta('GET', `/percakapan/${id}/pesan`, daftarPesan),
-  kirimPesan: (id: number, isi: string) =>
+  hapusPercakapan: async (id: string) => void (await panggil('DELETE', `/percakapan/${id}`)),
+  pesan: (id: string) => minta('GET', `/percakapan/${id}/pesan`, daftarPesan),
+  kirimPesan: (id: string, isi: string) =>
     mintaDengan('POST', `/percakapan/${id}/pesan`, hasilKirim, meta, { isi }, BATAS_KIRIM_MS),
   kuota: () => minta('GET', '/kuota', kuota),
   rencana: () => minta('GET', '/rencana', keadaanRencana),
   buatRencana: () =>
     mintaDengan('POST', '/rencana', keadaanRencana, meta, undefined, BATAS_KIRIM_MS),
-  setujuiRencana: (id: number, usulan: IsianUsulan[]) =>
+  setujuiRencana: (id: string, usulan: IsianUsulan[]) =>
     minta('POST', `/rencana/${id}/setujui`, daftarKalender, { usulan }),
 }
