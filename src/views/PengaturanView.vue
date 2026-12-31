@@ -5,7 +5,7 @@ import { usePengaturanStore } from '../stores/pengaturan'
 
 const SAKELAR = [
   ['email_laporan', 'Email laporan mingguan'],
-  ['email_pengingat', 'Email pengingat jadwal tayang (H-3 dan H-1) dan bila lama tidak upload'],
+  ['email_pengingat', 'Email pengingat harian (jadwal, persiapan, ide, momen, target, tonggak)'],
   ['email_kanal_terputus', 'Email bila kanal terputus'],
 ] as const
 
@@ -24,7 +24,9 @@ async function simpan(isi: Pengaturan) {
   mengirim.value = true
   tersimpan.value = false
   galat.value = ''
-  await toko.simpan({ ...isi }).then(
+  // Isian angka yang dikosongkan bernilai '', sedangkan kontrak memakai null (target mati).
+  const target_jumlah = typeof isi.target_jumlah === 'number' ? isi.target_jumlah : null
+  await toko.simpan({ ...isi, target_jumlah }).then(
     () => (tersimpan.value = true),
     (e: unknown) => (galat.value = pesanGalat(e)),
   )
@@ -62,6 +64,39 @@ onMounted(toko.buka)
         <label><input v-model="form[kunci]" :name="kunci" type="checkbox" /> {{ nama }}</label>
       </p>
       <p>Notifikasi di aplikasi tetap muncul walau emailnya dimatikan.</p>
+      <fieldset>
+        <legend>Target terbit</legend>
+        <p>
+          <label>
+            Jumlah episode (1-31)
+            <input
+              v-model.number="form.target_jumlah"
+              name="target_jumlah"
+              type="number"
+              min="1"
+              max="31"
+              step="1"
+              aria-describedby="bantuan-target"
+            />
+          </label>
+        </p>
+        <p>
+          <label>
+            Periode
+            <select v-model="form.target_periode" name="target_periode">
+              <option value="minggu">Per minggu (Senin sampai Minggu)</option>
+              <option value="bulan">Per bulan</option>
+            </select>
+          </label>
+        </p>
+        <p id="bantuan-target">Kosongkan jumlah untuk mematikan target.</p>
+      </fieldset>
+      <p>
+        <label>
+          <input v-model="form.ingatkan_momen" name="ingatkan_momen" type="checkbox" />
+          Ingatkan momen dan hari besar, dan tampilkan di kalender
+        </label>
+      </p>
       <p v-if="galat" role="alert">{{ galat }}</p>
       <p v-if="tersimpan" role="status">Pengaturan disimpan.</p>
       <button type="submit" :disabled="mengirim">Simpan</button>
