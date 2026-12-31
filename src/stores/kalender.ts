@@ -9,13 +9,10 @@ import {
   type Tunggakan,
   type UbahanKalender,
 } from '../api/klien'
-import { ambilRentang, tambahHari } from '../jadwal'
+import { ambilRentang, rentangPapan, seninDari } from '../jadwal'
 import { useDrafStore } from './draf'
 import { useEpisodeStore } from './episode'
 import { awal, pemuat, type Bagian } from './pemuat'
-
-export const HARI_PAPAN = 22
-export const HARI_SEBELUM = 5
 
 export const useKalenderStore = defineStore('kalender', () => {
   const episode = useEpisodeStore()
@@ -23,7 +20,7 @@ export const useKalenderStore = defineStore('kalender', () => {
   const halaman = ref(1)
   const daftar = ref<Bagian<Berhalaman<KalenderItem>>>(awal())
   const isi = pemuat<Berhalaman<KalenderItem>>(daftar)
-  /** Tanggal pertama di papan (YYYY-MM-DD). */
+  /** Senin minggu yang tampil (YYYY-MM-DD); yang diambil juga mencakup bulan kalendernya. */
   const awalPapan = ref('')
   const papan = ref<Bagian<BulanKalender>>(awal())
   const isiPapan = pemuat<BulanKalender>(papan)
@@ -41,7 +38,10 @@ export const useKalenderStore = defineStore('kalender', () => {
   }
   async function muatPapan(): Promise<void> {
     await Promise.all([
-      isiPapan.muat(() => ambilRentang(awalPapan.value, HARI_PAPAN)),
+      isiPapan.muat(() => {
+        const rentang = rentangPapan(awalPapan.value)
+        return ambilRentang(rentang.awal, rentang.jumlah)
+      }),
       isiTunggakan.muat(() => api.tertunggak()),
     ])
   }
@@ -64,10 +64,10 @@ export const useKalenderStore = defineStore('kalender', () => {
     return muatPapan()
   }
 
-  /** Papan dibuka dengan beberapa hari sebelum hari ini agar yang baru lewat terlihat. */
+  /** Dibuka pada minggu yang memuat hari ini. */
   async function buka(hariIni: string): Promise<void> {
     kosongkan()
-    await Promise.all([muat(), bukaPapan(tambahHari(hariIni, -HARI_SEBELUM))])
+    await Promise.all([muat(), bukaPapan(seninDari(hariIni))])
   }
 
   function keHalaman(nilai: number): Promise<void> {
