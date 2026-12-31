@@ -378,6 +378,7 @@ function timpa() {
 }
 .bagian > .tag {
   justify-self: start;
+  align-self: start;
 }
 .bagian :deep(.baca) {
   font-size: 19px;
