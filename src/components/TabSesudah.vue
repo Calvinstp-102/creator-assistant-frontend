@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Tab Sesudah terbit: video YouTube, angka hari ke-1 dan ke-7, lalu klip dan bagikan.
+import AsalYoutube from './AsalYoutube.vue'
 import KotakGagal from './KotakGagal.vue'
 import KeadaanMemuat from './KeadaanMemuat.vue'
 import { computed } from 'vue'
@@ -31,6 +32,10 @@ const hari = computed(() => [
   { nama: 'Hari ke-7', isi: data.angka.isi?.data.hari7 ?? null },
 ])
 const judulVideo = (judul: string | null) => judul ?? 'Video tanpa judul'
+// Daftar pilihan juga memuat nama kanal dan judul video dari YouTube.
+const adaDataYoutube = computed(
+  () => !!data.angka.isi?.data.video || (data.memilih && !!data.kanal.isi?.data.length),
+)
 </script>
 
 <template>
@@ -183,6 +188,8 @@ const judulVideo = (judul: string | null) => judul ?? 'Video tanpa judul'
           }}
         </p>
       </template>
+
+      <AsalYoutube v-if="adaDataYoutube" />
 
       <div class="baris">
         <RouterLink :to="{ query: { tab: 'persiapan', tahap: 'klip' } }" replace class="btn">
