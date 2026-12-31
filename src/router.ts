@@ -10,6 +10,7 @@ import LaporanView from './views/LaporanView.vue'
 import MasukView from './views/MasukView.vue'
 import NotifikasiView from './views/NotifikasiView.vue'
 import PengaturanView from './views/PengaturanView.vue'
+import RencanaView from './views/RencanaView.vue'
 import StatusView from './views/StatusView.vue'
 import UndanganView from './views/UndanganView.vue'
 
@@ -18,6 +19,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/dashboard', component: DashboardView, meta: { perluMasuk: true } },
   { path: '/chat', component: ChatView, meta: { perluMasuk: true } },
   { path: '/ide', component: IdeView, meta: { perluMasuk: true } },
+  { path: '/rencana', component: RencanaView, meta: { perluMasuk: true } },
   { path: '/laporan', component: LaporanView, meta: { perluMasuk: true } },
   { path: '/notifikasi', component: NotifikasiView, meta: { perluMasuk: true } },
   { path: '/kalender', component: KalenderView, meta: { perluMasuk: true } },
