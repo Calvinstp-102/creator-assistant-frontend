@@ -12,7 +12,7 @@ import {
 } from '../api/klien'
 import IkonGaris from '../components/IkonGaris.vue'
 import PitaKerja from '../components/PitaKerja.vue'
-import { angka, NAMA_TAHAP, tanggalData } from '../format'
+import { angka, jamMenit, NAMA_TAHAP, tanggalData, tanggalLengkap } from '../format'
 import { ambilRentang, gabung, hariIniDi, selisihHari, strip, tambahHari } from '../jadwal'
 import { tanggalPendek, type SelTahap, type Strip } from '../jadwal'
 import { useAkunStore } from '../stores/akun'
@@ -105,9 +105,7 @@ const tanggalHari = (iso: string) =>
     timeZone: 'UTC',
   })
 
-const judulHari = computed(() =>
-  new Date(hariIni.value).toLocaleDateString('id-ID', { dateStyle: 'full', timeZone: 'UTC' }),
-)
+const judulHari = computed(() => tanggalLengkap(hariIni.value))
 
 // Daftar periksa tahap yang disorot.
 const tahapUtama = computed(() =>
@@ -212,15 +210,11 @@ async function muatKanal() {
   await muatRingkasan()
 }
 
-/** Ringkas untuk kotak angka: "96 j 12 m". */
-const lama = (menit: number | null | undefined) =>
-  menit == null ? '-' : `${angka(Math.floor(menit / 60))} j ${menit % 60} m`
-
 const angkaKanal = computed(() => {
   const isi = ringkasan.value.isi?.data
   return [
     ['penayangan', angka(isi?.agregat?.views)],
-    ['waktu tonton', lama(isi?.agregat?.menit_ditonton)],
+    ['waktu tonton', jamMenit(isi?.agregat?.menit_ditonton)],
     ['subscriber didapat', angka(isi?.agregat?.sub_masuk)],
     ['total subscriber', angka(isi?.sub_total?.nilai)],
   ]
