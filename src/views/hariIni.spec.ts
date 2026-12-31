@@ -235,6 +235,43 @@ describe('Hari ini', () => {
     expect(terkirim().map((c) => c[0])).toContain('/api/percakapan')
   })
 
+  it('tidak membuat percakapan kosong saat kuota habis', async () => {
+    const habis = { terpakai: 1, batas: 1 }
+    const { tiruan } = server({
+      'GET /kuota': data({ harian: habis, bulanan: habis, tersedia: false }),
+    })
+    const { halaman, router } = await buka()
+
+    await halaman.get('#tanya').setValue('Video mana yang ramai?')
+    await halaman.get('.tanya form').trigger('submit')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/chat')
+    expect(tiruan.mock.calls.filter((c) => c[1]?.method === 'POST')).toHaveLength(0)
+    expect(halaman.get('textarea').element.value).toBe('Video mana yang ramai?')
+  })
+
+  it('melabeli tugas kedua yang sudah telat, dan menghitung sisa hari ini', async () => {
+    const tugas = (id: number, tenggat: string) => ({
+      ...episode,
+      id,
+      tahap: [{ tahap: 'edit', tenggat, selesai_pada: null }],
+    })
+    server({
+      'GET /kalender/bulan?bulan=2027-01': bulan([
+        tugas(4, '2026-12-27'),
+        tugas(5, '2026-12-28'),
+        tugas(6, '2026-12-30'),
+        tugas(8, '2026-12-30'),
+      ]),
+    })
+    const { teks } = await buka()
+
+    expect(teks()).toContain('Juga telat, tenggat')
+    expect(teks()).not.toContain('hari ini juga')
+    expect(teks()).toContain('1 lagi jatuh hari ini')
+  })
+
   it('mengganti dan mengingat tema', async () => {
     server()
     const { halaman } = await buka()
