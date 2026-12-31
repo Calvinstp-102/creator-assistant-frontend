@@ -9,6 +9,8 @@ const props = defineProps<{
   /** Sejajar dengan `tanggal`; null berarti tidak ada data dan garisnya putus. */
   nilai: (number | null)[]
   format?: (nilai: number) => string
+  /** Judul episode yang terbit, per tanggal; batangnya digelapkan. */
+  terbit?: Map<string, string[]>
 }>()
 
 const TINGGI = 200
@@ -45,18 +47,10 @@ const sumbu = computed(() => {
   }
 })
 
-const x = (i: number) =>
-  KIRI + (i * (lebar.value - KIRI - KANAN)) / Math.max(1, props.tanggal.length - 1)
+/** Lebar jatah satu hari. */
+const jarak = computed(() => (lebar.value - KIRI - KANAN) / Math.max(1, props.tanggal.length))
+const x = (i: number) => KIRI + (i + 0.5) * jarak.value
 const y = (n: number) => ATAS + (1 - n / sumbu.value.puncak) * (TINGGI - ATAS - BAWAH)
-
-const potongan = computed(() => {
-  const hasil: [number, number][][] = [[]]
-  props.nilai.forEach((n, i) => {
-    if (n === null) hasil.push([])
-    else hasil.at(-1)!.push([x(i), y(n)])
-  })
-  return hasil.filter((titik) => titik.length > 0)
-})
 
 const labelTanggal = computed(() => {
   const akhir = props.tanggal.length - 1
@@ -71,6 +65,7 @@ const pendek = (iso: string) =>
   new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 const tulis = (n: number | null) => (n === null ? '-' : (props.format ?? angka)(n))
+const episode = (t: string) => props.terbit?.get(t)?.join(', ')
 
 const pilih = ref<number>()
 watch(
@@ -82,19 +77,19 @@ const batasi = (i: number) => Math.min(props.tanggal.length - 1, Math.max(0, i))
 
 function arahkan(e: PointerEvent) {
   const kotak = (e.currentTarget as Element).getBoundingClientRect()
-  const jarak = (lebar.value - KIRI - KANAN) / Math.max(1, props.tanggal.length - 1)
-  pilih.value = batasi(Math.round((e.clientX - kotak.left - KIRI) / jarak))
+  pilih.value = batasi(Math.floor((e.clientX - kotak.left - KIRI) / jarak.value))
 }
 
 function geser(arah: number) {
   pilih.value = batasi(pilih.value === undefined ? props.tanggal.length - 1 : pilih.value + arah)
 }
 
-const bacaan = computed(() =>
-  pilih.value === undefined
-    ? ''
-    : `${tanggalData(props.tanggal[pilih.value]!)}: ${tulis(props.nilai[pilih.value] ?? null)}`,
-)
+const bacaan = computed(() => {
+  if (pilih.value === undefined) return ''
+  const t = props.tanggal[pilih.value]!
+  const judulTerbit = episode(t)
+  return `${tanggalData(t)}: ${tulis(props.nilai[pilih.value] ?? null)}${judulTerbit ? `. Terbit: ${judulTerbit}` : ''}`
+})
 </script>
 
 <template>
@@ -135,20 +130,33 @@ const bacaan = computed(() =>
           >
             {{ pendek(tanggal[l.i]!) }}
           </text>
-          <template v-for="(titik, i) in potongan" :key="i">
-            <polyline v-if="titik.length > 1" class="seri" :points="titik.join(' ')" />
-            <circle v-else class="titik" :cx="titik[0]![0]" :cy="titik[0]![1]" r="4" />
-          </template>
-          <template v-if="pilih !== undefined">
-            <line class="bidik" :x1="x(pilih)" :x2="x(pilih)" :y1="ATAS" :y2="TINGGI - BAWAH" />
-            <circle
-              v-if="nilai[pilih] != null"
-              class="titik"
-              :cx="x(pilih)"
-              :cy="y(nilai[pilih]!)"
-              r="4"
+          <template v-for="(t, i) in tanggal" :key="t">
+            <text
+              v-if="nilai[i] == null"
+              class="nihil"
+              :x="x(i)"
+              :y="y(0) - 4"
+              text-anchor="middle"
+            >
+              -
+            </text>
+            <rect
+              v-else
+              :class="{ rilis: episode(t), pilih: pilih === i }"
+              :x="x(i) - jarak * 0.36"
+              :y="y(nilai[i]!)"
+              :width="jarak * 0.72"
+              :height="y(0) - y(nilai[i]!)"
             />
           </template>
+          <line
+            v-if="pilih !== undefined"
+            class="bidik"
+            :x1="x(pilih)"
+            :x2="x(pilih)"
+            :y1="ATAS"
+            :y2="y(nilai[pilih] ?? 0)"
+          />
         </svg>
       </div>
       <p class="bacaan" aria-live="polite">{{ bacaan }}</p>
@@ -175,10 +183,10 @@ const bacaan = computed(() =>
 
 <style scoped>
 figure {
-  margin: 1.5rem 0;
+  margin: 0.5rem 0 0;
 }
 figcaption {
-  font-weight: 600;
+  font: 600 0.95rem var(--sempit);
 }
 .bidang {
   width: 100%;
@@ -189,28 +197,29 @@ svg {
   touch-action: pan-y;
 }
 text {
-  fill: #666666;
+  fill: var(--redup);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .kisi {
-  stroke: #e7e7e7;
+  stroke: var(--rel);
 }
-.dasar,
+.dasar {
+  stroke: var(--tinta);
+  stroke-width: 2;
+}
 .bidik {
-  stroke: #c2c2c2;
+  stroke: var(--fokus);
+  stroke-dasharray: 3 3;
 }
-.seri {
-  fill: none;
-  stroke: #257de0;
-  stroke-width: 2;
-  stroke-linejoin: round;
-  stroke-linecap: round;
+rect {
+  fill: var(--batang);
 }
-.titik {
-  fill: #257de0;
-  stroke: #ffffff;
-  stroke-width: 2;
+rect.rilis {
+  fill: var(--kopi);
+}
+rect.pilih {
+  fill: var(--fokus);
 }
 .bacaan {
   min-height: 1.5em;
@@ -222,7 +231,11 @@ td {
 }
 th,
 td {
-  padding: 0.125rem 0.75rem 0.125rem 0;
+  padding: 0.125rem 0.75rem;
+}
+summary {
+  cursor: pointer;
+  min-height: 2rem;
 }
 th[scope='row'] {
   font-weight: normal;
