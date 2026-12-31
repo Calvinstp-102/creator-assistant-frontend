@@ -11,7 +11,7 @@ import {
 import { awal, pemuat, type Bagian } from './pemuat'
 
 export const useDashboardStore = defineStore('dashboard', () => {
-  const kanalId = ref(0)
+  const kanalId = ref('')
   const periode = ref<Periode>(28)
   const urut = ref<UrutVideo>('views')
   const halaman = ref(1)
@@ -42,7 +42,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
   /** Dipanggil App.vue saat akun berganti. */
   function kosongkan(): void {
-    kanalId.value = 0
+    kanalId.value = ''
     periode.value = 28
     urut.value = 'views'
     halaman.value = 1
@@ -52,7 +52,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
   }
 
   /** Ganti kanal atau halaman dibuka lagi: data sebelumnya tidak boleh ikut tampil. */
-  async function buka(id: number): Promise<void> {
+  async function buka(id: string): Promise<void> {
     kanalId.value = id
     halaman.value = 1
     ringkasan.value = awal()
