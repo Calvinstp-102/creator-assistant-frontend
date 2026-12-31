@@ -1,0 +1,23 @@
+label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+input:not([type='radio']),
+textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+}
+fieldset {
+  min-width: 0;
+  border: 1px solid #e7e7e7;
+  margin: 0 0 0.5rem;
+}
+button {
+  margin-right: 0.5rem;
+}
+.cek,
+.lebih {
+  color: #8a4b00;
+  font-weight: bold;
+}
