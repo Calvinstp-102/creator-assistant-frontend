@@ -131,10 +131,10 @@ describe('laporan', () => {
     server()
     const { halaman } = await buka('/laporan')
 
-    expect(halaman.get('h2').text()).toBe('14 Desember 2026 sampai 20 Desember 2026')
+    expect(halaman.get('h2').text()).toBe('14 sampai 20 Desember 2026')
     expect(halaman.findAll('tbody tr').map((b) => b.findAll('td').map((s) => s.text()))).toEqual([
       ['1.200', '1.000'],
-      ['90 menit (1,5 jam)', '-'],
+      ['1 j 30 m', '-'],
       ['0', '5'],
       ['-', '1'],
     ])
