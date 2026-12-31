@@ -73,7 +73,7 @@ onMounted(kanal.muat)
           <select
             name="kanal"
             :value="dipilih.id"
-            @change="data.buka(Number(($event.target as HTMLSelectElement).value))"
+            @change="data.buka(($event.target as HTMLSelectElement).value)"
           >
             <option v-for="k in daftar" :key="k.id" :value="k.id">
               {{ k.judul ?? 'Kanal tanpa judul' }}
