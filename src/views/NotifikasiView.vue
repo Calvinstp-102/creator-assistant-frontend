@@ -40,7 +40,7 @@ function isi(n: Notifikasi): { teks: string; tujuan: string; tautan: string } {
       return {
         teks: `Sudah ${n.data.hari} hari sejak episode terakhir terbit (${tanggalData(n.data.terakhir_terbit)}).`,
         tujuan: '/kalender',
-        tautan: 'Buka kalender',
+        tautan: 'Lihat jadwal',
       }
     case 'kanal_terputus':
       return {
@@ -80,13 +80,13 @@ function isi(n: Notifikasi): { teks: string; tujuan: string; tautan: string } {
             : `Masih ${n.data.hari_lagi} hari saat pengingat dibuat, bisa jadi bahan episode.`
         }`,
         tujuan: '/kalender',
-        tautan: 'Buka kalender',
+        tautan: 'Lihat jadwal',
       }
     case 'target_belum':
       return {
         teks: `Target ${n.data.periode === 'minggu' ? 'mingguan' : 'bulanan'}: ${angka(n.data.terbit)} dari ${angka(n.data.target)} episode sudah terbit saat pengingat dibuat. Periodenya sampai ${tanggalData(n.data.sampai)}, pelan-pelan saja.`,
         tujuan: '/kalender',
-        tautan: 'Buka kalender',
+        tautan: 'Lihat jadwal',
       }
     case 'tonggak_subscriber':
       return {
