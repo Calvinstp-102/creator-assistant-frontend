@@ -117,7 +117,7 @@ describe('chat', () => {
     const { halaman } = await buka()
 
     expect(halaman.text()).toContain('Belum ada percakapan.')
-    expect(halaman.get('[data-uji="kuota"]').text()).toContain('28 dari 30 pesan hari ini')
+    expect(halaman.get('[data-uji="kuota"]').text()).toContain('Sisa 28 dari 30 hari ini')
     expect(halaman.get('[data-uji="kuota"]').text()).toContain('190 dari 200 bulan ini')
   })
 
@@ -158,17 +158,17 @@ describe('chat', () => {
   })
 
   it.each([
-    [429, 'kuota_habis', 'Kuota pesan sudah habis.'],
-    [503, 'batas_biaya', 'Batas biaya AI'],
-    [503, 'ai_tidak_tersedia', 'Layanan AI sedang tidak tersedia.'],
-    [422, 'tanpa_kanal', 'Sambungkan kanal'],
+    [429, 'kuota_habis', 'Kuota pesan sudah habis'],
+    [503, 'batas_biaya', 'Batas biaya AI tercapai'],
+    [503, 'ai_tidak_tersedia', 'Layanan AI sedang mati'],
+    [422, 'tanpa_kanal', 'Sambungkan kanal YouTube'],
   ])('galat %i %s: pesan jelas dan teks tetap di kotak', async (status, kode, teks) => {
     server({ 'POST /percakapan/1/pesan': galat(status, kode) })
     const { halaman, percakapanKe, tanya, kotak } = await buka()
     await percakapanKe(0)
     await tanya()
 
-    expect(halaman.get('[role="alert"]').text()).toContain(teks)
+    expect(halaman.get('.keadaan').text()).toContain(teks)
     expect(kotak()).toBe('Berapa views?')
   })
 
@@ -252,8 +252,28 @@ describe('chat', () => {
     await halaman.get('textarea').setValue('Halo')
 
     expect(halaman.get('button[type="submit"]').attributes('disabled')).toBeDefined()
-    expect(halaman.text()).toContain('Chat belum bisa dipakai')
+    expect(halaman.text()).toContain('Pesan hari ini sudah habis')
     expect(halaman.get('textarea').attributes('maxlength')).toBe('1000')
+  })
+
+  it('menyebut sebab yang belum pasti bila AI tertutup padahal kuota masih ada', async () => {
+    server({ 'GET /kuota': data(kuota(2, false)) })
+    const { halaman } = await buka()
+
+    expect(halaman.text()).toContain('Tanya belum bisa dipakai')
+  })
+
+  it('memulai percakapan dari pertanyaan pertama tanpa memilih dulu', async () => {
+    const { kirim } = server({
+      'POST /percakapan': data(percakapan(3, null), 'cukup', 201),
+      'GET /percakapan/3/pesan': riwayat([]),
+      'POST /percakapan/3/pesan': terkirim(),
+    })
+    const { halaman, tanya } = await buka()
+    await tanya()
+
+    expect(kirim.map((k) => k.kunci)).toEqual(['POST /percakapan', 'POST /percakapan/3/pesan'])
+    expect(halaman.find('article.asisten').exists()).toBe(true)
   })
 
   it('membuat percakapan, lalu menghapus sesudah konfirmasi', async () => {
@@ -280,7 +300,7 @@ describe('chat', () => {
     await halaman.get('[data-aksi="buat"]').trigger('click')
     await flushPromises()
 
-    expect(halaman.get('[role="alert"]').text()).toContain('Belum ada kanal')
-    expect(halaman.get('[role="alert"] a').attributes('href')).toBe('/kanal')
+    expect(halaman.get('.keadaan').text()).toContain('Tanya butuh kanal')
+    expect(halaman.get('.keadaan a').attributes('href')).toBe('/kanal')
   })
 })
