@@ -223,7 +223,7 @@ h1 {
 }
 h2 {
   margin: 0.25rem 0 0;
-  font: 400 1rem var(--sempit);
+  font: 400 1rem var(--huruf);
   color: var(--mut);
 }
 h3 {
