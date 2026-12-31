@@ -31,4 +31,9 @@ withDefaults(defineProps<{ judul: string; nada?: 'netral' | 'gagal' | 'proses' }
 h3 {
   margin: 0 0 0.5rem;
 }
+/* Kotak sudah menandai keadaan; garis catatan global di dalamnya jadi ganda. */
+.keadaan :slotted([role]) {
+  border: 0;
+  padding: 0;
+}
 </style>
