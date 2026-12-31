@@ -32,6 +32,9 @@ export const useKalenderStore = defineStore('kalender', () => {
   /** Item terakhir yang diubah dari mana pun, agar form ubah tidak menyimpan nilai lama. */
   const terubah = ref<KalenderItem | null>(null)
 
+  /** Episode dihapus dari halamannya: Jadwal mengambil fokus saat terbuka. */
+  const fokusJadwal = ref(false)
+
   async function muat(): Promise<void> {
     const lain = halaman.value > 1 ? isiPertama.muat(() => api.kalender(1)) : undefined
     await Promise.all([isi.muat(() => api.kalender(halaman.value)), lain])
@@ -109,6 +112,7 @@ export const useKalenderStore = defineStore('kalender', () => {
     tunggakan,
     pertama,
     terubah,
+    fokusJadwal,
     buka,
     bukaPapan,
     muat,
