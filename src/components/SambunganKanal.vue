@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Semua keadaan sambungan dan hasil izin Google.
+import AsalYoutube from './AsalYoutube.vue'
 import KotakGagal from './KotakGagal.vue'
 import KeadaanMemuat from './KeadaanMemuat.vue'
 import { computed, ref } from 'vue'
@@ -208,6 +209,7 @@ async function putus(id: number) {
           </div>
         </article>
       </div>
+      <AsalYoutube v-if="kanal.keadaan.daftar.length" />
       <p class="kecil">Diperiksa {{ waktu(kanal.keadaan.diperiksa) }}.</p>
     </template>
 
