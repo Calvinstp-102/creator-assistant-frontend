@@ -234,7 +234,7 @@ async function kirimTanya() {
   if (isi) await chat.kirimTitipan()
 }
 
-const tujuan = (id: number) => ({ path: '/kalender', query: { episode: id } })
+const tujuan = (id: number, tab?: string) => ({ path: `/episode/${id}`, query: tab ? { tab } : {} })
 
 onMounted(() => Promise.all([muatKanal(), muatJadwal(), muatTunggakan()]))
 onUnmounted(episode.tutup)
@@ -367,7 +367,10 @@ onUnmounted(episode.tutup)
               {{ kerangka ? 'Kerangka sudah dibuat.' : 'Kerangka belum dibuat.' }}
             </p>
           </template>
-          <RouterLink :to="tujuan(berikut.s.item.id)" class="btn">
+          <RouterLink
+            :to="tujuan(berikut.s.item.id, draf.isi && !kerangka ? 'kerangka' : undefined)"
+            class="btn"
+          >
             {{ draf.isi && !kerangka ? 'Siapkan kerangka' : 'Buka episode' }}
           </RouterLink>
         </div>
