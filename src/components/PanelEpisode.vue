@@ -6,6 +6,7 @@ import { useAkunStore } from '../stores/akun'
 import { useDrafStore } from '../stores/draf'
 import { useEpisodeStore } from '../stores/episode'
 import { useKalenderStore } from '../stores/kalender'
+import { hariIniDi } from '../jadwal'
 import DrafKerangka from './DrafKerangka.vue'
 import DrafPaket from './DrafPaket.vue'
 import NavHalaman from './NavHalaman.vue'
@@ -64,6 +65,26 @@ const bolehSiapkan = computed(
 )
 const terkunci = computed(() => data.sibuk || data.tahap.memuat)
 
+/** Hapus, tambah butir, dan ubah tenggat hanya tampil dalam mode ubah. */
+const modeUbah = ref(false)
+watch(
+  () => data.item?.id,
+  () => (modeUbah.value = false),
+)
+/** Tahap yang terbuka: yang pertama belum selesai; sesudah terbit hanya klip dan bagikan. */
+const aktif = computed(
+  () =>
+    items.value.find(
+      (t) =>
+        !t.selesai_pada &&
+        (data.item?.status !== 'terbit' || t.tahap === 'klip' || t.tahap === 'bagikan'),
+    )?.tahap,
+)
+const lewat = (t: Tahap) =>
+  !t.selesai_pada &&
+  data.item?.status !== 'terbit' &&
+  data.item?.status !== 'batal' &&
+  t.tenggat < hariIniDi(akun.pengguna?.zona_waktu)
 /** true bila berhasil. Daftar dimuat ulang sebelum aksi berikutnya diizinkan. */
 function aksiTahap(aksi: (id: number) => Promise<unknown>): Promise<boolean> {
   const id = data.item?.id
@@ -202,73 +223,95 @@ const judulVideo = (judul: string | null) => judul ?? 'Video tanpa judul'
             Persiapan hanya untuk episode berstatus Dijadwalkan yang punya jadwal.
           </p>
 
-          <ul class="tahap">
-            <li v-for="t in items" :key="t.tahap" :data-tahap="t.tahap">
-              <h4>{{ NAMA_TAHAP[t.tahap] }}</h4>
-              <p>
-                Tenggat: {{ tanggalData(t.tenggat) }}.
-                <template v-if="t.selesai_pada">Sudah selesai.</template>
-              </p>
-              <label>
-                <input
-                  type="checkbox"
-                  data-aksi="selesai"
-                  :checked="t.selesai_pada !== null"
-                  :disabled="terkunci"
-                  @change="ubahTahap(t, { selesai: centang($event) })"
-                />
-                Tahap {{ NAMA_TAHAP[t.tahap] }} selesai
-              </label>
-              <form class="baris" data-form="tenggat" @submit.prevent="simpanTenggat(t)">
-                <label>
-                  Ubah tenggat {{ NAMA_TAHAP[t.tahap] }}
-                  <input
-                    type="date"
-                    name="tenggat"
-                    required
-                    :value="tenggatBaru[t.tahap] ?? t.tenggat"
-                    @input="tenggatBaru[t.tahap] = ($event.target as HTMLInputElement).value"
-                  />
-                </label>
-                <button type="submit" :disabled="terkunci">Simpan tenggat</button>
-              </form>
+          <button
+            v-if="items.length"
+            type="button"
+            data-aksi="mode-ubah"
+            :aria-pressed="modeUbah"
+            @click="modeUbah = !modeUbah"
+          >
+            {{ modeUbah ? 'Selesai mengubah' : 'Ubah persiapan' }}
+          </button>
 
-              <p v-if="!t.daftar_periksa.length">Daftar periksa kosong.</p>
-              <ul v-else>
-                <li v-for="(butir, i) in t.daftar_periksa" :key="i" class="baris butir">
-                  <label>
-                    <input
-                      type="checkbox"
-                      data-aksi="butir"
-                      :checked="butir.selesai"
-                      :disabled="terkunci"
-                      @change="centangButir(t, i, $event)"
-                    />
-                    {{ butir.teks }}
-                  </label>
-                  <button
-                    type="button"
-                    data-aksi="hapus-butir"
-                    :aria-label="`Hapus butir ${butir.teks}`"
-                    :disabled="terkunci"
-                    @click="hapusButir(t, i)"
-                  >
-                    Hapus
-                  </button>
-                </li>
-              </ul>
-              <form
-                v-if="t.daftar_periksa.length < MAKS_BUTIR"
-                class="baris"
-                data-form="butir"
-                @submit.prevent="tambahButir(t)"
-              >
+          <ul class="tahap">
+            <li v-for="t in items" :key="`${data.item.id}-${t.tahap}`" :data-tahap="t.tahap">
+              <details :open="t.tahap === aktif">
+                <summary>
+                  <h4>{{ NAMA_TAHAP[t.tahap] }}</h4>
+                  <span :class="{ merah: lewat(t) }">
+                    Tenggat: {{ tanggalData(t.tenggat) }}.
+                    <template v-if="t.selesai_pada">Sudah selesai.</template>
+                    <template v-else-if="lewat(t)">Lewat tenggat.</template>
+                  </span>
+                </summary>
                 <label>
-                  Butir baru {{ NAMA_TAHAP[t.tahap] }}
-                  <input v-model="butirBaru[t.tahap]" name="butir" maxlength="200" required />
+                  <input
+                    type="checkbox"
+                    data-aksi="selesai"
+                    :checked="t.selesai_pada !== null"
+                    :disabled="terkunci"
+                    @change="ubahTahap(t, { selesai: centang($event) })"
+                  />
+                  Tahap {{ NAMA_TAHAP[t.tahap] }} selesai
                 </label>
-                <button type="submit" :disabled="terkunci">Tambah</button>
-              </form>
+                <form
+                  v-show="modeUbah"
+                  class="baris"
+                  data-form="tenggat"
+                  @submit.prevent="simpanTenggat(t)"
+                >
+                  <label>
+                    Ubah tenggat {{ NAMA_TAHAP[t.tahap] }}
+                    <input
+                      type="date"
+                      name="tenggat"
+                      required
+                      :value="tenggatBaru[t.tahap] ?? t.tenggat"
+                      @input="tenggatBaru[t.tahap] = ($event.target as HTMLInputElement).value"
+                    />
+                  </label>
+                  <button type="submit" :disabled="terkunci">Simpan tenggat</button>
+                </form>
+
+                <p v-if="!t.daftar_periksa.length">Daftar periksa kosong.</p>
+                <ul v-else>
+                  <li v-for="(butir, i) in t.daftar_periksa" :key="i" class="baris butir">
+                    <label>
+                      <input
+                        type="checkbox"
+                        data-aksi="butir"
+                        :checked="butir.selesai"
+                        :disabled="terkunci"
+                        @change="centangButir(t, i, $event)"
+                      />
+                      {{ butir.teks }}
+                    </label>
+                    <button
+                      v-show="modeUbah"
+                      type="button"
+                      data-aksi="hapus-butir"
+                      :aria-label="`Hapus butir ${butir.teks}`"
+                      :disabled="terkunci"
+                      @click="hapusButir(t, i)"
+                    >
+                      Hapus
+                    </button>
+                  </li>
+                </ul>
+                <form
+                  v-if="t.daftar_periksa.length < MAKS_BUTIR"
+                  v-show="modeUbah"
+                  class="baris"
+                  data-form="butir"
+                  @submit.prevent="tambahButir(t)"
+                >
+                  <label>
+                    Butir baru {{ NAMA_TAHAP[t.tahap] }}
+                    <input v-model="butirBaru[t.tahap]" name="butir" maxlength="200" required />
+                  </label>
+                  <button type="submit" :disabled="terkunci">Tambah</button>
+                </form>
+              </details>
             </li>
           </ul>
         </template>
@@ -504,6 +547,15 @@ ul {
 .tahap > li {
   border-bottom: 1px solid var(--garis);
   padding-bottom: 0.5rem;
+}
+summary {
+  min-height: 44px;
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+summary h4 {
+  display: inline;
+  margin-right: 0.5rem;
 }
 .baris {
   display: flex;
