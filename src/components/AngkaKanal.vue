@@ -1,0 +1,461 @@
+<script setup lang="ts">
+// Grafik harian, angka periode, dan tabel video satu kanal.
+import { computed, onMounted, ref } from 'vue'
+import GrafikHarian from './GrafikHarian.vue'
+import { PERIODE, type UrutVideo } from '../api/klien'
+import { angka, durasi, jam, tanggalData, tanggalPeriode, waktuTonton } from '../format'
+import { tanggalPendek } from '../jadwal'
+import { useAkunStore } from '../stores/akun'
+import { useDashboardStore } from '../stores/dashboard'
+import { useKanalStore } from '../stores/kanal'
+const URUT: Record<UrutVideo, string> = {
+  views: 'Penayangan',
+  menit_ditonton: 'Waktu tonton',
+  sub_masuk: 'Subscriber didapat',
+  terbit_pada: 'Tanggal terbit',
+}
+
+const kanal = useKanalStore()
+const akun = useAkunStore()
+const data = useDashboardStore()
+
+const daftar = computed(() => (kanal.keadaan.jenis === 'berhasil' ? kanal.keadaan.daftar : []))
+const dipilih = computed(() => daftar.value.find((k) => k.id === data.kanalId))
+
+const ringkasan = computed(() => data.ringkasan.isi)
+const video = computed(() => data.video.isi)
+
+const angkaPeriode = computed(() => {
+  const agregat = ringkasan.value?.data.agregat
+  return [
+    ['Penayangan', angka(agregat?.views)],
+    ['Waktu tonton', waktuTonton(agregat?.menit_ditonton)],
+    ['Subscriber didapat', angka(agregat?.sub_masuk)],
+    ['Subscriber hilang', angka(agregat?.sub_keluar)],
+  ]
+})
+
+const grafik = computed(() => {
+  const isi = ringkasan.value?.data
+  if (!isi?.sampai_tanggal) return null
+  const tanggal = tanggalPeriode(isi.sampai_tanggal, isi.periode)
+  const hari = new Map(isi.harian.map((h) => [h.tanggal, h]))
+  return {
+    tanggal,
+    views: tanggal.map((t) => hari.get(t)?.views ?? null),
+    menit: tanggal.map((t) => hari.get(t)?.menit_ditonton ?? null),
+  }
+})
+
+/** Hari grafik mengikuti waktu Pasifik, sama dengan angka hariannya. */
+const hariTerbit = computed(() => {
+  const hasil = new Map<string, string[]>()
+  for (const v of data.terbaru.isi?.data.items ?? []) {
+    if (v.terbit_pada === null) continue
+    const t = hariIniPasifik(v.terbit_pada)
+    hasil.set(t, [...(hasil.get(t) ?? []), v.judul ?? 'Video tanpa judul'])
+  }
+  return hasil
+})
+const hariIniPasifik = (iso: string) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date(iso))
+
+const daftarTerbit = computed(() =>
+  (grafik.value?.tanggal ?? []).flatMap((t) =>
+    (hariTerbit.value.get(t) ?? []).map((judul) => ({ tanggal: t, judul })),
+  ),
+)
+
+const SERI = { views: 'Penayangan', menit: 'Waktu tonton' } as const
+const seri = ref<keyof typeof SERI>('views')
+
+const menitDanJam = (menit: number) => `${angka(menit)} menit (${jam(menit)})`
+
+// Waktu terbit adalah waktu sungguhan, jadi mengikuti zona pengguna.
+const terbit = (iso: string | null) =>
+  iso === null
+    ? '-'
+    : new Date(iso).toLocaleDateString('id-ID', {
+        dateStyle: 'medium',
+        timeZone: akun.pengguna?.zona_waktu ?? 'Asia/Jakarta',
+      })
+
+onMounted(() => {
+  const id = (dipilih.value ?? daftar.value[0])?.id
+  if (id !== undefined) void data.buka(id)
+})
+</script>
+<template>
+  <div class="angka-kanal">
+    <label v-if="dipilih && daftar.length > 1">
+      Kanal
+      <select
+        :value="data.kanalId"
+        @change="data.buka(Number(($event.target as HTMLSelectElement).value))"
+      >
+        <option v-for="k in daftar" :key="k.id" :value="k.id">
+          {{ k.judul ?? 'Kanal tanpa judul' }}
+        </option>
+      </select>
+    </label>
+    <section class="lalu" aria-labelledby="judul-ringkasan" :aria-busy="data.ringkasan.memuat">
+      <h2 id="judul-ringkasan">Yang sudah ditonton</h2>
+      <div class="atur">
+        <fieldset>
+          <legend class="sr">Periode</legend>
+          <label v-for="p in PERIODE" :key="p">
+            <input
+              type="radio"
+              name="periode"
+              :value="p"
+              :checked="data.periode === p"
+              @change="data.pilihPeriode(p)"
+            />
+            {{ p }} hari
+          </label>
+        </fieldset>
+        <div class="pilihan" role="group" aria-label="Angka yang digambar">
+          <button
+            v-for="(nama, kunci) in SERI"
+            :key="kunci"
+            type="button"
+            :data-seri="kunci"
+            :aria-pressed="seri === kunci"
+            @click="seri = kunci"
+          >
+            {{ nama }}
+          </button>
+        </div>
+      </div>
+
+      <p v-if="data.ringkasan.memuat" role="status">Memuat ringkasan...</p>
+      <template v-if="data.ringkasan.galat">
+        <p role="alert">{{ data.ringkasan.galat }}</p>
+        <button type="button" data-aksi="ulang-ringkasan" @click="data.muatRingkasan">
+          Coba lagi
+        </button>
+      </template>
+
+      <div v-if="ringkasan" :class="{ basi: data.ringkasan.memuat }">
+        <p v-if="ringkasan.meta.kecukupan === 'kosong'">
+          {{
+            dipilih?.direkam_pada
+              ? 'Belum ada angka harian dari YouTube.'
+              : 'Angka kanal belum pernah direkam.'
+          }}
+        </p>
+        <template v-else>
+          <p v-if="ringkasan.meta.kecukupan === 'tipis'" role="note">
+            Data masih tipis: hari pertama yang punya penayangan lebih baru dari awal periode, jadi
+            angka belum mencakup {{ ringkasan.data.periode }} hari penuh.
+          </p>
+          <template v-if="grafik">
+            <GrafikHarian
+              :judul="seri === 'views' ? 'Penayangan harian' : 'Waktu tonton harian (menit)'"
+              :tanggal="grafik.tanggal"
+              :nilai="seri === 'views' ? grafik.views : grafik.menit"
+              :format="seri === 'views' ? undefined : menitDanJam"
+              :terbit="hariTerbit"
+            />
+            <ul v-if="daftarTerbit.length" class="bendera" aria-label="Hari terbit">
+              <li v-for="(r, i) in daftarTerbit" :key="i">
+                {{ tanggalPendek(r.tanggal) }}<br />{{ r.judul }}
+              </li>
+            </ul>
+            <p class="kecil">
+              Batang paling kontras: hari ada episode terbit. Tanda "-": YouTube tidak memberi
+              angka. Tanggal grafik mengikuti waktu Pasifik.
+              <template v-if="(data.terbaru.isi?.data.total_halaman ?? 0) > 1">
+                Hanya 25 video terbaru yang ditandai.
+              </template>
+            </p>
+          </template>
+        </template>
+      </div>
+    </section>
+
+    <div v-if="ringkasan" class="angka" :class="{ basi: data.ringkasan.memuat }">
+      <div class="sumber">
+        <p v-if="ringkasan.meta.data_sampai">
+          {{ ringkasan.data.periode }} hari, data sampai tanggal
+          {{ tanggalData(ringkasan.meta.data_sampai) }}.
+        </p>
+        <p v-if="ringkasan.data.sub_total">
+          Total subscriber: <strong>{{ angka(ringkasan.data.sub_total.nilai) }}</strong> (diambil
+          {{ tanggalData(ringkasan.data.sub_total.tanggal) }}).
+        </p>
+        <p v-if="ringkasan.meta.kecukupan !== 'kosong' && !ringkasan.data.agregat">
+          Angka periode ini belum terambil.
+        </p>
+      </div>
+      <dl v-if="ringkasan.meta.kecukupan !== 'kosong'">
+        <div v-for="[nama, nilai] in angkaPeriode" :key="nama">
+          <dt>{{ nama }}</dt>
+          <dd>{{ nilai }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <section class="wadah-video" aria-labelledby="judul-video" :aria-busy="data.video.memuat">
+      <h2 id="judul-video">Video</h2>
+      <p>
+        <label>
+          Urutkan (terbesar atau terbaru dulu)
+          <select
+            name="urut"
+            :value="data.urut"
+            @change="data.pilihUrut(($event.target as HTMLSelectElement).value as UrutVideo)"
+          >
+            <option v-for="(nama, kunci) in URUT" :key="kunci" :value="kunci">{{ nama }}</option>
+          </select>
+        </label>
+      </p>
+      <p v-if="data.video.memuat" role="status">Memuat video...</p>
+      <template v-if="data.video.galat">
+        <p role="alert">{{ data.video.galat }}</p>
+        <button type="button" data-aksi="ulang-video" @click="data.muatVideo">Coba lagi</button>
+      </template>
+
+      <div v-if="video" :class="{ basi: data.video.memuat }">
+        <p v-if="video.meta.data_sampai">
+          Angka {{ video.data.periode }} hari, data sampai tanggal
+          {{ tanggalData(video.meta.data_sampai) }}.
+        </p>
+        <p v-else>Belum ada tanggal data.</p>
+        <p v-if="dipilih?.video_gagal">
+          Sebagian data per video gagal diambil pada rekaman terakhir.
+        </p>
+
+        <p v-if="video.meta.kecukupan === 'kosong'">Belum ada video.</p>
+        <template v-else>
+          <p v-if="video.meta.kecukupan === 'tipis'" role="note">Data video masih tipis.</p>
+          <!-- Bisa difokus agar tabel lebar dapat digeser dengan papan ketik. -->
+          <div class="gulir" tabindex="0" role="region" aria-labelledby="judul-video">
+            <table role="table">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">Judul</th>
+                  <th scope="col" role="columnheader">Terbit</th>
+                  <th scope="col" role="columnheader">Durasi</th>
+                  <th scope="col" role="columnheader">Penayangan</th>
+                  <th scope="col" role="columnheader">Waktu tonton</th>
+                  <th scope="col" role="columnheader">Subscriber didapat</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                <tr v-for="v in video.data.items" :key="v.id" role="row">
+                  <th scope="row" role="rowheader">{{ v.judul ?? '-' }}</th>
+                  <td role="cell" data-label="Terbit">{{ terbit(v.terbit_pada) }}</td>
+                  <td role="cell" data-label="Durasi">{{ durasi(v.durasi) }}</td>
+                  <td role="cell" data-label="Penayangan">{{ angka(v.views) }}</td>
+                  <td role="cell" data-label="Waktu tonton">
+                    {{ waktuTonton(v.menit_ditonton) }}
+                  </td>
+                  <td role="cell" data-label="Subscriber didapat">{{ angka(v.sub_masuk) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            "-" berarti tidak ada angka dari YouTube (tanpa tayangan, atau di luar 200 video dengan
+            tayangan terbanyak); urutan menurut angka hanya akurat di antara 200 itu.
+          </p>
+          <nav aria-label="Halaman video">
+            <button
+              type="button"
+              data-aksi="sebelumnya"
+              :disabled="data.video.memuat || video.data.halaman <= 1"
+              @click="data.keHalaman(video.data.halaman - 1)"
+            >
+              Sebelumnya
+            </button>
+            Halaman {{ video.data.halaman }} dari {{ video.data.total_halaman }} ({{
+              angka(video.data.total)
+            }}
+            video)
+            <button
+              type="button"
+              data-aksi="berikutnya"
+              :disabled="data.video.memuat || video.data.halaman >= video.data.total_halaman"
+              @click="data.keHalaman(video.data.halaman + 1)"
+            >
+              Berikutnya
+            </button>
+          </nav>
+        </template>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.lalu {
+  padding: 0.8rem;
+  min-width: 0;
+  border: 1px solid var(--hair);
+  background: var(--paper);
+}
+.lalu h2 {
+  margin: 0 0 0.5rem;
+}
+.atur {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.8rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+fieldset label {
+  white-space: nowrap;
+  min-height: 2rem;
+  display: inline-flex;
+  align-items: center;
+}
+.pilihan {
+  display: flex;
+  font-family: var(--sempit);
+}
+.pilihan button {
+  border-radius: 0;
+  min-height: 36px;
+  padding: 0.2rem 0.7rem;
+}
+.pilihan button + button {
+  border-left: 0;
+}
+.pilihan [aria-pressed='true'] {
+  background: var(--kopi);
+  color: var(--kertas);
+}
+.bendera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.25rem 0;
+  font: 0.8rem/1.25 var(--sempit);
+}
+.bendera li {
+  flex: 1 1 6rem;
+  border-left: 2px solid var(--kopi);
+  padding-left: 0.3rem;
+}
+.basi {
+  opacity: 0.5;
+}
+
+.angka {
+  background: var(--kertas);
+  border: 1px solid var(--bingkai);
+  border-left: 9px solid var(--kopi);
+  border-radius: var(--sudut);
+  box-shadow: 0 2px 0 var(--rel);
+  margin: 1rem 0;
+}
+.sumber {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  padding: 0.25rem 0.8rem;
+  font-size: 0.9rem;
+  color: var(--redup);
+}
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  margin: 0;
+}
+dl > div {
+  padding: 0.5rem 0.8rem;
+  border-top: 1px solid var(--garis);
+  border-left: 1px solid var(--garis);
+  margin-left: -1px;
+}
+dt {
+  font-size: 0.84rem;
+  color: var(--redup);
+}
+dd {
+  margin: 0;
+  font: 600 1.35rem/1.2 var(--sempit);
+}
+
+.wadah-video {
+  container-type: inline-size;
+}
+.gulir {
+  overflow-x: auto;
+}
+th,
+td {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: normal;
+}
+th:first-child {
+  text-align: left;
+  white-space: normal;
+  min-width: 11rem;
+}
+thead th,
+tbody th {
+  font-weight: 600;
+}
+nav {
+  margin-top: 0.75rem;
+}
+
+/* Ruang sempit: tiap video jadi satu kartu, tidak ada kolom yang terpotong. */
+@container (max-width: 46rem) {
+  table,
+  tbody,
+  tr,
+  th,
+  td {
+    display: block;
+  }
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  tbody tr {
+    border-top: 1px solid var(--bingkai);
+    padding: 0.4rem 0.7rem;
+  }
+  tbody tr:first-child {
+    border-top: 0;
+  }
+  tbody th {
+    min-width: 0;
+    border: 0;
+    padding: 0.2rem 0;
+    overflow-wrap: anywhere;
+  }
+  td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    border: 0;
+    padding: 0.1rem 0;
+    white-space: normal;
+  }
+  td::before {
+    content: attr(data-label);
+    color: var(--redup);
+    text-align: left;
+  }
+}
+</style>
