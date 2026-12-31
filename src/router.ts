@@ -2,6 +2,7 @@ import { createRouter, createWebHistory, type RouterHistory, type RouteRecordRaw
 import { useAkunStore } from './stores/akun'
 import AkunView from './views/AkunView.vue'
 import ChatView from './views/ChatView.vue'
+import EpisodeView from './views/EpisodeView.vue'
 import HariIniView from './views/HariIniView.vue'
 import IdeView from './views/IdeView.vue'
 import KalenderView from './views/KalenderView.vue'
@@ -22,7 +23,19 @@ const routes: RouteRecordRaw[] = [
   { path: '/rencana', component: RencanaView, meta: { perluMasuk: true } },
   { path: '/laporan', component: LaporanView, meta: { perluMasuk: true } },
   { path: '/notifikasi', component: NotifikasiView, meta: { perluMasuk: true } },
-  { path: '/kalender', component: KalenderView, meta: { perluMasuk: true } },
+  {
+    path: '/kalender',
+    component: KalenderView,
+    meta: { perluMasuk: true },
+    // Alamat lama ?episode=ID (tautan tersimpan) dialihkan ke halaman episode.
+    beforeEnter: (tujuan) => {
+      const id = tujuan.query.episode
+      return typeof id === 'string' && /^\d+$/.test(id)
+        ? { path: `/episode/${id}`, replace: true }
+        : true
+    },
+  },
+  { path: '/episode/:id', component: EpisodeView, meta: { perluMasuk: true } },
   { path: '/pengaturan', component: PengaturanView, meta: { perluMasuk: true } },
   { path: '/masuk', component: MasukView },
   { path: '/undangan', component: UndanganView },
