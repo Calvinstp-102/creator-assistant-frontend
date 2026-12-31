@@ -47,44 +47,47 @@ const tutup = () => {
 </script>
 
 <template>
-  <dialog
-    ref="layar"
-    aria-label="Layar rekam"
-    @cancel.prevent="tutup"
-    @keydown.left.prevent="geser(-1)"
-    @keydown.right.prevent="geser(1)"
-  >
-    <header>
-      <b>{{ kini?.[0] }}</b>
-      <span>{{ nomor + 1 }} dari {{ kartu.length }}</span>
-      <button type="button" data-aksi="tutup-rekam" @click="tutup">Tutup</button>
-    </header>
-    <div class="isi" aria-live="polite">
-      <p>{{ kini?.[1] }}</p>
-      <small v-if="cek">cek angka ini: {{ cek }}</small>
-    </div>
-    <footer>
-      <!-- aria-disabled, bukan disabled, agar fokus papan ketik tidak hilang di ujung. -->
-      <button
-        type="button"
-        data-aksi="mundur-kartu"
-        :aria-disabled="nomor === 0"
-        @click="geser(-1)"
-      >
-        Mundur
-      </button>
-      <button
-        type="button"
-        class="utama"
-        data-aksi="maju-kartu"
-        autofocus
-        :aria-disabled="nomor >= kartu.length - 1"
-        @click="geser(1)"
-      >
-        Kartu berikutnya
-      </button>
-    </footer>
-  </dialog>
+  <!-- Di body: leluhurnya (bangku detail) bisa disembunyikan di layar sempit. -->
+  <Teleport to="body">
+    <dialog
+      ref="layar"
+      aria-label="Layar rekam"
+      @cancel.prevent="tutup"
+      @keydown.left.prevent="geser(-1)"
+      @keydown.right.prevent="geser(1)"
+    >
+      <header>
+        <b>{{ kini?.[0] }}</b>
+        <span>{{ nomor + 1 }} dari {{ kartu.length }}</span>
+        <button type="button" data-aksi="tutup-rekam" @click="tutup">Tutup</button>
+      </header>
+      <div class="isi" aria-live="polite">
+        <p>{{ kini?.[1] }}</p>
+        <small v-if="cek">cek angka ini: {{ cek }}</small>
+      </div>
+      <footer>
+        <!-- aria-disabled, bukan disabled, agar fokus papan ketik tidak hilang di ujung. -->
+        <button
+          type="button"
+          data-aksi="mundur-kartu"
+          :aria-disabled="nomor === 0"
+          @click="geser(-1)"
+        >
+          Mundur
+        </button>
+        <button
+          type="button"
+          class="utama"
+          data-aksi="maju-kartu"
+          autofocus
+          :aria-disabled="nomor >= kartu.length - 1"
+          @click="geser(1)"
+        >
+          Kartu berikutnya
+        </button>
+      </footer>
+    </dialog>
+  </Teleport>
 </template>
 
 <style scoped>
