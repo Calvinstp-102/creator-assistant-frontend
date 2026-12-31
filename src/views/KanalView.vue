@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { pesanGalat, type SebabRekam } from '../api/klien'
+import AngkaKanal from '../components/AngkaKanal.vue'
 import { useAkunStore } from '../stores/akun'
 import { useKanalStore } from '../stores/kanal'
 
@@ -70,6 +71,10 @@ onMounted(kanal.muat)
 <template>
   <main>
     <h1>Kanal YouTube</h1>
+    <nav class="tautan-lain" aria-label="Terkait">
+      <RouterLink to="/laporan">Laporan mingguan</RouterLink>
+      <RouterLink to="/rencana">Rencana minggu ini</RouterLink>
+    </nav>
     <p v-if="pesanHasil" role="status">{{ pesanHasil }}</p>
     <p v-if="belumTercabut" role="alert">
       Data kanal sudah dihapus, tetapi akses di Google belum tercabut. Cabut sendiri di
@@ -89,6 +94,8 @@ onMounted(kanal.muat)
         <p>Belum ada kanal yang tersambung. Akses yang diminta hanya untuk membaca.</p>
         <a class="tombol" href="/api/kanal/oauth/mulai">Sambungkan kanal YouTube</a>
       </template>
+
+      <AngkaKanal v-if="kanal.keadaan.daftar.length" />
 
       <section
         v-for="item in kanal.keadaan.daftar"
@@ -146,7 +153,7 @@ onMounted(kanal.muat)
 </template>
 
 <style scoped>
-main {
+.kartu {
   max-width: 48rem;
 }
 .lewat {
