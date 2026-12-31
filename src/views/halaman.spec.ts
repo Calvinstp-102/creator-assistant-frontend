@@ -110,9 +110,9 @@ describe('halaman', () => {
     server({ 'GET /saya': data(orang), 'GET /kanal': data([aktif]) })
     const { halaman } = await buka('/kanal?hasil=tersambung')
 
-    expect(halaman.text()).toContain('Kanal tersambung.')
+    expect(halaman.text()).toContain('Kanal tersambung')
     expect(halaman.text()).toContain('Dapur Ani')
-    expect(halaman.text()).toContain('Status: tersambung.')
+    expect(halaman.find('.kartu-sambung.baik:not(.hasil) .label').text()).toBe('Tersambung')
   })
 
   it('menyebut kanal yang belum pernah direkam', async () => {
@@ -164,6 +164,12 @@ describe('halaman', () => {
     server({ 'GET /saya': data(orang), 'GET /kanal': data([terputus]) })
     const { halaman } = await buka('/kanal')
 
+    // Tab Angka (bawaan) tetap memberi peringatan beserta tanggal hapus.
+    expect(halaman.text()).toContain('Dapur Ani terputus.')
+    expect(halaman.text()).toContain('6 Januari 2027')
+    await halaman.get('a[href="/kanal?tab=sambungan"]').trigger('click')
+    await flushPromises()
+
     expect(halaman.text()).toContain('izin dari Google tidak berlaku lagi')
     expect(halaman.text()).toContain('6 Januari 2027')
     expect(halaman.text()).toContain('Sambungkan lagi')
@@ -182,13 +188,13 @@ describe('halaman', () => {
     await halaman.get('[data-aksi="ya"]').trigger('click')
     await flushPromises()
 
-    expect(halaman.text()).not.toContain('Kanal tersambung.')
-    expect(router.currentRoute.value.fullPath).toBe('/kanal')
+    expect(halaman.text()).not.toContain('Kanal tersambung')
+    expect(router.currentRoute.value.fullPath).toBe('/kanal?tab=sambungan')
   })
 
   it.each([
     ['/masuk?hasil=belum_masuk', tamu, 'Silakan masuk dulu, lalu sambungkan kanal.'],
-    ['/kanal?hasil=belum_siap', data(orang), 'Sambungan ke Google belum tersedia.'],
+    ['/kanal?hasil=belum_siap', data(orang), 'Sambungan ke Google belum tersedia'],
   ])('menampilkan pesan pengalihan dari %s', async (alamat, saya, pesan) => {
     server({ 'GET /saya': saya, 'GET /kanal': data([]) })
     const { halaman } = await buka(alamat)
@@ -202,7 +208,7 @@ describe('halaman', () => {
       'GET /kanal': data([aktif]),
       'DELETE /kanal/7': data({ dicabut_di_google: false }),
     })
-    const { halaman } = await buka('/kanal')
+    const { halaman } = await buka('/kanal?tab=sambungan')
     const terhapus = () => tiruan.mock.calls.some(([, p]) => p?.method === 'DELETE')
 
     await halaman.get('[data-aksi="putus"]').trigger('click')
