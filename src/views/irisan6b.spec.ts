@@ -93,7 +93,7 @@ describe('pengaturan target dan momen', () => {
     }
 
     await halaman.get('[name="target_jumlah"]').setValue('5')
-    await halaman.get('[name="target_periode"]').setValue('bulan')
+    await halaman.get('[data-periode="bulan"]').trigger('click')
     await halaman.get('[name="ingatkan_momen"]').setValue(false)
     expect(await simpan()).toEqual({
       ...setelan,
@@ -104,6 +104,11 @@ describe('pengaturan target dan momen', () => {
 
     await halaman.get('[name="target_jumlah"]').setValue('')
     expect(await simpan()).toMatchObject({ target_jumlah: null, target_periode: 'bulan' })
+
+    await halaman.get('[name="pakai_target"]').setValue(true)
+    expect(await simpan()).toMatchObject({ target_jumlah: 1 })
+    await halaman.get('[name="pakai_target"]').setValue(false)
+    expect(await simpan()).toMatchObject({ target_jumlah: null })
   })
 })
 
