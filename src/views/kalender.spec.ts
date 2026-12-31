@@ -37,6 +37,7 @@ const JANUARI = 'GET /kalender/bulan?bulan=2027-01'
 function server(lain: Record<string, Jawaban> = {}) {
   const rute: Record<string, Jawaban> = {
     'GET /saya': data(orang),
+    'GET /kalender/tertunggak': data({ items: [], terpotong: false }),
     'GET /notifikasi?halaman=1': data(
       { items: [], halaman: 1, total_halaman: 1, total: 0, belum_dibaca: 0 },
       'kosong',
@@ -133,6 +134,38 @@ describe('papan jadwal', () => {
     // Mulai 26 Desember (kolom pertama), sampai tanggal terbit.
     expect(isi.attributes('style')).toContain('--s: 0')
     expect(isi.attributes('style')).toContain('--n: 8')
+  })
+
+  it('memberi baris tahap bertumpuk tinggi setidaknya seisinya di papan tegak', async () => {
+    server({
+      [DESEMBER]: sebulan([
+        item(5, 'Lama', {
+          jadwal_pada: '2026-11-21',
+          tahap: [tahap('riset', '2026-11-16'), tahap('edit', '2026-11-19')],
+        }),
+      ]),
+    })
+    const { halaman } = await buka()
+
+    expect(halaman.get(strip(5)).attributes('style')).toContain(
+      '--brs: minmax(min-content, 1fr) minmax(0, 3fr)',
+    )
+  })
+
+  it('menampilkan pesan gagal simpan di dalam form, lalu menghapusnya saat batal', async () => {
+    server({
+      'POST /kalender': [422, { kode: 'validasi', pesan: 'Judul wajib diisi.' }],
+    })
+    const { halaman } = await buka()
+
+    await halaman.get('[name="judul"]').setValue('Baru')
+    await halaman.get('form').trigger('submit')
+    await flushPromises()
+    expect(halaman.get('form [role="alert"]').text()).toBe('Judul wajib diisi.')
+    expect(halaman.findAll('[role="alert"]')).toHaveLength(1)
+
+    await halaman.get(tanggal('2027-01-08')).trigger('click')
+    expect(halaman.find('[role="alert"]').exists()).toBe(false)
   })
 
   it('meletakkan item di tanggal terbit bila ada', async () => {
