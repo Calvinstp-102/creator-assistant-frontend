@@ -1,27 +1,23 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import { useRouter } from 'vue-router'
 import { pesanGalat, type KalenderItem } from '../api/klien'
-import DialogBingkai from '../components/DialogBingkai.vue'
 import DialogEpisode from '../components/DialogEpisode.vue'
+import DialogHapus from '../components/DialogHapus.vue'
 import KalenderBulan from '../components/KalenderBulan.vue'
 import KotakKeadaan from '../components/KotakKeadaan.vue'
 import NavHalaman from '../components/NavHalaman.vue'
-import PanelEpisode from '../components/PanelEpisode.vue'
 import PapanMinggu from '../components/PapanMinggu.vue'
 import { NAMA_STATUS, tanggalData } from '../format'
 import { agenda, bulanMinggu, gabung, hariIniDi, seninDari } from '../jadwal'
 import { useAkunStore } from '../stores/akun'
-import { useEpisodeStore } from '../stores/episode'
 import { useKalenderStore } from '../stores/kalender'
 
 const data = useKalenderStore()
 const akun = useAkunStore()
-const episode = useEpisodeStore()
-const panel = useTemplateRef('panel')
 const papan = useTemplateRef('papan')
 const judulEpisode = useTemplateRef<HTMLElement>('judulEpisode')
-const rute = useRoute()
+const router = useRouter()
 
 type Dialog =
   | { jenis: 'baru'; tanggal: string }
@@ -52,11 +48,8 @@ const itemPapan = computed(() => {
 const acara = computed(() => agenda(itemPapan.value, hariIni.value))
 const momen = computed(() => data.papan.isi?.data.momen ?? [])
 
-async function detail(item: KalenderItem) {
-  void episode.buka(item)
-  await nextTick()
-  panel.value?.fokus()
-}
+const halamanEpisode = (item: KalenderItem) => `/episode/${item.id}`
+const detail = (item: KalenderItem) => router.push(halamanEpisode(item))
 
 function tambah(tanggal: string) {
   dialog.value = { jenis: 'baru', tanggal }
@@ -111,15 +104,7 @@ function keterangan(item: KalenderItem): string {
   return `${awalan} ${tanggalData(item.jadwal_pada)}`
 }
 
-onMounted(async () => {
-  episode.tutup()
-  await data.buka(hariIni.value)
-  // Dari Hari ini: ?episode=ID langsung membuka episodenya.
-  const id = Number(rute.query.episode)
-  const item = [...itemPapan.value, ...(data.daftar.isi?.data.items ?? [])].find((i) => i.id === id)
-  if (item) await detail(item)
-})
-onUnmounted(episode.tutup)
+onMounted(() => data.buka(hariIni.value))
 </script>
 
 <template>
@@ -134,7 +119,6 @@ onUnmounted(episode.tutup)
       :target="data.papan.isi?.data.target ?? null"
       :memuat="data.papan.memuat"
       :galat="data.papan.galat"
-      :terbuka="episode.item?.id ?? null"
       :terpotong="data.papan.isi?.data.terpotong ?? false"
       @pindah="pindah"
       @tambah="tambah"
@@ -149,8 +133,6 @@ onUnmounted(episode.tutup)
     <p v-if="data.tunggakan.isi?.data.terpotong" role="status">
       Lebih dari 50 episode lewat tenggat, hanya 50 yang diambil.
     </p>
-
-    <PanelEpisode ref="panel" @ubah="ubah" />
 
     <KalenderBulan
       v-if="data.awalPapan && !data.papan.galat"
@@ -183,15 +165,9 @@ onUnmounted(episode.tutup)
           <ul class="baris-episode">
             <li v-for="item in data.daftar.isi.data.items" :key="item.id">
               <div class="nama">
-                <button
-                  type="button"
-                  class="judul"
-                  data-aksi="detail"
-                  :aria-expanded="episode.item?.id === item.id"
-                  @click="detail(item)"
-                >
+                <RouterLink class="judul" data-aksi="detail" :to="halamanEpisode(item)">
                   {{ item.judul }}
-                </button>
+                </RouterLink>
                 <span class="redup">{{ keterangan(item) }}</span>
               </div>
               <span class="tag" :class="item.status === 'terbit' ? 'ink' : 'soft'">
@@ -248,15 +224,9 @@ onUnmounted(episode.tutup)
       <ul class="baris-episode">
         <li v-for="item in belumBerjadwal" :key="item.id">
           <div class="nama">
-            <button
-              type="button"
-              class="judul"
-              data-aksi="belum-berjadwal"
-              :aria-expanded="episode.item?.id === item.id"
-              @click="detail(item)"
-            >
+            <RouterLink class="judul" data-aksi="belum-berjadwal" :to="halamanEpisode(item)">
               {{ item.judul }}
-            </button>
+            </RouterLink>
             <span class="redup">{{ NAMA_STATUS[item.status] }}, belum ada tanggal</span>
           </div>
           <div class="aksi">
@@ -297,32 +267,14 @@ onUnmounted(episode.tutup)
       :hari-ini="hariIni"
       @tutup="tutupDialog"
     />
-    <DialogBingkai
+    <DialogHapus
       v-else-if="dialog?.jenis === 'hapus'"
-      judul="Hapus episode?"
-      nada="bahaya"
-      @tutup="mengirim || tutupDialog()"
-    >
-      <p>
-        "{{ dialog.item.judul }}" akan dihapus beserta persiapan, kerangka, paket terbit, dan
-        pengingatnya. Tidak bisa dibatalkan.
-      </p>
-      <p v-if="galat?.di === 'hapus'" role="alert">{{ galat.pesan }}</p>
-      <div class="aksi-dialog">
-        <button type="button" class="btn thin" data-fokus :disabled="mengirim" @click="tutupDialog">
-          Batal
-        </button>
-        <button
-          type="button"
-          class="btn bahaya"
-          data-aksi="ya"
-          :disabled="mengirim"
-          @click="hapus(dialog.item.id)"
-        >
-          Hapus episode
-        </button>
-      </div>
-    </DialogBingkai>
+      :judul="dialog.item.judul"
+      :galat="galat?.di === 'hapus' ? galat.pesan : ''"
+      :mengirim="mengirim"
+      @batal="tutupDialog"
+      @hapus="hapus(dialog.item.id)"
+    />
   </main>
 </template>
 
@@ -362,11 +314,11 @@ h2 {
   overflow-wrap: anywhere;
 }
 .judul {
-  justify-content: flex-start;
-  padding: 0;
-  border: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-weight: 800;
-  text-align: left;
+  text-decoration: none;
 }
 .aksi {
   display: flex;
