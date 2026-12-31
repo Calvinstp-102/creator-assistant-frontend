@@ -87,6 +87,10 @@ function server(lain: Record<string, Jawaban> = {}) {
       { items: [], terpotong: false, momen: [], target: null },
       'kosong',
     ),
+    'GET /kalender/bulan?bulan=2027-02': data(
+      { items: [], terpotong: false, momen: [], target: null },
+      'kosong',
+    ),
     ...lain,
   }
   const kirim: { kunci: string; isi: unknown }[] = []
@@ -236,6 +240,7 @@ describe('kalender', () => {
     const { kirim } = server({ 'POST /kalender': [201, { data: episode, meta }] })
     const { halaman } = await buka('/kalender')
 
+    await halaman.get('[data-aksi="baru"]').trigger('click')
     await halaman.get('input[name="judul"]').setValue('Baru')
     await halaman.get('form').trigger('submit')
     await flushPromises()
@@ -244,7 +249,7 @@ describe('kalender', () => {
       kunci: 'POST /kalender',
       isi: { judul: 'Baru', status: 'ide', jadwal_pada: null, terbit_pada: null },
     })
-    expect((halaman.get('input[name="judul"]').element as HTMLInputElement).value).toBe('')
+    expect(halaman.find('dialog').exists()).toBe(false)
   })
 
   it('mengubah, menandai terbit, dan menghapus sesudah konfirmasi', async () => {
@@ -281,6 +286,7 @@ describe('kalender', () => {
     server({ 'POST /kalender': [422, { kode: 'isian', pesan: 'Judul wajib diisi.' }] })
     const { halaman } = await buka('/kalender')
 
+    await halaman.get('[data-aksi="baru"]').trigger('click')
     await halaman.get('input[name="judul"]').setValue('X')
     await halaman.get('form').trigger('submit')
     await flushPromises()
