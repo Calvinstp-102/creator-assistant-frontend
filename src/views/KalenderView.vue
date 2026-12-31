@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { pesanGalat, STATUS_KALENDER, type KalenderItem, type StatusKalender } from '../api/klien'
-import KalenderBulanan from '../components/KalenderBulanan.vue'
 import NavHalaman from '../components/NavHalaman.vue'
 import PanelEpisode from '../components/PanelEpisode.vue'
+import PapanKalender from '../components/PapanKalender.vue'
 import { NAMA_STATUS, tanggalData } from '../format'
+import { hariIniDi } from '../jadwal'
 import { useAkunStore } from '../stores/akun'
 import { useEpisodeStore } from '../stores/episode'
 import { useKalenderStore } from '../stores/kalender'
@@ -27,11 +28,14 @@ const konfirmasi = ref<number>()
 const mengirim = ref(false)
 const galat = ref('')
 
-const hariIni = computed(() =>
-  new Intl.DateTimeFormat('en-CA', {
-    timeZone: akun.pengguna?.zona_waktu ?? 'Asia/Jakarta',
-  }).format(new Date()),
-)
+const hariIni = computed(() => hariIniDi(akun.pengguna?.zona_waktu))
+
+/** Daftar diurutkan dengan yang tanpa jadwal di atas, jadi semuanya ada di halaman pertama. */
+const belumBerjadwal = computed(() => {
+  const isi = data.daftar.isi?.data
+  if (!isi || isi.halaman !== 1) return []
+  return isi.items.filter((i) => !i.jadwal_pada && !i.terbit_pada && i.status !== 'batal')
+})
 
 const isianJudul = useTemplateRef<HTMLInputElement>('isianJudul')
 
@@ -67,10 +71,10 @@ async function detail(item: KalenderItem) {
   panel.value?.fokus()
 }
 
-/** Dari kalender bulanan: ubah seperti biasa, sekaligus tampilkan detailnya. */
-function bukaItem(item: KalenderItem) {
-  void episode.buka(item)
+/** Dari papan: isi form ubah, sekaligus tampilkan detailnya. */
+async function bukaItem(item: KalenderItem) {
   ubah(item)
+  await detail(item)
 }
 
 // Judul diganti dari panel ("Pakai judul ini"): form ubah jangan menimpanya dengan judul lama.
@@ -118,7 +122,7 @@ async function hapus(id: number) {
 
 onMounted(() => {
   episode.tutup()
-  return data.buka(hariIni.value.slice(0, 7))
+  return data.buka(hariIni.value)
 })
 onUnmounted(episode.tutup)
 </script>
@@ -128,7 +132,38 @@ onUnmounted(episode.tutup)
     <h1>Kalender</h1>
     <p v-if="galat" role="alert">{{ galat }}</p>
 
-    <form @submit.prevent="simpan">
+    <PapanKalender
+      v-if="data.awalPapan"
+      :awal="data.awalPapan"
+      :hari-ini="hariIni"
+      :items="data.papan.isi?.data.items ?? []"
+      :momen="data.papan.isi?.data.momen ?? []"
+      :target="data.papan.isi?.data.target ?? null"
+      :memuat="data.papan.memuat"
+      :galat="data.papan.galat"
+      :terbuka="episode.item?.id ?? null"
+      :terpotong="data.papan.isi?.data.terpotong ?? false"
+      @pindah="data.bukaPapan"
+      @tambah="tambahPada"
+      @ubah="bukaItem"
+      @ulang="data.muatPapan"
+    />
+
+    <div v-if="belumBerjadwal.length" class="nampan">
+      <h2>Belum berjadwal</h2>
+      <button
+        v-for="item in belumBerjadwal"
+        :key="item.id"
+        type="button"
+        data-aksi="belum-berjadwal"
+        :aria-expanded="episode.item?.id === item.id"
+        @click="bukaItem(item)"
+      >
+        {{ item.judul }}
+      </button>
+    </div>
+
+    <form class="lembar isian" @submit.prevent="simpan">
       <h2>{{ diubah === null ? 'Tambah episode' : 'Ubah episode' }}</h2>
       <label
         >Judul <input ref="isianJudul" v-model="form.judul" name="judul" maxlength="200" required
@@ -150,24 +185,7 @@ onUnmounted(episode.tutup)
       </button>
     </form>
 
-    <PanelEpisode ref="panel" />
-
-    <KalenderBulanan
-      v-if="data.bulan"
-      :bulan="data.bulan"
-      :hari-ini="hariIni"
-      :items="data.sebulan.isi?.data.items ?? []"
-      :momen="data.sebulan.isi?.data.momen ?? []"
-      :target="data.sebulan.isi?.data.target ?? null"
-      :memuat="data.sebulan.memuat"
-      :galat="data.sebulan.galat"
-      :kosong="data.sebulan.isi?.meta.kecukupan === 'kosong'"
-      :terpotong="data.sebulan.isi?.data.terpotong ?? false"
-      @pindah="data.bukaBulan"
-      @tambah="tambahPada"
-      @ubah="bukaItem"
-      @ulang="data.muatBulan"
-    />
+    <PanelEpisode ref="panel" @ubah="ubah" />
 
     <section aria-labelledby="judul-daftar" :aria-busy="data.daftar.memuat">
       <h2 id="judul-daftar">Daftar episode</h2>
@@ -180,8 +198,8 @@ onUnmounted(episode.tutup)
       <template v-if="data.daftar.isi">
         <p v-if="data.daftar.isi.meta.kecukupan === 'kosong'">Belum ada episode.</p>
         <template v-else>
-          <ul>
-            <li v-for="item in data.daftar.isi.data.items" :key="item.id">
+          <ul class="daftar-kartu">
+            <li v-for="item in data.daftar.isi.data.items" :key="item.id" class="kartu">
               <h3>{{ item.judul }}</h3>
               <p>
                 {{ NAMA_STATUS[item.status] }}. Jadwal:
@@ -192,7 +210,13 @@ onUnmounted(episode.tutup)
               </p>
               <template v-if="konfirmasi === item.id">
                 <p>Hapus "{{ item.judul }}"? Tidak bisa dibatalkan.</p>
-                <button type="button" data-aksi="ya" :disabled="mengirim" @click="hapus(item.id)">
+                <button
+                  type="button"
+                  class="bahaya"
+                  data-aksi="ya"
+                  :disabled="mengirim"
+                  @click="hapus(item.id)"
+                >
                   Ya, hapus
                 </button>
                 <button type="button" :disabled="mengirim" @click="konfirmasi = undefined">
@@ -238,32 +262,49 @@ onUnmounted(episode.tutup)
 </template>
 
 <style scoped>
-main {
-  max-width: 60rem;
+.nampan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  border: 1px dashed var(--bingkai);
+  border-radius: var(--sudut);
+  padding: 0.6rem 0.8rem;
+  margin: 1rem 0;
 }
-form,
-section[aria-labelledby='judul-daftar'] {
-  max-width: 40rem;
+.nampan h2 {
+  margin: 0;
+  font-size: 1.05rem;
 }
-form label {
-  display: block;
-  margin-bottom: 0.5rem;
+.nampan button {
+  border-left: 9px solid var(--garis);
+  font: 600 1rem/1.2 var(--sempit);
+  text-align: left;
 }
-input:not([type='date']),
-select {
-  max-width: 100%;
+.nampan button[aria-expanded='true'] {
+  border-color: var(--fokus);
 }
-/* Gaya daftar di bawah berlaku untuk halaman ini saja, bukan isi kalender bulanan. */
-ul {
-  list-style: none;
-  padding: 0;
+.isian {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 1rem;
+  margin-top: 1rem;
 }
-li {
-  border-bottom: 1px solid #e7e7e7;
-  padding-bottom: 0.5rem;
-  overflow-wrap: anywhere;
+.isian h2 {
+  width: 100%;
+  margin: 0 0 0.5rem;
 }
-button {
+.isian label:first-of-type {
+  flex: 1 1 16rem;
+}
+.isian button {
+  margin-bottom: 0.6rem;
+}
+li h3 {
+  margin: 0;
+}
+li button {
   margin-right: 0.5rem;
 }
 </style>
