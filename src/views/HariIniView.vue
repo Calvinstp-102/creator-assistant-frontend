@@ -613,7 +613,7 @@ h1 {
   margin-top: 0;
 }
 .berikut h2 {
-  font-family: var(--sempit);
+  font-family: var(--huruf);
   font-size: 22px;
   font-stretch: 100%;
   font-weight: 600;
