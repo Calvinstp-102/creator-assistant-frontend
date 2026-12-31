@@ -123,14 +123,13 @@ async function buka() {
   const pinia = createPinia()
   setActivePinia(pinia)
   const router = buatRouter(createMemoryHistory())
-  await router.push('/kalender')
+  await router.push('/episode/7')
   const halaman = mount(App, { global: { plugins: [pinia, router] } })
   await flushPromises()
   const detail = async (urutan = 0) => {
-    await halaman.findAll('[data-aksi="detail"]')[urutan]!.trigger('click')
+    await router.push(`/episode/${7 + urutan}`)
     await flushPromises()
   }
-  await detail()
   const isian = (pemilih: string) => halaman.get<HTMLTextAreaElement>(pemilih).element.value
   const kirim = async (form: string) => {
     await halaman.get(`[data-form="${form}"]`).trigger('submit')
@@ -380,7 +379,7 @@ describe('kerangka', () => {
       tamu: 'Budi',
     })
     expect(isian('[name="pembuka"]')).toBe('Halo <b>semua</b>')
-    expect(halaman.find('.panel b').exists()).toBe(false)
+    expect(halaman.find('[data-form="isi-kerangka"] b').exists()).toBe(false)
     expect(halaman.text()).toContain('Pertanyaan untuk tamu')
     expect(halaman.text()).toContain('cek angka ini: 3000')
 
@@ -437,7 +436,7 @@ describe('paket terbit', () => {
 
     await klik('[aria-label="Pakai judul ini: Judul 1"]')
     expect(kiriman['PATCH /kalender/7']).toEqual({ judul: 'Rahasia rendang' })
-    expect(halaman.get('#judul-panel').text()).toContain('Rahasia rendang')
+    expect(halaman.get('#judul-episode').text()).toContain('Rahasia rendang')
     expect(halaman.text()).toContain('Judul episode diganti.')
   })
 
