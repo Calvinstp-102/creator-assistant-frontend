@@ -85,6 +85,16 @@ onUnmounted(() => {
 })
 
 const item = computed(() => (keadaan.value === 'ada' ? data.item : null))
+// Galat aksi tampil di atas tab; tombol pemicunya bisa jauh di bawah (HP).
+const kotakGalat = useTemplateRef<HTMLElement>('kotakGalat')
+watch(
+  () => data.galat,
+  async (pesan) => {
+    if (!pesan) return
+    await nextTick()
+    kotakGalat.value?.scrollIntoView?.({ block: 'center' })
+  },
+)
 watch(
   () => item.value?.id,
   (id) => {
@@ -245,7 +255,7 @@ async function hapus() {
       </section>
 
       <div class="pad isi">
-        <p v-if="data.galat" role="alert">{{ data.galat }}</p>
+        <p v-if="data.galat" ref="kotakGalat" role="alert">{{ data.galat }}</p>
 
         <TabPersiapan v-show="tab === 'persiapan'" />
 
