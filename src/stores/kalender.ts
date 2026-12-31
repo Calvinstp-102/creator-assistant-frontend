@@ -88,14 +88,14 @@ export const useKalenderStore = defineStore('kalender', () => {
     await segarkan()
   }
 
-  async function ubah(id: number, perubahan: UbahanKalender): Promise<void> {
+  async function ubah(id: string, perubahan: UbahanKalender): Promise<void> {
     const { data } = await api.ubahKalender(id, perubahan)
     episode.perbarui(data)
     terubah.value = data
     await segarkan()
   }
 
-  async function hapus(id: number): Promise<void> {
+  async function hapus(id: string): Promise<void> {
     await api.hapusKalender(id)
     if (episode.item?.id === id) episode.tutup()
     draf.buang(id)
