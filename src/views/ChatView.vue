@@ -1,26 +1,41 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
+import DialogHapus from '../components/DialogHapus.vue'
+import IkonGaris from '../components/IkonGaris.vue'
+import KotakKeadaan from '../components/KotakKeadaan.vue'
 import NavHalaman from '../components/NavHalaman.vue'
 import { angka, NAMA_STATUS, tanggalData } from '../format'
 import { useAkunStore } from '../stores/akun'
 import { useChatStore, type GalatChat } from '../stores/chat'
 
 const MAKS = 1000
-const PESAN_GALAT: Record<string, string> = {
-  kuota_habis:
-    'Kuota pesan sudah habis. Kuota harian terisi lagi besok, kuota bulanan bulan depan.',
-  batas_biaya: 'Batas biaya AI bulan ini sudah tercapai, jadi chat belum bisa menjawab.',
-  ai_tidak_tersedia: 'Layanan AI sedang tidak tersedia. Coba lagi nanti.',
-  tanpa_kanal: 'Belum ada kanal YouTube yang tersambung.',
-  batas_waktu:
-    'Jawaban terlalu lama. Pertanyaan mungkin tetap tersimpan; periksa pesan di atas sebelum mengirim lagi.',
+const GALAT: Record<string, { judul: string; isi?: string }> = {
+  kuota_habis: {
+    judul: 'Kuota pesan sudah habis',
+    isi: 'Kuota harian terisi lagi besok, kuota bulanan bulan depan.',
+  },
+  batas_biaya: {
+    judul: 'Batas biaya AI tercapai',
+    isi: 'Fitur AI berhenti sementara. Jadwal dan catatan tetap bisa dipakai.',
+  },
+  ai_tidak_tersedia: { judul: 'Layanan AI sedang mati', isi: 'Coba beberapa saat lagi.' },
+  tanpa_kanal: {
+    judul: 'Tanya butuh kanal',
+    isi: 'Sambungkan kanal dulu supaya pertanyaan soal angka bisa dijawab.',
+  },
+  batas_waktu: {
+    judul: 'Jawaban terlalu lama',
+    isi: 'Pertanyaan mungkin tetap tersimpan; periksa pesan di atas sebelum mengirim lagi.',
+  },
 }
 /** Menurut kontrak, pada galat ini pertanyaan tidak disimpan. */
 const TIDAK_TERSIMPAN = ['kuota_habis', 'batas_biaya', 'ai_tidak_tersedia']
 
 const data = useChatStore()
 const akun = useAkunStore()
-const konfirmasi = ref<number>()
+const akanDihapus = ref<{ id: number; judul: string }>()
+/** Di HP hanya percakapan yang dibuka yang tampil, kecuali diminta semua. */
+const semua = ref(false)
 
 const teks = computed({
   get: () => (data.dipilih === null ? data.titipan : (data.draf[data.dipilih] ?? '')),
@@ -38,19 +53,54 @@ const bolehKirim = computed(
 const galatKirim = computed(() =>
   data.dipilih === null ? undefined : data.galatKirim[data.dipilih],
 )
+const galat = computed(() => data.galatAksi ?? galatKirim.value)
+
+/** Alasan kirim terkunci, sejauh bisa dibaca dari kuota. */
+const terkunci = computed(() => {
+  const k = kuota.value
+  if (!k || k.tersedia) return
+  if (k.bulanan.terpakai >= k.bulanan.batas) {
+    return {
+      judul: 'Pesan bulan ini sudah habis',
+      isi: `${angka(k.bulanan.terpakai)} dari ${angka(k.bulanan.batas)} terpakai. Bisa bertanya lagi bulan depan.`,
+    }
+  }
+  if (k.harian.terpakai >= k.harian.batas) {
+    return {
+      judul: 'Pesan hari ini sudah habis',
+      isi: `${angka(k.harian.terpakai)} dari ${angka(k.harian.batas)} terpakai. Bisa bertanya lagi besok.`,
+    }
+  }
+  return {
+    judul: 'Tanya belum bisa dipakai',
+    isi: 'Layanan AI belum siap atau batas biaya AI sudah tercapai.',
+  }
+})
 
 const sisa = (h: { terpakai: number; batas: number }) => angka(Math.max(0, h.batas - h.terpakai))
 const judul = (nilai: string | null) => nilai ?? 'Percakapan baru'
+const judulKini = computed(() => {
+  const item = data.daftar.isi?.data.items.find((p) => p.id === data.dipilih)
+  return data.dipilih === null ? 'Tanya' : judul(item?.judul ?? null)
+})
 const zona = computed(() => akun.pengguna?.zona_waktu ?? 'Asia/Jakarta')
-const jam = (iso: string) =>
-  new Date(iso).toLocaleTimeString('id-ID', { timeStyle: 'short', timeZone: zona.value })
-const tanggal = (iso: string) =>
-  new Date(iso).toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: zona.value,
-  })
+const format = (waktu: Date, opsi: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('id-ID', { ...opsi, timeZone: zona.value }).format(waktu)
+const jam = (iso: string) => format(new Date(iso), { hour: '2-digit', minute: '2-digit' })
+
+/** "Hari ini, 13.20", "Selasa, 29 Des", atau "20 Des" (dengan tahun bila bukan tahun ini). */
+function kapan(iso: string): string {
+  const waktu = new Date(iso)
+  const kini = new Date()
+  const hari: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
+  const penuh = { ...hari, year: 'numeric' } as const
+  if (format(waktu, penuh) === format(kini, penuh)) return `Hari ini, ${jam(iso)}`
+  if (kini.getTime() - waktu.getTime() < 6 * 864e5) {
+    return format(waktu, { ...hari, weekday: 'long' })
+  }
+  const tahun = { year: 'numeric' } as const
+  return format(waktu, format(waktu, tahun) === format(kini, tahun) ? hari : penuh)
+}
 
 /** Tabel dari semua jawaban, dinomori agar bisa dirujuk dari pesannya. */
 const bukti = computed(() =>
@@ -84,9 +134,11 @@ function sel(nilai: string | number | null, kolom: string | undefined): string {
   return kolom === 'Terbit' || kolom === 'Jadwal' ? tanggalDiTeks(nilai) : nilai
 }
 
-function uraian(galat: GalatChat): string {
-  const isi = PESAN_GALAT[galat.kode] ?? galat.pesan
-  return TIDAK_TERSIMPAN.includes(galat.kode) ? `${isi} Pertanyaan belum terkirim.` : isi
+const judulGalat = (g: GalatChat) =>
+  GALAT[g.kode]?.judul ?? (data.galatAksi ? 'Tidak berhasil' : 'Jawaban gagal dibuat')
+function uraian(g: GalatChat): string {
+  const isi = GALAT[g.kode]?.isi ?? g.pesan
+  return TIDAK_TERSIMPAN.includes(g.kode) ? `${isi} Pertanyaan belum terkirim.` : isi
 }
 
 function kirim() {
@@ -94,402 +146,513 @@ function kirim() {
   void (data.dipilih === null ? data.kirimTitipan() : data.kirim())
 }
 
-async function hapus(id: number) {
-  if (await data.hapus(id)) konfirmasi.value = undefined
+function buka(id: number) {
+  semua.value = false
+  void data.pilih(id)
+}
+
+async function hapus() {
+  const target = akanDihapus.value
+  if (target && (await data.hapus(target.id))) akanDihapus.value = undefined
+}
+
+function mintaHapus(id: number, nama: string) {
+  data.galatAksi = null
+  akanDihapus.value = { id, judul: nama }
 }
 
 onMounted(data.segarkan)
 </script>
 
 <template>
-  <main>
-    <div class="kepala">
-      <div>
-        <h1>Chat</h1>
-        <p>
-          {{
-            bukti.length
-              ? 'Jawaban di catatan, angka asalnya di papan sebelahnya.'
-              : 'Tanyakan soal kanal Anda, jawabannya muncul sebagai catatan.'
-          }}
-        </p>
-      </div>
-      <p v-if="data.kuota.galat" role="alert">
-        {{ data.kuota.galat }}
-        <button type="button" data-aksi="ulang-kuota" @click="data.muatKuota">Coba lagi</button>
-      </p>
-      <p v-else-if="kuota" data-uji="kuota" class="kecil">
-        Sisa kuota: {{ sisa(kuota.harian) }} dari {{ angka(kuota.harian.batas) }} pesan hari ini,
-        {{ sisa(kuota.bulanan) }} dari {{ angka(kuota.bulanan.batas) }} bulan ini.
-      </p>
-      <p v-else role="status">Memuat kuota...</p>
-    </div>
-
-    <p v-if="data.galatAksi" role="alert">
-      {{ uraian(data.galatAksi) }}
-      <RouterLink v-if="data.galatAksi.kode === 'tanpa_kanal'" to="/kanal">
-        Sambungkan kanal
-      </RouterLink>
-    </p>
-
-    <div class="kolom" :class="{ berbukti: bukti.length }">
-      <section class="daftar" aria-labelledby="judul-daftar" :aria-busy="data.daftar.memuat">
+  <main class="tanya">
+    <aside class="daftar" aria-labelledby="judul-daftar" :aria-busy="data.daftar.memuat">
+      <div class="antara">
         <h2 id="judul-daftar">Percakapan</h2>
         <button
           type="button"
-          class="utama"
+          class="btn thin"
           data-aksi="buat"
+          aria-label="Percakapan baru"
           :disabled="data.sibuk"
           @click="data.buat"
         >
-          Percakapan baru
+          <IkonGaris nama="tambah" :ukuran="18" />Baru
         </button>
-        <p v-if="data.daftar.memuat" role="status">Memuat percakapan...</p>
-        <template v-if="data.daftar.galat">
-          <p role="alert">{{ data.daftar.galat }}</p>
-          <button type="button" data-aksi="ulang" @click="data.muatDaftar">Coba lagi</button>
-        </template>
+      </div>
+      <p v-if="data.daftar.memuat" role="status">Memuat percakapan...</p>
+      <template v-if="data.daftar.galat">
+        <p role="alert">{{ data.daftar.galat }}</p>
+        <button type="button" data-aksi="ulang" @click="data.muatDaftar">Coba lagi</button>
+      </template>
 
-        <template v-if="data.daftar.isi">
-          <p v-if="data.daftar.isi.meta.kecukupan === 'kosong'">Belum ada percakapan.</p>
-          <template v-else>
-            <ul class="daftar-kartu">
-              <li
-                v-for="item in data.daftar.isi.data.items"
-                :key="item.id"
-                class="kartu"
-                :class="{ aktif: data.dipilih === item.id }"
-              >
-                <button
-                  type="button"
-                  class="judul"
-                  data-aksi="buka"
-                  :aria-current="data.dipilih === item.id ? 'true' : undefined"
-                  @click="data.pilih(item.id)"
-                >
-                  {{ judul(item.judul) }}
-                </button>
-                <small>{{ tanggal(item.diperbarui_pada) }} {{ jam(item.diperbarui_pada) }}</small>
-                <div v-if="konfirmasi === item.id" class="konfirmasi">
-                  <p>Hapus "{{ judul(item.judul) }}" beserta pesannya? Kuota tidak kembali.</p>
-                  <button
-                    type="button"
-                    class="bahaya"
-                    data-aksi="ya"
-                    :disabled="data.sibuk"
-                    @click="hapus(item.id)"
-                  >
-                    Ya, hapus
-                  </button>
-                  <button type="button" :disabled="data.sibuk" @click="konfirmasi = undefined">
-                    Batal
-                  </button>
-                </div>
-                <button
-                  v-else
-                  type="button"
-                  data-aksi="hapus"
-                  :aria-label="`Hapus ${judul(item.judul)}`"
-                  :disabled="data.sibuk || data.mengirim === item.id"
-                  @click="konfirmasi = item.id"
-                >
-                  Hapus
-                </button>
-              </li>
-            </ul>
-            <NavHalaman
-              :halaman="data.daftar.isi.data.halaman"
-              :total-halaman="data.daftar.isi.data.total_halaman"
-              :total="data.daftar.isi.data.total"
-              :sibuk="data.daftar.memuat"
-              @ke="data.keHalaman"
-            />
-          </template>
-        </template>
-      </section>
-
-      <section class="obrolan" aria-labelledby="judul-pesan" :aria-busy="data.pesan.memuat">
-        <h2 id="judul-pesan">Pesan</h2>
-        <p v-if="data.dipilih === null && !data.titipan">Pilih percakapan atau buat yang baru.</p>
-        <p v-else-if="data.dipilih === null">
-          Pertanyaan belum dikirim. Tekan Kirim untuk memulai percakapan baru, atau pilih
-          percakapan.
+      <template v-if="data.daftar.isi">
+        <p v-if="data.daftar.isi.meta.kecukupan === 'kosong'">
+          Belum ada percakapan. Mulai dengan satu pertanyaan.
         </p>
-        <template v-if="data.dipilih !== null">
-          <p v-if="data.pesan.memuat" role="status">Memuat pesan...</p>
-          <template v-if="data.pesan.galat">
-            <p role="alert">{{ data.pesan.galat }}</p>
-            <button type="button" data-aksi="ulang-pesan" @click="data.muatPesan">Coba lagi</button>
-          </template>
+        <template v-else>
+          <ul :class="{ ringkas: data.dipilih !== null && !semua }">
+            <li
+              v-for="item in data.daftar.isi.data.items"
+              :key="item.id"
+              :class="{ aktif: data.dipilih === item.id }"
+            >
+              <button
+                type="button"
+                class="judul"
+                data-aksi="buka"
+                :aria-current="data.dipilih === item.id ? 'true' : undefined"
+                @click="buka(item.id)"
+              >
+                <b>{{ judul(item.judul) }}</b>
+                <small>{{ kapan(item.diperbarui_pada) }}</small>
+              </button>
+              <button
+                type="button"
+                class="silang"
+                data-aksi="hapus"
+                :aria-label="`Hapus percakapan ${judul(item.judul)}`"
+                :disabled="data.sibuk || data.mengirim === item.id"
+                @click="mintaHapus(item.id, judul(item.judul))"
+              >
+                <IkonGaris nama="tutup" :ukuran="20" />
+              </button>
+            </li>
+          </ul>
+          <button
+            v-if="data.dipilih !== null"
+            type="button"
+            class="btn thin semua"
+            :aria-expanded="semua"
+            @click="semua = !semua"
+          >
+            {{ semua ? 'Sembunyikan yang lain' : 'Semua percakapan' }}
+          </button>
+          <NavHalaman
+            :class="{ ringkas: data.dipilih !== null && !semua }"
+            :halaman="data.daftar.isi.data.halaman"
+            :total-halaman="data.daftar.isi.data.total_halaman"
+            :total="data.daftar.isi.data.total"
+            :sibuk="data.daftar.memuat"
+            @ke="data.keHalaman"
+          />
+        </template>
+      </template>
+    </aside>
 
-          <div role="log" aria-label="Isi percakapan">
-            <template v-if="data.pesan.isi">
-              <p v-if="!data.pesan.isi.data.items.length">
-                Belum ada pesan. Tanyakan tentang kanal atau video Anda.
-              </p>
-              <article v-for="p in data.pesan.isi.data.items" :key="p.id" :class="p.peran">
-                <time :datetime="p.dibuat_pada">
-                  {{ jam(p.dibuat_pada) }}
-                  <small>{{ tanggal(p.dibuat_pada) }}</small>
-                </time>
-                <div>
-                  <h3>{{ p.peran === 'pengguna' ? 'Anda' : 'Asisten' }}</h3>
-                  <p class="isi">{{ p.isi }}</p>
-                  <button
-                    v-for="r in bukti.filter((r) => r.pesan === p.id)"
-                    :key="r.nomor"
-                    type="button"
-                    class="rujuk"
-                    data-aksi="lihat-tabel"
-                    @click="lihat(r.nomor)"
-                  >
-                    Lihat tabel {{ r.nomor }}
-                  </button>
-                </div>
-              </article>
-            </template>
-          </div>
-
-          <p v-if="memproses" role="status">
-            Sedang memproses. Jawaban bisa memakan puluhan detik...
-          </p>
-          <p v-if="galatKirim" role="alert">
-            {{ uraian(galatKirim) }}
-            <RouterLink v-if="galatKirim.kode === 'tanpa_kanal'" to="/kanal">
-              Sambungkan kanal
-            </RouterLink>
-          </p>
+    <section class="obrolan" aria-labelledby="judul-pesan" :aria-busy="data.pesan.memuat">
+      <h1 id="judul-pesan">{{ judulKini }}</h1>
+      <p v-if="data.dipilih === null && !data.titipan" class="redup">
+        Pilih percakapan, atau mulai dengan satu pertanyaan.
+      </p>
+      <p v-else-if="data.dipilih === null" class="redup">
+        Pertanyaan belum dikirim. Tekan Kirim untuk memulai percakapan baru, atau pilih percakapan.
+      </p>
+      <template v-if="data.dipilih !== null">
+        <p v-if="data.pesan.memuat" role="status">Memuat pesan...</p>
+        <template v-if="data.pesan.galat">
+          <p role="alert">{{ data.pesan.galat }}</p>
+          <button type="button" data-aksi="ulang-pesan" @click="data.muatPesan">Coba lagi</button>
         </template>
 
-        <form v-if="data.dipilih !== null || data.titipan" class="lembar" @submit.prevent="kirim">
+        <div role="log" aria-label="Isi percakapan">
+          <template v-if="data.pesan.isi">
+            <p v-if="!data.pesan.isi.data.items.length" class="redup">
+              Belum ada pesan. Tanyakan tentang kanal atau video Anda.
+            </p>
+            <article v-for="p in data.pesan.isi.data.items" :key="p.id" :class="p.peran">
+              <h2 class="sr">{{ p.peran === 'pengguna' ? 'Anda' : 'Asisten' }}</h2>
+              <p class="isi">{{ p.isi }}</p>
+              <time :datetime="p.dibuat_pada">{{ kapan(p.dibuat_pada) }}</time>
+              <button
+                v-for="r in bukti.filter((r) => r.pesan === p.id)"
+                :key="r.nomor"
+                type="button"
+                class="rujuk"
+                data-aksi="lihat-tabel"
+                @click="lihat(r.nomor)"
+              >
+                Lihat tabel {{ r.nomor }}
+              </button>
+            </article>
+          </template>
+        </div>
+
+        <p v-if="memproses" role="status" class="proses">
+          <span class="pita-suara" aria-hidden="true"><i v-for="n in 12" :key="n" /></span>
+          Sedang memproses. Bisa puluhan detik.
+        </p>
+      </template>
+
+      <KotakKeadaan
+        v-if="galat && !akanDihapus"
+        :nada="galat.kode === 'tanpa_kanal' ? 'netral' : 'gagal'"
+        :judul="judulGalat(galat)"
+      >
+        <p role="alert">{{ uraian(galat) }}</p>
+        <template v-if="galat.kode === 'tanpa_kanal'" #aksi>
+          <RouterLink to="/kanal" class="btn go">Sambungkan kanal YouTube</RouterLink>
+        </template>
+        <template v-else-if="galat.kode === 'ai_tidak_tersedia' && galatKirim" #aksi>
+          <button type="button" class="btn" data-aksi="ulang-kirim" @click="kirim">
+            Coba lagi
+          </button>
+        </template>
+      </KotakKeadaan>
+      <KotakKeadaan v-else-if="terkunci" nada="gagal" :judul="terkunci.judul">
+        <p role="note">{{ terkunci.isi }}</p>
+      </KotakKeadaan>
+
+      <form @submit.prevent="kirim">
+        <div class="bidang">
           <label for="pertanyaan">Pertanyaan</label>
           <textarea
             id="pertanyaan"
             v-model="teks"
             name="isi"
-            rows="3"
+            rows="2"
             :maxlength="MAKS"
             :readonly="memproses"
             aria-describedby="hitung-huruf"
-            placeholder="Misalnya: video mana yang paling banyak ditonton belakangan ini?"
+            placeholder="Tanya soal kanalmu"
             @keydown.ctrl.enter.prevent="kirim"
           ></textarea>
           <small id="hitung-huruf">
-            {{ angka(teks.length) }} / {{ angka(MAKS) }} huruf. Ctrl+Enter untuk mengirim.
+            {{ angka(teks.length) }} dari {{ angka(MAKS) }} huruf · Ctrl+Enter untuk kirim
           </small>
-          <p v-if="tertutup" role="note">
-            Chat belum bisa dipakai: kuota habis atau layanan AI belum siap.
-          </p>
-          <p v-else-if="data.mengirim !== null && !memproses" role="note">
-            Menunggu jawaban di percakapan lain sebelum bisa mengirim lagi.
-          </p>
-          <button type="submit" :disabled="!bolehKirim || data.sibuk">Kirim</button>
-        </form>
-      </section>
-
-      <div v-if="bukti.length" class="bukti">
-        <div
-          v-for="r in bukti"
-          :id="`tabel-${r.nomor}`"
-          :key="r.nomor"
-          class="geser"
-          tabindex="0"
-          role="region"
-          :aria-label="`Tabel ${r.nomor}. ${tanggalDiTeks(r.tabel.judul)}`"
-        >
-          <table>
-            <caption>
-              {{
-                `Tabel ${r.nomor}. ${tanggalDiTeks(r.tabel.judul)}`
-              }}
-            </caption>
-            <thead>
-              <tr>
-                <th v-for="(k, j) in r.tabel.kolom" :key="j" scope="col">{{ namaKolom(k) }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(baris, j) in r.tabel.baris" :key="j">
-                <td
-                  v-for="(nilai, n) in baris"
-                  :key="n"
-                  :class="{ utuh: r.tabel.kolom[n] !== 'Judul' }"
-                >
-                  {{ sel(nilai, r.tabel.kolom[n]) }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
         </div>
+        <p v-if="data.mengirim !== null && !memproses" role="note">
+          Menunggu jawaban di percakapan lain sebelum bisa mengirim lagi.
+        </p>
+        <div class="antara">
+          <p v-if="data.kuota.galat" role="alert">
+            {{ data.kuota.galat }}
+            <button type="button" data-aksi="ulang-kuota" @click="data.muatKuota">Coba lagi</button>
+          </p>
+          <p v-else-if="kuota" data-uji="kuota" class="mono kuota">
+            Sisa {{ sisa(kuota.harian) }} dari {{ angka(kuota.harian.batas) }} hari ini ·
+            {{ sisa(kuota.bulanan) }} dari {{ angka(kuota.bulanan.batas) }} bulan ini
+          </p>
+          <p v-else role="status">Memuat kuota...</p>
+          <button type="submit" class="btn go" :disabled="!bolehKirim || data.sibuk">
+            Kirim<IkonGaris nama="kirim" :ukuran="18" />
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <aside v-if="bukti.length" class="bukti" aria-labelledby="judul-bukti">
+      <h2 id="judul-bukti">Bukti</h2>
+      <p class="redup">Asal angka di jawaban.</p>
+      <div
+        v-for="r in bukti"
+        :id="`tabel-${r.nomor}`"
+        :key="r.nomor"
+        class="geser"
+        tabindex="0"
+        role="region"
+        :aria-label="`Tabel ${r.nomor}. ${tanggalDiTeks(r.tabel.judul)}`"
+      >
+        <table>
+          <caption>
+            {{
+              `Tabel ${r.nomor}. ${tanggalDiTeks(r.tabel.judul)}`
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th v-for="(k, j) in r.tabel.kolom" :key="j" scope="col">{{ namaKolom(k) }}</th>
+            </tr>
+          </thead>
+          <tbody class="mono">
+            <tr v-for="(baris, j) in r.tabel.baris" :key="j">
+              <td
+                v-for="(nilai, n) in baris"
+                :key="n"
+                :class="{ utuh: r.tabel.kolom[n] !== 'Judul' }"
+              >
+                {{ sel(nilai, r.tabel.kolom[n]) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-    </div>
+    </aside>
+
+    <DialogHapus
+      v-if="akanDihapus"
+      :judul="akanDihapus.judul"
+      kepala="Hapus percakapan?"
+      tombol="Hapus percakapan"
+      :galat="data.galatAksi?.pesan"
+      :mengirim="data.sibuk"
+      @batal="akanDihapus = undefined"
+      @hapus="hapus"
+    >
+      "{{ akanDihapus.judul }}" beserta pesannya akan dihapus. Kuota tidak kembali.
+    </DialogHapus>
   </main>
 </template>
 
 <style scoped>
-.kolom {
-  display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
-  gap: 1rem;
-  align-items: start;
+.tanya {
+  display: flex;
+  align-items: stretch;
+  padding: 0;
+  min-height: calc(100vh - 78px);
 }
-.kolom.berbukti {
-  grid-template-columns: 13rem minmax(0, 1fr) minmax(0, 34rem);
+.daftar,
+.obrolan,
+.bukti {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
-.bukti table {
-  font-size: 0.9rem;
+.daftar {
+  width: 300px;
+  flex: none;
+  padding: 40px 24px;
 }
-.bukti th,
-.bukti td {
-  padding-inline: 0.45rem;
+.obrolan {
+  flex: 1;
+  gap: 20px;
+  padding: 40px 56px;
+  border-left: 1px solid var(--hair);
+}
+.bukti {
+  width: 420px;
+  flex: none;
+  gap: 14px;
+  padding: 40px 24px;
+  background: var(--paper);
+}
+.antara {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+h1,
+h2,
+h1 + p,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 1.9rem;
+  overflow-wrap: anywhere;
+}
+.daftar h2,
+.bukti h2 {
+  font-size: 19px;
+}
+.redup {
+  color: var(--mut);
+}
+ul {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+li {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--hair);
+}
+li.aktif {
+  background: var(--paper);
+  box-shadow: inset 6px 0 0 var(--lime);
+}
+.judul {
+  flex: 1;
+  display: block;
+  min-width: 0;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 0;
+  text-align: left;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.judul b,
+.judul small {
+  display: block;
+}
+.silang {
+  width: 44px;
+  padding: 0;
+  border: 0;
+}
+.semua {
+  display: none;
+}
+[role='log'] {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+article {
+  max-width: 560px;
+  overflow-wrap: anywhere;
+}
+article.pengguna {
+  align-self: flex-end;
+  max-width: 85%;
+  text-align: right;
+}
+.isi {
+  white-space: pre-wrap;
+}
+.asisten .isi {
+  font-size: 18px;
+}
+.pengguna .isi {
+  padding: 12px 18px;
+  background: var(--ink);
+  color: var(--bg);
+  text-align: left;
+  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+}
+time {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.rujuk {
+  padding: 0;
+  margin-right: 1rem;
+  border: 0;
+  text-decoration: underline;
+}
+.proses {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pita-suara {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+}
+.pita-suara i {
+  width: 3px;
+  height: 40%;
+  background: currentColor;
+  animation: denyut 0.9s ease-in-out infinite alternate;
+}
+.pita-suara i:nth-child(3n) {
+  animation-delay: -0.3s;
+}
+.pita-suara i:nth-child(3n + 1) {
+  animation-delay: -0.6s;
+}
+@keyframes denyut {
+  to {
+    height: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pita-suara i {
+    animation: none;
+  }
+}
+.keadaan {
+  margin: 0;
+}
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+.bidang {
+  margin: 0;
+}
+.bidang small {
+  font-weight: 400;
+}
+.kuota {
+  font-size: 13px;
+  color: var(--mut);
+}
+form [type='submit'] {
+  margin-left: auto;
+}
+table {
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+}
+th,
+td {
+  padding: 12px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+thead th {
+  border-bottom: 2px solid var(--ink);
+}
+tr > :first-child {
+  padding-left: 0;
+  text-align: left;
 }
 td.utuh {
   white-space: nowrap;
 }
-/* Di bawah 1200px tabel pindah ke bawah pesan agar tidak terpotong. */
-@media (max-width: 1199px) and (min-width: 1001px) {
-  .kolom.berbukti {
-    grid-template-columns: 13rem minmax(0, 1fr);
-  }
-  .bukti {
-    grid-column: 2;
-  }
-}
-h2 {
-  font-size: 1.05rem;
-  margin: 0 0 0.5rem;
-}
-.daftar > button {
-  width: 100%;
-  margin-bottom: 0.6rem;
-}
-li.kartu {
-  padding: 0.35rem 0.5rem;
-}
-li.aktif {
-  border-color: var(--fokus);
-  box-shadow: 0 0 0 2px var(--fokus);
-}
-li .judul {
-  display: block;
-  width: 100%;
-  text-align: left;
-  border: 0;
-  padding: 0.25rem 0;
-  font: 600 1rem/1.2 var(--sempit);
-}
-li small {
-  display: block;
-}
-li [data-aksi='hapus'] {
-  font-size: 0.85rem;
-  padding: 0.2rem 0.6rem;
-  margin-top: 0.25rem;
-}
-.konfirmasi button {
-  margin-right: 0.5rem;
-}
-.obrolan {
-  min-width: 0;
-}
-[role='log'] {
-  background: var(--kertas);
-  border: 1px solid var(--bingkai);
-  border-radius: var(--sudut);
-}
-[role='log']:empty {
-  display: none;
-}
-[role='log'] > p {
-  padding: 0 1rem;
-}
-article {
-  display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr);
-  border-bottom: 1px solid var(--garis);
-  overflow-wrap: anywhere;
-}
-article:last-child {
-  border-bottom: 0;
-}
-time {
-  font: 0.9rem var(--sempit);
-  padding: 0.8rem 0.5rem;
-  color: var(--redup);
-}
-time small {
-  display: block;
-}
-article > div {
-  padding: 0.6rem 1rem 0.8rem;
-  border-left: 1px solid var(--garis);
-}
-article h3 {
-  font-size: 0.9rem;
-  color: var(--redup);
-  margin: 0;
-}
-article.pengguna .isi {
+caption {
   font-weight: 600;
-}
-.isi {
-  white-space: pre-wrap;
-  margin: 0.2rem 0;
-}
-.rujuk {
-  border: 0;
-  background: none;
-  padding: 0;
-  margin-right: 1rem;
-  color: var(--fokus);
-  text-decoration: underline;
-}
-form {
-  margin-top: 0.75rem;
-}
-form label {
-  display: block;
-}
-textarea {
-  display: block;
-  width: 100%;
-}
-form button {
-  display: block;
-  margin: 0.5rem 0 0 auto;
-}
-.bukti {
-  min-width: 0;
 }
 .geser {
   overflow-x: auto;
-  margin-bottom: 1rem;
-}
-caption {
-  background: var(--kopi);
-  color: var(--kertas);
-  padding: 0.45rem 0.7rem;
-  font: 600 0.95rem var(--sempit);
 }
 
-@media (max-width: 1000px) {
-  .kolom,
-  .kolom.berbukti {
-    grid-template-columns: minmax(0, 1fr);
+/* Di bawah 1200px bukti pindah ke bawah pesan agar tidak terpotong. */
+@media (max-width: 1199px) {
+  .tanya {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    align-content: start;
   }
-  /* Percakapan berjajar ke samping agar pesan tidak terdorong jauh ke bawah. */
-  .daftar ul {
+  .daftar {
+    width: auto;
+    grid-row: span 2;
+  }
+  .obrolan {
+    padding: 32px 24px;
+  }
+  .bukti {
+    width: auto;
+    grid-column: 2;
+  }
+}
+@media (max-width: 700px) {
+  .tanya {
     display: flex;
-    overflow-x: auto;
-    gap: 0.5rem;
-    padding: 2px 2px 0.5rem;
+    flex-direction: column;
+    padding: 0;
   }
-  .daftar li {
-    flex: 0 0 13rem;
-    margin: 0;
+  .daftar,
+  .obrolan,
+  .bukti {
+    padding: 24px 18px;
   }
-  article {
-    grid-template-columns: 4.2rem minmax(0, 1fr);
+  .obrolan {
+    flex: none;
+    border-left: 0;
+    border-top: 1px solid var(--hair);
+  }
+  ul.ringkas li:not(.aktif),
+  .halaman.ringkas {
+    display: none;
+  }
+  .semua {
+    display: inline-flex;
+    margin-top: 8px;
   }
 }
 </style>
