@@ -231,7 +231,7 @@ async function pakaiJudul(judul: string) {
     <p v-else-if="data.membuat">Menunggu draf lain selesai dibuat.</p>
     <p v-if="entri.galat.paket" role="alert">{{ entri.galat.paket }}</p>
 
-    <p v-if="!isi">Belum ada paket terbit.</p>
+    <KotakKeadaan v-if="!isi" judul="Belum ada paket terbit." />
     <form v-else class="hasil" data-form="isi-paket" @submit.prevent="simpan">
       <div v-if="entri.bentrok.paket" data-uji="bentrok">
         <p role="alert">
