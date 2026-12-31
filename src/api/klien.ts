@@ -279,7 +279,26 @@ export interface HasilKirim {
   kuota: Kuota
 }
 
-/** Jawaban chat bisa puluhan detik. */
+export interface Usulan {
+  tanggal: string
+  judul: string
+  ide_id: number | null
+  asal: 'ide' | 'baru'
+  alasan: string | null
+}
+
+export interface KeadaanRencana {
+  /** Senin minggu rencana. */
+  minggu: string
+  sisa_buat: number
+  /** false bila model tidak dikonfigurasi. */
+  tersedia: boolean
+  rencana: { id: number; status: 'usul' | 'disetujui'; usulan: Usulan[] } | null
+}
+
+export type IsianUsulan = Pick<Usulan, 'tanggal' | 'judul' | 'ide_id'>
+
+/** Jawaban model (chat, usul rencana) bisa puluhan detik. */
 const BATAS_KIRIM_MS = 240_000
 
 export class GalatApi extends Error {
@@ -672,6 +691,37 @@ function hasilKirim(nilai: unknown): nilai is HasilKirim {
   return objek(nilai) && pesan(nilai.pertanyaan) && pesan(nilai.jawaban) && kuota(nilai.kuota)
 }
 
+function usulan(nilai: unknown): nilai is Usulan {
+  return (
+    objek(nilai) &&
+    typeof nilai.tanggal === 'string' &&
+    typeof nilai.judul === 'string' &&
+    angkaAtauKosong(nilai.ide_id) &&
+    (nilai.asal === 'ide' || nilai.asal === 'baru') &&
+    teksAtauKosong(nilai.alasan)
+  )
+}
+
+function keadaanRencana(nilai: unknown): nilai is KeadaanRencana {
+  if (!objek(nilai)) return false
+  const { rencana: r } = nilai
+  return (
+    typeof nilai.minggu === 'string' &&
+    typeof nilai.sisa_buat === 'number' &&
+    typeof nilai.tersedia === 'boolean' &&
+    (r === null ||
+      (objek(r) &&
+        typeof r.id === 'number' &&
+        (r.status === 'usul' || r.status === 'disetujui') &&
+        Array.isArray(r.usulan) &&
+        r.usulan.every(usulan)))
+  )
+}
+
+function daftarKalender(nilai: unknown): nilai is { items: KalenderItem[] } {
+  return objek(nilai) && Array.isArray(nilai.items) && nilai.items.every(kalenderItem)
+}
+
 let belumMasuk = () => {}
 
 /** Dipanggil tiap server menjawab 401, misalnya saat sesi habis. */
@@ -800,4 +850,9 @@ export const api = {
   kirimPesan: (id: number, isi: string) =>
     mintaDengan('POST', `/percakapan/${id}/pesan`, hasilKirim, meta, { isi }, BATAS_KIRIM_MS),
   kuota: () => minta('GET', '/kuota', kuota),
+  rencana: () => minta('GET', '/rencana', keadaanRencana),
+  buatRencana: () =>
+    mintaDengan('POST', '/rencana', keadaanRencana, meta, undefined, BATAS_KIRIM_MS),
+  setujuiRencana: (id: number, usulan: IsianUsulan[]) =>
+    minta('POST', `/rencana/${id}/setujui`, daftarKalender, { usulan }),
 }
