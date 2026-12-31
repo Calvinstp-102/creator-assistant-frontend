@@ -72,6 +72,7 @@ const bulanKosong = data({ items: [], terpotong: false, momen: [], target: null 
 function server(lain: Record<string, Jawaban> = {}) {
   const rute: Record<string, Jawaban> = {
     'GET /saya': data(orang),
+    'GET /kalender/tertunggak': data({ items: [], terpotong: false }),
     'GET /kanal': data([aktif]),
     [R]: angkaData(ringkasan),
     [V]: angkaData(video),
@@ -235,7 +236,8 @@ describe('dashboard', () => {
     const { halaman } = await buka()
     const tagihan = halaman.get('[data-bagian="tagihan"]').text().replace(/\s+/g, ' ')
 
-    expect(halaman.get('h1').text()).toBe('Rabu, 30 Desember 2026')
+    expect(halaman.get('h1').text()).toBe('Dashboard')
+    expect(halaman.get('[data-bagian="hari"]').text()).toBe('Rabu, 30 Desember 2026')
     expect(tagihan).toContain('Edit "Servis AC" lewat tenggat (29 Desember 2026).')
     expect(tagihan).toContain('Unggah "Servis AC" jatuh hari ini.')
     expect(halaman.get('.hari .strip').classes()).toContain('lewat')
