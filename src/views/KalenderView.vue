@@ -26,7 +26,7 @@ type Dialog =
 const dialog = ref<Dialog>()
 const mengirim = ref(false)
 /** Pesan ditampilkan di dekat tombol yang ditekan: dialog hapus, atau baris episode (ID-nya). */
-const galat = ref<{ di: number | 'hapus'; pesan: string }>()
+const galat = ref<{ di: string; pesan: string }>()
 
 const hariIni = computed(() => hariIniDi(akun.pengguna?.zona_waktu))
 
@@ -81,7 +81,7 @@ async function pindah(senin: string, keMinggu = false) {
 }
 
 /** true bila berhasil. */
-async function jalankan(di: number | 'hapus', aksi: () => Promise<void>): Promise<boolean> {
+async function jalankan(di: string, aksi: () => Promise<void>): Promise<boolean> {
   mengirim.value = true
   galat.value = undefined
   const berhasil = await aksi().then(
@@ -95,7 +95,7 @@ async function jalankan(di: number | 'hapus', aksi: () => Promise<void>): Promis
   return berhasil
 }
 
-async function hapus(id: number) {
+async function hapus(id: string) {
   if (!(await jalankan('hapus', () => data.hapus(id)))) return
   tutupDialog()
   // Tombol pembuka dialog ikut hilang bersama itemnya.
