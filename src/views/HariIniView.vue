@@ -10,6 +10,7 @@ import {
   type Ringkasan,
   type Tunggakan,
 } from '../api/klien'
+import AsalYoutube from '../components/AsalYoutube.vue'
 import IkonGaris from '../components/IkonGaris.vue'
 import PitaKerja from '../components/PitaKerja.vue'
 import { angka, jamMenit, NAMA_TAHAP, tanggalData, tanggalLengkap } from '../format'
@@ -433,6 +434,7 @@ onUnmounted(episode.tutup)
           </p>
         </div>
         <p v-else>Target belum diatur. <RouterLink to="/pengaturan">Atur target</RouterLink></p>
+        <p v-if="target" class="kecil">Dihitung dari jadwalmu, bukan dari YouTube.</p>
       </div>
 
       <div class="kanal">
@@ -489,6 +491,7 @@ onUnmounted(episode.tutup)
               </p>
             </template>
           </template>
+          <AsalYoutube />
         </template>
       </div>
     </section>
