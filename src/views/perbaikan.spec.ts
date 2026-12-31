@@ -255,13 +255,15 @@ describe('ganti sandi', () => {
     const { halaman, kiriman } = await isi('lain-sama-sekali')
 
     expect(kiriman).toEqual({})
-    expect(halaman.get('[role="alert"]').text()).toBe('Ulangan sandi baru tidak sama.')
+    expect(halaman.get('[data-form="sandi"] [role="alert"]').text()).toBe(
+      'Ulangan sandi baru tidak sama.',
+    )
   })
 
   it('menampilkan galat server', async () => {
     const galat: Jawaban = [422, { kode: 'validasi_gagal', pesan: 'Sandi sekarang salah.' }]
     const { halaman } = await isi('sandi-baru-123', galat)
 
-    expect(halaman.get('[role="alert"]').text()).toBe('Sandi sekarang salah.')
+    expect(halaman.get('[data-form="sandi"] [role="alert"]').text()).toBe('Sandi sekarang salah.')
   })
 })
