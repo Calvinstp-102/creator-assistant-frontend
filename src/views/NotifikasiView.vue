@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { pesanGalat, type Notifikasi } from '../api/klien'
 import NavHalaman from '../components/NavHalaman.vue'
-import { NAMA_TAHAP, tanggalData, waktuZona } from '../format'
+import { angka, NAMA_TAHAP, tanggalData, waktuZona } from '../format'
 import { useAkunStore } from '../stores/akun'
 import { useNotifikasiStore } from '../stores/notifikasi'
 
@@ -54,6 +54,30 @@ function isi(n: Notifikasi): { teks: string; tujuan: string; tautan: string } {
         teks: `Ide "${n.data.judul}" sudah ${n.data.hari} hari tidak disentuh.`,
         tujuan: '/ide',
         tautan: 'Buka bank ide',
+      }
+    case 'momen_dekat':
+      return {
+        teks: `${n.data.nama} jatuh pada ${tanggalData(n.data.tanggal)}${
+          n.data.perkiraan ? ' (perkiraan)' : ''
+        }. ${
+          n.data.hari_lagi === 0
+            ? 'Pengingat dibuat pada harinya.'
+            : `Masih ${n.data.hari_lagi} hari saat pengingat dibuat, bisa jadi bahan episode.`
+        }`,
+        tujuan: '/kalender',
+        tautan: 'Buka kalender',
+      }
+    case 'target_belum':
+      return {
+        teks: `Target ${n.data.periode === 'minggu' ? 'mingguan' : 'bulanan'}: ${angka(n.data.terbit)} dari ${angka(n.data.target)} episode sudah terbit saat pengingat dibuat. Periodenya sampai ${tanggalData(n.data.sampai)}, pelan-pelan saja.`,
+        tujuan: '/kalender',
+        tautan: 'Buka kalender',
+      }
+    case 'tonggak_subscriber':
+      return {
+        teks: `Selamat! Kanal Anda sudah mencapai ${angka(n.data.jumlah)} subscriber.`,
+        tujuan: '/dashboard',
+        tautan: 'Buka dashboard',
       }
   }
 }
