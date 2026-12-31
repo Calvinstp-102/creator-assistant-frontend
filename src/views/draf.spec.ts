@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
@@ -68,6 +68,7 @@ const keadaan = (lain: object = {}) =>
 function server(lain: Record<string, Jawaban> = {}) {
   const rute: Record<string, Jawaban> = {
     'GET /saya': data(orang),
+    'GET /kalender/tertunggak': data({ items: [], terpotong: false }),
     'GET /notifikasi?halaman=1': data({
       items: [],
       halaman: 1,
@@ -294,21 +295,40 @@ describe('kerangka', () => {
     await halaman.get('[name="pembuka"]').setValue('Halo semua. Apa kabar?')
     await klik('[data-aksi="rekam"]')
 
-    const layar = halaman.get('dialog')
+    // Di body, bukan di dalam bangku yang disembunyikan di layar sempit.
+    const layar = new DOMWrapper(document.querySelector('dialog')!)
+    expect(layar.element.parentElement).toBe(document.body)
+    const maju = async () => {
+      await layar.get('[data-aksi="maju-kartu"]').trigger('click')
+      await flushPromises()
+    }
     expect(layar.text()).toContain('1 dari 6')
     expect(layar.get('p').text()).toBe('Halo semua.')
 
     await layar.trigger('keydown', { key: 'ArrowLeft' })
     expect(layar.get('p').text()).toBe('Halo semua.')
-    await klik('[data-aksi="maju-kartu"]')
+    await maju()
     await layar.trigger('keydown', { key: 'ArrowRight' })
     expect(layar.get('p').text()).toBe('Sejak 2019')
-    await klik('[data-aksi="maju-kartu"]')
+    await maju()
     expect(layar.text()).toContain('cek angka ini: 3000')
 
-    await klik('[data-aksi="tutup-rekam"]')
-    expect(halaman.find('dialog').exists()).toBe(false)
+    await layar.get('[data-aksi="tutup-rekam"]').trigger('click')
+    expect(document.querySelector('dialog')).toBeNull()
     expect(halaman.text()).toContain('Ada ubahan yang belum disimpan.')
+    halaman.unmount()
+  })
+  it('tanpa tamu dan daftar kosong: bagian daftar disembunyikan', async () => {
+    const bahan = { ...kerangka.bahan, ada_tamu: false, tamu: null }
+    const tanpa = { ...kerangka, bahan, isi: { ...kerangka.isi, daftar: [] } }
+    server({ 'GET /kalender/7/draf': keadaan({ kerangka: tanpa }) })
+    const { halaman, klik } = await buka()
+
+    expect(halaman.find('[name="daftar"]').exists()).toBe(false)
+    await klik('[data-aksi="salin-semua"]')
+    expect(disalin[0]).toContain('Penutup')
+    expect(disalin[0]).not.toContain('Poin bahasan')
+    halaman.unmount()
   })
   it('membuat, menyunting, menyimpan, dan menyalin sebagai teks biasa', async () => {
     const { kiriman } = server({
