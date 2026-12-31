@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory, type RouterHistory, type RouteRecordRaw } from 'vue-router'
+import { POLA_UUID } from './api/klien'
 import { useAkunStore } from './stores/akun'
 import ChatView from './views/ChatView.vue'
 import EpisodeView from './views/EpisodeView.vue'
@@ -28,7 +29,7 @@ const routes: RouteRecordRaw[] = [
     // Alamat lama ?episode=ID (tautan tersimpan) dialihkan ke halaman episode.
     beforeEnter: (tujuan) => {
       const id = tujuan.query.episode
-      return typeof id === 'string' && /^\d+$/.test(id)
+      return typeof id === 'string' && POLA_UUID.test(id)
         ? { path: `/episode/${id}`, replace: true }
         : true
     },
