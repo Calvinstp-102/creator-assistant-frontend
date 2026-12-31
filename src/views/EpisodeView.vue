@@ -10,7 +10,7 @@ import DrafPaket from '../components/DrafPaket.vue'
 import KotakKeadaan from '../components/KotakKeadaan.vue'
 import TabPersiapan from '../components/TabPersiapan.vue'
 import TabSesudah from '../components/TabSesudah.vue'
-import { angka, NAMA_STATUS, NAMA_TAHAP } from '../format'
+import { angka, NAMA_STATUS, NAMA_TAHAP, tanggalLengkap } from '../format'
 import { hariIniDi, selisihHari, strip } from '../jadwal'
 import { useAkunStore } from '../stores/akun'
 import { useDrafStore } from '../stores/draf'
@@ -119,9 +119,6 @@ const tanda = computed(() => {
   return { nada: 'soft', ikon: '○', teks: NAMA_STATUS[i.status] }
 })
 
-const tanggalHari = (iso: string) =>
-  new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'full', timeZone: 'UTC' })
-
 /** Tamu hanya dibaca dari bahan kerangka yang tersimpan. */
 const tamu = computed(() => {
   const bahan = server.value?.kerangka?.bahan
@@ -134,10 +131,10 @@ const keterangan = computed(() => {
   const i = item.value
   if (!i) return ''
   let kapan = 'Belum ada tanggal'
-  if (i.terbit_pada) kapan = `Terbit ${tanggalHari(i.terbit_pada)}`
+  if (i.terbit_pada) kapan = `Terbit ${tanggalLengkap(i.terbit_pada)}`
   else if (i.jadwal_pada) {
     const awalan = i.status === 'batal' ? 'Dulu dijadwalkan' : 'Dijadwalkan'
-    kapan = `${awalan} ${tanggalHari(i.jadwal_pada)}`
+    kapan = `${awalan} ${tanggalLengkap(i.jadwal_pada)}`
   }
   return tamu.value ? `${kapan} · ${tamu.value}` : kapan
 })
@@ -158,6 +155,7 @@ async function hapus() {
   galatHapus.value = ''
   try {
     await kalender.hapus(id)
+    kalender.fokusJadwal = true
     await router.replace('/kalender')
   } catch (e) {
     galatHapus.value = pesanGalat(e)
