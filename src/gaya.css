@@ -1,0 +1,301 @@
+/* Arah A "Papan Strip": papan hangat, strip kertas. Tanpa aset atau font dari luar. */
+:root {
+  --papan: #eaddc8;
+  --rel: #d6c0a0;
+  --kertas: #fffaf1;
+  --kertas2: #f6ebd9;
+  --tinta: #2c1c15;
+  --kopi: #4a2b1c;
+  --redup: #624a3b;
+  --garis: #a78b6d;
+  --bingkai: #7b5a43;
+  --kunyit: #f2b441;
+  --merah: #9f1c0b;
+  --fokus: #0b5c66;
+  --batang: #a5744b;
+  --menu-teks: #ecdcc8;
+  --sudut: 6px;
+  --sempit:
+    'Bahnschrift SemiCondensed', 'Bahnschrift', 'Roboto Condensed', 'Arial Narrow', sans-serif;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--papan);
+  color: var(--tinta);
+  font:
+    16px/1.45 'Segoe UI',
+    Roboto,
+    system-ui,
+    sans-serif;
+}
+
+main {
+  max-width: 1440px;
+  margin: auto;
+  padding: 1.25rem;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--sempit);
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 1rem 0 0.5rem;
+}
+h1 {
+  font-size: 1.75rem;
+  margin-top: 0;
+}
+h2 {
+  font-size: 1.25rem;
+}
+h3 {
+  font-size: 1.1rem;
+}
+h4 {
+  font-size: 1rem;
+}
+p {
+  margin: 0.5rem 0;
+}
+
+a {
+  color: var(--fokus);
+}
+small,
+.kecil {
+  font-size: 0.84rem;
+  color: var(--redup);
+}
+
+button,
+select,
+textarea,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  background: var(--kertas);
+  border: 1px solid var(--bingkai);
+  border-radius: var(--sudut);
+  padding: 0.45rem 0.8rem;
+  min-height: 44px;
+}
+button:hover:not(:disabled) {
+  background: var(--kertas2);
+}
+button.utama,
+button[type='submit'] {
+  background: var(--kopi);
+  border-color: var(--kopi);
+  color: var(--kertas);
+}
+button.utama:hover:not(:disabled),
+button[type='submit']:hover:not(:disabled) {
+  background: var(--tinta);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+input:not([type='checkbox'], [type='radio']),
+select,
+textarea {
+  background: #fff;
+  border: 1px solid var(--bingkai);
+  border-radius: var(--sudut);
+  padding: 0.45rem 0.6rem;
+  max-width: 100%;
+}
+input:not([type='checkbox'], [type='radio']),
+select {
+  min-height: 44px;
+}
+[readonly] {
+  background: var(--kertas2) !important;
+}
+input[type='checkbox'],
+input[type='radio'] {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0 0.35rem 0 0;
+  vertical-align: text-bottom;
+  accent-color: var(--kopi);
+  flex: none;
+}
+
+fieldset {
+  border: 1px solid var(--garis);
+  border-radius: var(--sudut);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  background: var(--kertas);
+  border: 1px solid var(--bingkai);
+}
+th,
+td {
+  border-top: 1px solid var(--garis);
+  padding: 0.5rem 0.7rem;
+  text-align: left;
+}
+thead th {
+  font-family: var(--sempit);
+  background: var(--kertas2);
+}
+caption {
+  text-align: left;
+  padding: 0.4rem 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+/* Keadaan memuat, catatan, dan galat: sama di semua layar. */
+[role='status'],
+[role='note'],
+[role='alert'] {
+  border-left: 5px solid var(--kunyit);
+  background: var(--kertas);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--sudut);
+}
+[role='alert'] {
+  border-left-color: var(--merah);
+  color: var(--merah);
+  font-weight: 600;
+}
+
+/* Kepala halaman: judul di kiri, keterangan atau tombol di kanan. */
+.kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  margin-bottom: 1rem;
+}
+.kepala p {
+  max-width: 62ch;
+  margin: 0.25rem 0 0;
+}
+
+.merah {
+  color: var(--merah);
+  font-weight: 600;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 1000px) {
+  main {
+    padding: 0.8rem 0.7rem 5.5rem;
+  }
+  h1 {
+    font-size: 1.45rem;
+  }
+}
+
+/* Lembar: kertas untuk formulir. Kartu: strip kertas untuk satu benda dalam daftar. */
+.lembar,
+.kartu {
+  background: var(--kertas);
+  border: 1px solid var(--bingkai);
+  border-radius: var(--sudut);
+  padding: 0.75rem 1rem;
+  margin: 0 0 0.75rem;
+  overflow-wrap: anywhere;
+}
+.kartu {
+  border-left: 9px solid var(--kopi);
+  box-shadow: 0 2px 0 var(--rel);
+}
+.lembar > :first-child,
+.kartu > :first-child {
+  margin-top: 0;
+}
+.lembar label:not(.pilih) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-bottom: 0.6rem;
+}
+label.pilih {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+}
+ul.daftar-kartu {
+  list-style: none;
+  padding: 0;
+}
+.tombol-baris {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+button.bahaya {
+  background: var(--kertas);
+  border-color: var(--merah);
+  color: var(--merah);
+  font-weight: 600;
+}
+button.bahaya:hover:not(:disabled) {
+  background: var(--merah);
+  color: #fff;
+}
+a.tombol {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--sudut);
+  background: var(--kopi);
+  color: var(--kertas);
+  text-decoration: none;
+}
+.konfirmasi {
+  border: 1px dashed var(--merah);
+  border-radius: var(--sudut);
+  padding: 0.25rem 0.75rem 0.75rem;
+  margin-top: 0.5rem;
+}
+
+/* Halaman sebelum masuk: satu lembar di tengah. */
+main.pintu {
+  max-width: 26rem;
+  padding-top: 3rem;
+}
+.merek-pintu {
+  font: 600 1.1rem var(--sempit);
+  border-bottom: 4px solid var(--kunyit);
+  padding-bottom: 0.4rem;
+  margin-bottom: 1rem;
+}
