@@ -45,12 +45,12 @@ async function tutup() {
 
 <style scoped>
 .bidang.berubah {
-  border-left: 5px solid var(--kunyit);
+  border-left: 5px solid var(--lime);
   padding-left: 0.5rem;
 }
 .nama {
   margin: 0;
-  font: 600 1rem/1.2 var(--sempit);
+  font: 600 1rem/1.2 var(--huruf);
 }
 .baca {
   display: block;
@@ -66,7 +66,7 @@ async function tutup() {
   cursor: text;
 }
 .baca:hover:not(:disabled) {
-  border-color: var(--garis);
+  border-color: var(--hair);
 }
 .tanda {
   display: block;
