@@ -315,6 +315,11 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+@media (min-width: 1101px) {
+  main {
+    padding: 40px 56px;
+  }
+}
 section {
   margin-top: 2rem;
 }
