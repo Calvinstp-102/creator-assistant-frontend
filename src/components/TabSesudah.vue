@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Tab Sesudah terbit: video YouTube, angka hari ke-1 dan ke-7, lalu klip dan bagikan.
 import { computed } from 'vue'
-import { angka, tanggalData, waktuZona } from '../format'
+import { angka, jamMenit, tanggalData, waktuZona } from '../format'
+import { tanggalPendek } from '../jadwal'
 import { useAkunStore } from '../stores/akun'
 import { useEpisodeStore } from '../stores/episode'
 import { useKalenderStore } from '../stores/kalender'
@@ -9,7 +10,7 @@ import NavHalaman from './NavHalaman.vue'
 
 const BARIS = [
   ['views', 'Penayangan'],
-  ['menit_ditonton', 'Waktu tonton (menit)'],
+  ['menit_ditonton', 'Waktu tonton'],
   ['sub_masuk', 'Subscriber didapat'],
 ] as const
 
@@ -150,14 +151,17 @@ const judulVideo = (judul: string | null) => judul ?? 'Video tanpa judul'
             <tr>
               <th scope="col">Angka</th>
               <th v-for="h in hari" :key="h.nama" scope="col">
-                {{ h.nama }} ({{ h.isi ? tanggalData(h.isi.tanggal, 'short') : '-' }})
+                {{ h.nama }}
+                <template v-if="h.isi"><br />{{ tanggalPendek(h.isi.tanggal) }}</template>
               </th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="[kunci, nama] in BARIS" :key="kunci">
               <th scope="row">{{ nama }}</th>
-              <td v-for="h in hari" :key="h.nama" class="mono">{{ angka(h.isi?.[kunci]) }}</td>
+              <td v-for="h in hari" :key="h.nama" class="mono">
+                {{ (kunci === 'menit_ditonton' ? jamMenit : angka)(h.isi?.[kunci]) }}
+              </td>
             </tr>
           </tbody>
         </table>
