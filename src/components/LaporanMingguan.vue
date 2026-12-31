@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import KotakKeadaan from './KotakKeadaan.vue'
+import KotakGagal from './KotakGagal.vue'
+import KeadaanMemuat from './KeadaanMemuat.vue'
 import { onMounted } from 'vue'
 import type { Laporan } from '../api/klien'
 import { angka, jamMenit, rentangTanggal, tanggalData, waktuZona } from '../format'
@@ -36,14 +39,16 @@ onMounted(data.buka)
 
 <template>
   <div :aria-busy="data.daftar.memuat">
-    <p v-if="data.daftar.memuat" role="status">Memuat laporan...</p>
-    <template v-if="data.daftar.galat">
-      <p role="alert">{{ data.daftar.galat }}</p>
-      <button type="button" data-aksi="ulang" @click="data.muat">Coba lagi</button>
-    </template>
+    <KeadaanMemuat v-if="data.daftar.memuat">Memuat laporan...</KeadaanMemuat>
+    <KotakGagal
+      v-if="data.daftar.galat"
+      judul="Laporan gagal dimuat"
+      :pesan="data.daftar.galat"
+      @ulang="data.muat"
+    />
 
     <template v-if="data.daftar.isi">
-      <p v-if="data.daftar.isi.meta.kecukupan === 'kosong'">Belum ada laporan.</p>
+      <KotakKeadaan v-if="data.daftar.isi.meta.kecukupan === 'kosong'" judul="Belum ada laporan." />
       <template v-else>
         <p v-if="data.daftar.isi.meta.data_sampai" class="kecil">
           Laporan terbaru memuat data sampai tanggal
