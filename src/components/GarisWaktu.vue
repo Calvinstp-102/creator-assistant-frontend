@@ -2,7 +2,7 @@
 // Yang harus dikerjakan: 15 hari di sekitar hari ini, satu strip per episode.
 import { computed } from 'vue'
 import type { Target } from '../api/klien'
-import { angka, tanggalData } from '../format'
+import { angka, NAMA_STATUS, tanggalData } from '../format'
 import { potong, tambahHari, tanggalPendek, type Potong, type Strip } from '../jadwal'
 import SelStrip from './SelStrip.vue'
 
@@ -70,7 +70,7 @@ const kolomHariIni = computed(() => hari.value.indexOf(props.hariIni))
         <RouterLink
           v-for="(b, i) in baris"
           :key="b.s.item.id"
-          to="/kalender"
+          :to="{ path: '/kalender', query: { episode: b.s.item.id } }"
           class="strip"
           :class="{ lewat: b.s.lewat }"
           :style="{
@@ -80,7 +80,7 @@ const kolomHariIni = computed(() => hari.value.indexOf(props.hariIni))
             '--kol': b.p.ukuran.map((u) => `minmax(0, ${u}fr)`).join(' '),
           }"
         >
-          <SelStrip :judul="b.s.item.judul" :sel="b.p.sel" />
+          <SelStrip :judul="b.s.item.judul" :status="NAMA_STATUS[b.s.item.status]" :sel="b.p.sel" />
         </RouterLink>
       </div>
       <p v-if="target" data-bagian="target">
