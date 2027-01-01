@@ -575,11 +575,13 @@ h1 {
 }
 .sorot {
   padding: 0 10px;
+  border-radius: var(--sudut-tag);
   color: var(--di-terang);
   box-decoration-break: clone;
 }
 .sorot.coral {
   background: var(--coral);
+  color: var(--di-coral);
 }
 .sorot.lime {
   background: var(--lime);
@@ -599,6 +601,7 @@ h1 {
   gap: 12px;
   padding: 0;
   border: 0;
+  border-radius: var(--sudut-kecil);
   font-weight: 400;
   text-align: left;
 }
@@ -669,7 +672,7 @@ h1 {
 :deep(.siapkan) {
   display: inline-block;
   padding: 12px 0;
-  color: var(--lime);
+  color: var(--aksen-pita);
   font-weight: 600;
 }
 .siapkan-hp {
@@ -750,6 +753,7 @@ form {
   padding: 8px 8px 8px 20px;
   background: var(--paper);
   border-bottom: 3px solid var(--ink);
+  border-radius: var(--sudut-kartu);
 }
 label {
   font-size: 14px;
