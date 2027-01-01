@@ -2,10 +2,7 @@ import type { ModulApp } from '../../global/app'
 import { useDashboardStore } from './stores/dashboard'
 import { useSusunanStore } from './stores/susunan'
 
-export const modulDashboard: ModulApp = {
-  nama: 'dashboard',
-  // Laporan mingguan dan Sambungan dibuka dari tab halaman Data.
-  menu: [{ ke: '/', nama: 'Data', ikon: 'kanal', urut: 1, juga: ['/kanal'] }],
+export default {
   pasang: () => {
     const angka = useDashboardStore()
     const susunan = useSusunanStore()
@@ -17,4 +14,4 @@ export const modulDashboard: ModulApp = {
       belumDisimpan: () => susunan.berubah,
     }
   },
-}
+} satisfies ModulApp
