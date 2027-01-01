@@ -5,7 +5,7 @@ try {
   const pilihan = localStorage.getItem('tema')
   if (pilihan === 'terang' || pilihan === 'gelap') document.documentElement.dataset.tema = pilihan
   const simpanan = localStorage.getItem('desain')
-  if (['pita', 'koran-data', 'warung-pop', 'klasik'].includes(simpanan)) desain = simpanan
+  if (['pita', 'koran-data', 'warung-pop'].includes(simpanan)) desain = simpanan
 } catch {
   // Penyimpanan diblokir: desain default, mode ikut sistem.
 }
