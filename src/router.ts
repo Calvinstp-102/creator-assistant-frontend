@@ -7,9 +7,12 @@ import HariIniView from './views/HariIniView.vue'
 import IdeView from './views/IdeView.vue'
 import KalenderView from './views/KalenderView.vue'
 import KanalView from './views/KanalView.vue'
+import KetentuanView from './views/KetentuanView.vue'
 import MasukView from './views/MasukView.vue'
 import NotifikasiView from './views/NotifikasiView.vue'
 import PengaturanView from './views/PengaturanView.vue'
+import PersetujuanView from './views/PersetujuanView.vue'
+import PrivasiView from './views/PrivasiView.vue'
 import RencanaView from './views/RencanaView.vue'
 import StatusView from './views/StatusView.vue'
 import UndanganView from './views/UndanganView.vue'
@@ -38,6 +41,9 @@ const routes: RouteRecordRaw[] = [
   { path: '/pengaturan', component: PengaturanView, meta: { perluMasuk: true } },
   { path: '/masuk', component: MasukView },
   { path: '/undangan', component: UndanganView },
+  { path: '/privasi', component: PrivasiView },
+  { path: '/ketentuan', component: KetentuanView },
+  { path: '/persetujuan', component: PersetujuanView, meta: { perluMasuk: true } },
   { path: '/status', component: StatusView },
   { path: '/kanal', component: KanalView, meta: { perluMasuk: true } },
   { path: '/akun', redirect: '/pengaturan' },
@@ -50,9 +56,14 @@ export function buatRouter(history: RouterHistory) {
   router.beforeEach(async (tujuan) => {
     if (!tujuan.meta.perluMasuk && tujuan.path !== '/masuk') return true
 
-    const sudah = await useAkunStore().pastikan()
-    if (tujuan.meta.perluMasuk) return sudah || '/masuk'
-    return sudah ? '/' : true
+    const akun = useAkunStore()
+    const sudah = await akun.pastikan()
+    if (!tujuan.meta.perluMasuk) return sudah ? '/' : true
+    if (!sudah) return '/masuk'
+
+    // Sebelum setuju hanya halaman persetujuan (dan halaman publik) yang terbuka.
+    if (akun.pengguna?.perlu_setuju) return tujuan.path === '/persetujuan' || '/persetujuan'
+    return tujuan.path === '/persetujuan' ? '/' : true
   })
 
   return router
