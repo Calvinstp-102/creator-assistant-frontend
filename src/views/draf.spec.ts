@@ -11,7 +11,14 @@ import { useDrafStore } from '../stores/draf'
 import { useKalenderStore } from '../stores/kalender'
 
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
-const orang = { id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
+const orang = {
+  id: u(1),
+  nama: 'Ani',
+  email: 'ani@example.com',
+  zona_waktu: 'Asia/Jakarta',
+  perlu_setuju: false,
+  versi_ketentuan: 1,
+}
 const episode = (id: number, judul: string) => ({
   id: u(id),
   judul,
