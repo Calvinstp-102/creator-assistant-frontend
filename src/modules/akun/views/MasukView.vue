@@ -38,7 +38,14 @@ async function kirim() {
       <h1>Masuk</h1>
       <label class="bidang">
         Email
-        <input v-model="email" type="email" name="email" autocomplete="username" required />
+        <input
+          v-model="email"
+          type="email"
+          name="email"
+          autocomplete="username"
+          placeholder="nama@contoh.id"
+          required
+        />
       </label>
       <label class="bidang">
         Sandi
