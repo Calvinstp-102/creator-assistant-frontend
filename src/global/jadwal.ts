@@ -1,13 +1,13 @@
 // Garis waktu episode. Semua tanggal berbentuk YYYY-MM-DD dan dihitung sebagai UTC.
-import type { ItemBulan } from './api'
+import type { ItemBulan, KalenderItem } from './api'
 import { modulAktif } from './app'
+import { NAMA_STATUS, NAMA_TAHAP, tanggalData } from './format'
 
 /** Item tertunggak dari bulan mana pun, ditambahkan tanpa menggandakan yang sudah ada. */
 export function gabung(items: ItemBulan[], tertunggak: ItemBulan[]): ItemBulan[] {
   const ada = new Set(items.map((i) => i.id))
   return [...items, ...tertunggak.filter((i) => !ada.has(i.id))]
 }
-import { NAMA_TAHAP } from './format'
 
 const HARI_MS = 86_400_000
 
@@ -89,6 +89,35 @@ export function strip(item: ItemBulan, hariIni: string): Strip {
   }
   sel.sort((a, b) => a.tanggal.localeCompare(b.tanggal))
   return { item, sel, usai, lewat: sel.some((s) => s.keadaan === 'telat') }
+}
+
+export interface Tanda {
+  nada: 'lime' | 'coral' | 'soft'
+  ikon: string
+  teks: string
+}
+
+/** Label keadaan episode: yang paling mendesak dulu. */
+export function tandaEpisode(item: ItemBulan, hariIni: string): Tanda {
+  if (item.status === 'terbit') return { nada: 'lime', ikon: '✓', teks: 'Terbit' }
+  if (item.status === 'batal') return { nada: 'soft', ikon: '✕', teks: 'Batal' }
+  const tahap = strip(item, hariIni).sel.filter((s) => s.kunci !== 'terbit')
+  const nama = (kunci: string) => NAMA_TAHAP[kunci as keyof typeof NAMA_TAHAP]
+  const telat = tahap.find((s) => s.keadaan === 'telat')
+  if (telat) {
+    const lewat = selisihHari(telat.tanggal, hariIni)
+    return { nada: 'coral', ikon: '▲', teks: `${nama(telat.kunci)} telat ${lewat} hari` }
+  }
+  const kini = tahap.find((s) => s.keadaan === 'kini')
+  if (kini) return { nada: 'lime', ikon: '●', teks: `${nama(kini.kunci)} jatuh tempo hari ini` }
+  return { nada: 'soft', ikon: '○', teks: NAMA_STATUS[item.status] }
+}
+
+export function keteranganJadwal(item: KalenderItem): string {
+  if (item.terbit_pada) return `Terbit ${tanggalData(item.terbit_pada)}`
+  if (!item.jadwal_pada) return 'Belum ada tanggal'
+  const awalan = item.status === 'batal' ? 'Dulu dijadwalkan' : 'Dijadwalkan'
+  return `${awalan} ${tanggalData(item.jadwal_pada)}`
 }
 
 /** Senin dari minggu yang memuat tanggal itu. */
