@@ -1,6 +1,7 @@
-import { u } from '../uji'
+import { u } from './'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api } from './klien'
+import { api as apiAkun } from '../modules/akun/api'
+import { api as apiKanal } from '../modules/kanal/api'
 
 const json = (status: number, isi: object) => new Response(JSON.stringify(isi), { status })
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
@@ -33,7 +34,7 @@ describe('klien', () => {
   it('mengambil cookie dulu lalu mengirim header CSRF yang sudah didekode', async () => {
     const tiruan = pasang(csrf('abc%3D'), () => json(200, { data: orang, meta }))
 
-    await api.masuk({ email: orang.email, sandi: 'x' })
+    await apiAkun.masuk({ email: orang.email, sandi: 'x' })
 
     expect(tiruan.mock.calls[0]?.[0]).toBe('/api/csrf')
     expect(tiruan.mock.calls[1]?.[1]).toMatchObject({
@@ -50,7 +51,7 @@ describe('klien', () => {
       () => new Response(null, { status: 204 }),
     )
 
-    await api.keluar()
+    await apiAkun.keluar()
 
     expect(tiruan.mock.calls[2]?.[1]).toMatchObject({ headers: { 'X-XSRF-TOKEN': 'baru' } })
   })
@@ -60,12 +61,12 @@ describe('klien', () => {
     const tolak = () => json(419, { kode: 'sesi_kedaluwarsa', pesan: 'Sesi berakhir.' })
     pasang(tolak, csrf('baru'), tolak)
 
-    await expect(api.keluar()).rejects.toMatchObject({ status: 419 })
+    await expect(apiAkun.keluar()).rejects.toMatchObject({ status: 419 })
   })
 
   it('menolak bentuk kanal yang tidak dikenal', async () => {
     pasang(() => json(200, { data: [{ id: u(1), status: 'aneh' }], meta }))
 
-    await expect(api.kanal()).rejects.toMatchObject({ kode: 'respons_tidak_dikenal' })
+    await expect(apiKanal.kanal()).rejects.toMatchObject({ kode: 'respons_tidak_dikenal' })
   })
 })
