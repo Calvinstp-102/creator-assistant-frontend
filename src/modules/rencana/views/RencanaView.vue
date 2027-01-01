@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from 'vue'
-import KotakKeadaan from '../components/KotakKeadaan.vue'
-import { rentangTanggal, tanggalData } from '../format'
-import { hariIniDi, tambahHari } from '../jadwal'
-import { useAkunStore } from '../stores/akun'
+import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
+import { rentangTanggal, tanggalData } from '../../../global/format'
+import { hariIniDi, tambahHari } from '../../../global/jadwal'
+import { useAkunStore } from '../../akun/stores/akun'
 import { useRencanaStore } from '../stores/rencana'
 
 const toko = useRencanaStore()
