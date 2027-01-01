@@ -500,6 +500,7 @@ li.aktif {
   min-height: 60px;
   padding: 10px 14px;
   border: 0;
+  border-radius: var(--sudut-kecil);
   text-align: left;
   font-weight: 400;
   overflow-wrap: anywhere;
