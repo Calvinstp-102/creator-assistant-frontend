@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { api, type Berhalaman, type Laporan, type MetaData } from '../api/klien'
-import { awal, pemuat, type Bagian } from './pemuat'
+import { type Berhalaman, type MetaData } from '../../../global/api'
+import { api, type Laporan } from '../api'
+import { awal, pemuat, type Bagian } from '../../../global/pemuat'
 
 export const useLaporanStore = defineStore('laporan', () => {
   const halaman = ref(1)
@@ -17,7 +18,7 @@ export const useLaporanStore = defineStore('laporan', () => {
     return muat()
   }
 
-  /** Dipanggil App.vue saat akun berganti. */
+  /** Dipanggil global/app.vue saat akun berganti. */
   function kosongkan(): void {
     halaman.value = 1
     isi.kosongkan()
