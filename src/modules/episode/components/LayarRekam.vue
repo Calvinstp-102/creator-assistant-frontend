@@ -141,7 +141,7 @@ header .tag {
 p {
   margin: 0;
   font-family: var(--lebar);
-  font-stretch: 140%;
+  font-stretch: var(--regang);
   font-weight: 800;
   font-size: clamp(1.8rem, 5.4vw, 4.4rem);
   line-height: 1.15;
