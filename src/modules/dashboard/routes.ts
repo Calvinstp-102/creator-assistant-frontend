@@ -1,8 +1,10 @@
 import { bingkai } from '../../global/bingkai'
 import App from './app.vue'
-import DataView from './views/DataView.vue'
+import AngkaView from './views/AngkaView.vue'
+import BerandaView from './views/BerandaView.vue'
 
-export const ruteDashboard = bingkai(App, [
-  { path: '/', component: DataView, meta: { perluMasuk: true } },
+export default bingkai(App, [
+  { path: '/', component: BerandaView, meta: { perluMasuk: true } },
+  { path: '/angka', component: AngkaView, meta: { perluMasuk: true } },
   { path: '/dashboard', redirect: '/' },
 ])
