@@ -61,8 +61,8 @@ const {
       <section class="pita" aria-labelledby="judul-episode">
         <div class="pad">
           <div class="antara">
-            <RouterLink to="/kalender" class="balik">
-              <span aria-hidden="true">‹</span> Jadwal
+            <RouterLink to="/episode" class="balik">
+              <span aria-hidden="true">‹</span> Episode
             </RouterLink>
             <div class="alat">
               <button
@@ -172,9 +172,9 @@ main.episode {
 .luar,
 .pad,
 .tab {
-  max-width: 1440px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 32px 56px;
+  padding: 32px clamp(16px, 4vw, 48px);
 }
 .luar {
   padding-top: 24px;
@@ -212,16 +212,11 @@ main.episode {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-.tag.coral {
-  background: var(--coral);
-  color: var(--di-coral);
-}
 .tag.soft {
   background: var(--tapeline);
 }
 h1 {
   margin: 0.5rem 0 0.25rem;
-  font-size: clamp(22px, 2.8vw, 34px);
 }
 .sub {
   margin: 0;
@@ -254,14 +249,8 @@ h1 {
   overflow-wrap: anywhere;
 }
 @media (max-width: 700px) {
-  .luar,
-  .pad {
-    padding-left: 14px;
-    padding-right: 14px;
-  }
-  .tab {
-    padding-left: 14px;
-    padding-right: 14px;
+  .isi {
+    padding-top: 20px;
   }
   .tab a {
     flex-basis: 40%;
