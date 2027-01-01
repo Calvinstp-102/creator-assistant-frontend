@@ -10,5 +10,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Uji kontras membaca isi berkas token; bawaan Vitest mengosongkan CSS.
+    css: { include: [/global\/tema\//] },
   },
 })
