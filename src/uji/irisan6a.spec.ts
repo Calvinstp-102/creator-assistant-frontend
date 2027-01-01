@@ -149,7 +149,7 @@ describe('halaman ide', () => {
       [`DELETE /ide/${u(7)}`]: [204],
     })
     const { halaman, klik, kirim } = await buka('/ide')
-    expect(halaman.get('nav a[href="/ide"]').text()).toBe('Ide')
+    expect(halaman.get('header nav a[aria-current="page"]').text()).toBe('Episode')
 
     await halaman.get('[name="judul"]').setValue('Baru')
     await kirim('form')
@@ -476,7 +476,7 @@ describe('detail episode', () => {
     const { halaman, router, klik } = await buka(`/episode/${u(5)}`)
     expect(minta.filter((m) => m.startsWith('GET /kalender?'))).toEqual([])
     expect(halaman.get('#judul-episode').text()).toBe('Episode soto')
-    expect(halaman.get('header nav a[aria-current="page"]').text()).toBe('Jadwal')
+    expect(halaman.get('header nav a[aria-current="page"]').text()).toBe('Episode')
     await klik('[data-tab="paket"]')
     expect(router.currentRoute.value.query).toEqual({ tab: 'paket' })
     expect(halaman.get('[data-tab="paket"]').attributes('aria-current')).toBe('step')
