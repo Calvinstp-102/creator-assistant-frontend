@@ -131,7 +131,7 @@ describe('Hari ini', () => {
     server()
     const { halaman, teks } = await buka()
 
-    expect(halaman.get('h1').text().replace(/\s+/g, ' ')).toBe(
+    expect(halaman.get('[data-bagian="kalimat"]').text().replace(/\s+/g, ' ')).toBe(
       'Ani, editan “Servis AC” ketinggalan.',
     )
     expect(teks()).toContain('Telat 2 hari')
@@ -194,7 +194,7 @@ describe('Hari ini', () => {
     server({ 'GET /kalender/bulan?bulan=2027-01': bulan([nanti]) })
     const { halaman } = await buka()
 
-    expect(halaman.get('h1').text()).toContain('semuanya')
+    expect(halaman.get('[data-bagian="kalimat"]').text()).toContain('semuanya')
     expect(halaman.find('[role="checkbox"]').exists()).toBe(false)
   })
 
@@ -217,7 +217,7 @@ describe('Hari ini', () => {
     expect(teks()).toContain('Jadwal gagal.')
     expect(teks()).toContain('Kanal gagal.')
     expect(halaman.find('[data-aksi="ulang-jadwal"]').exists()).toBe(true)
-    expect(halaman.find('h1').exists()).toBe(false)
+    expect(halaman.find('[data-bagian="kalimat"]').exists()).toBe(false)
   })
 
   it('memberi tahu kanal terputus', async () => {
