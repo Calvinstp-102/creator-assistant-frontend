@@ -1,4 +1,4 @@
-import { u } from './'
+import { modulSaya, u } from './'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -67,6 +67,7 @@ const terbit = { status: 'terbit', terbit_pada: '2026-12-20' }
 function server(lain: Record<string, Jawaban> = {}) {
   const rute: Record<string, Jawaban> = {
     'GET /saya': data(orang),
+    'GET /modul': data(modulSaya()),
     'GET /kalender/tertunggak': data({ items: [], terpotong: false }),
     'GET /notifikasi?halaman=1': data(
       { items: [], halaman: 1, total_halaman: 1, total: 0, belum_dibaca: 0 },
@@ -129,8 +130,11 @@ async function buka(alamat: string) {
 }
 
 const detail = (urutan: number) => `[aria-labelledby="judul-daftar"] li:nth-child(${urutan})`
-/** Kembali ke Kalender: tautan di kepala episode, lalu sub-tabnya. */
-const keJadwal = ['.balik', '.tab-episode a[href="/kalender"]']
+/** Kembali ke Kalender: tautan di kepala episode, lalu sub menunya. */
+const keJadwal = ['.balik', 'header nav a[href="/kalender"]']
+/** Kelompok menu yang ditandai, lalu halamannya. */
+const menuKini = (halaman: Awaited<ReturnType<typeof buka>>['halaman']) =>
+  halaman.findAll('header nav [aria-current]').map((m) => m.text())
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T03:00:00Z') })
@@ -149,7 +153,7 @@ describe('halaman ide', () => {
       [`DELETE /ide/${u(7)}`]: [204],
     })
     const { halaman, klik, kirim } = await buka('/ide')
-    expect(halaman.get('header nav a[aria-current="page"]').text()).toBe('Episode')
+    expect(menuKini(halaman)).toEqual(['Episode', 'Ide tersimpan'])
 
     await halaman.get('[name="judul"]').setValue('Baru')
     await kirim('form')
@@ -476,7 +480,7 @@ describe('detail episode', () => {
     const { halaman, router, klik } = await buka(`/episode/${u(5)}`)
     expect(minta.filter((m) => m.startsWith('GET /kalender?'))).toEqual([])
     expect(halaman.get('#judul-episode').text()).toBe('Episode soto')
-    expect(halaman.get('header nav a[aria-current="page"]').text()).toBe('Episode')
+    expect(menuKini(halaman)).toEqual(['Episode', 'Daftar episode'])
     await klik('[data-tab="paket"]')
     expect(router.currentRoute.value.query).toEqual({ tab: 'paket' })
     expect(halaman.get('[data-tab="paket"]').attributes('aria-current')).toBe('step')
@@ -574,7 +578,7 @@ describe('notifikasi baru', () => {
       'Tahap Potong klip untuk episode "Sambal" bertenggat 3 Januari 2027.',
     )
     expect(halaman.text()).toContain('Ide "Soto" sudah 30 hari tidak disentuh.')
-    expect(halaman.findAll('li a').map((a) => a.attributes('href'))).toEqual([
+    expect(halaman.findAll('main li a').map((a) => a.attributes('href'))).toEqual([
       `/episode/${u(4)}`,
       '/ide',
     ])
@@ -614,7 +618,7 @@ describe('notifikasi baru', () => {
     })
     const { halaman } = await buka('/notifikasi')
 
-    expect(halaman.findAll('li a').map((a) => a.attributes('href'))).toEqual([
+    expect(halaman.findAll('main li a').map((a) => a.attributes('href'))).toEqual([
       '/kalender',
       '/kalender',
       '/ide',
