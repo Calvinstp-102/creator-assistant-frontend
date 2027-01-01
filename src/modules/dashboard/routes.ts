@@ -1,8 +1,8 @@
 import { bingkai } from '../../global/bingkai'
 import App from './app.vue'
-import HariIniView from './views/HariIniView.vue'
+import DataView from './views/DataView.vue'
 
 export const ruteDashboard = bingkai(App, [
-  { path: '/', component: HariIniView, meta: { perluMasuk: true } },
+  { path: '/', component: DataView, meta: { perluMasuk: true } },
   { path: '/dashboard', redirect: '/' },
 ])
