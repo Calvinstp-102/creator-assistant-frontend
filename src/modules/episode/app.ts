@@ -5,7 +5,6 @@ import { useIdeStore } from './stores/ide'
 
 export const modulEpisode: ModulApp = {
   nama: 'episode',
-  menu: [{ ke: '/ide', nama: 'Ide', ikon: 'ide', urut: 3 }],
   pasang: () => {
     const episode = useEpisodeStore()
     const ide = useIdeStore()
