@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { pesanGalat } from '../api/klien'
+import CentangSetuju from '../components/CentangSetuju.vue'
 import PintuMasuk from '../components/PintuMasuk.vue'
 import { useAkunStore } from '../stores/akun'
 
@@ -11,10 +12,12 @@ const router = useRouter()
 const token = useRoute().hash.slice(1)
 const nama = ref('')
 const sandi = ref('')
+const setuju = ref(false)
 const galat = ref('')
 const mengirim = ref(false)
 
 async function kirim() {
+  if (!setuju.value) return
   mengirim.value = true
   galat.value = ''
   await akun.terimaUndangan(token, nama.value, sandi.value).then(
@@ -50,6 +53,7 @@ async function kirim() {
           required
         />
       </label>
+      <CentangSetuju v-model="setuju" />
       <p v-if="galat" role="alert">{{ galat }}</p>
       <button type="submit" class="btn go" :disabled="mengirim">Buat akun</button>
     </form>
