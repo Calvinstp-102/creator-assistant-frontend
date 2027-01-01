@@ -4,14 +4,14 @@ import { useRencanaStore } from './stores/rencana'
 
 export const modulRencana: ModulApp = {
   nama: 'rencana',
-  // Halaman episode dibuka dari Jadwal.
+  // Ide, rencana, dan halaman episode dibuka dari kalender.
   menu: [
     {
       ke: '/kalender',
-      nama: 'Jadwal',
+      nama: 'Episode',
       ikon: 'jadwal',
       urut: 2,
-      juga: ['/rencana'],
+      juga: ['/rencana', '/ide'],
       awalan: '/episode/',
     },
   ],
