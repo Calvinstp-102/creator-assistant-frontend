@@ -357,6 +357,8 @@ h1 {
   padding: 20px;
   background: var(--paper);
   border-top: 10px solid var(--lime);
+  border-radius: var(--sudut-kartu);
+  box-shadow: var(--bayang);
 }
 .catat h2 {
   margin-top: 0;
@@ -377,7 +379,7 @@ h1 {
   display: inline-flex;
   flex-wrap: wrap;
   border: 2px solid var(--ink);
-  border-radius: 2px;
+  border-radius: var(--sudut-tombol);
   margin-bottom: 16px;
 }
 .seg button {
