@@ -1,10 +1,15 @@
 <script setup lang="ts">
 // Dialog tambah atau ubah episode. Pasang dengan v-if dan :key agar isiannya selalu baru.
 import { ref, watch } from 'vue'
-import { pesanGalat, STATUS_KALENDER, type KalenderItem, type StatusKalender } from '../api/klien'
-import { NAMA_STATUS } from '../format'
+import {
+  pesanGalat,
+  STATUS_KALENDER,
+  type KalenderItem,
+  type StatusKalender,
+} from '../../../global/api'
+import { NAMA_STATUS } from '../../../global/format'
 import { useKalenderStore } from '../stores/kalender'
-import DialogBingkai from './DialogBingkai.vue'
+import DialogBingkai from '../../../global/components/DialogBingkai.vue'
 
 const props = defineProps<{
   /** Tanpa item berarti menambah. */
