@@ -190,10 +190,6 @@ const {
 </template>
 
 <style scoped>
-main {
-  max-width: 960px;
-  padding-top: 2.5rem;
-}
 .simpan {
   margin-bottom: 2rem;
 }
@@ -277,10 +273,5 @@ h3 {
 .target .bidang {
   width: 180px;
   margin-bottom: 0;
-}
-@media (max-width: 700px) {
-  main {
-    padding-top: 1.5rem;
-  }
 }
 </style>
