@@ -1,5 +1,5 @@
-// Halaman Data: susunan boleh beda per desain, permintaan dan nilainya tidak.
-import { u } from '.'
+// Beranda dan Angka: susunan boleh beda per desain, permintaan dan nilainya tidak.
+import { modulSaya, u } from '.'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,10 +7,8 @@ import { createMemoryHistory } from 'vue-router'
 import App from '../global/app.vue'
 import { buatRouter } from '../global/routes'
 import { DESAIN, pilihDesain, type Desain } from '../global/tema'
-import { MODUL } from '../modules'
-import { SUSUNAN } from '../modules/dashboard/susunan'
+import { ANGKA, BERANDA } from '../modules/dashboard/susunan'
 
-const AWAL = { ...MODUL }
 const KUNCI_DESAIN = Object.keys(DESAIN) as Desain[]
 const meta = { data_sampai: '2026-12-28', kecukupan: 'cukup' }
 
@@ -111,6 +109,8 @@ const RUTE: Record<string, unknown> = {
 }
 
 let diminta: string[] = []
+/** Isi GET /modul. */
+let modul = modulSaya()
 
 // Halaman uji sebelumnya ikut bereaksi saat desain diganti, jadi dilepas dulu.
 enableAutoUnmount(afterEach)
@@ -118,16 +118,17 @@ enableAutoUnmount(afterEach)
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T03:00:00Z') })
   diminta = []
+  modul = modulSaya()
   vi.stubGlobal('fetch', (async (alamat) => {
     const jalur = String(alamat).replace('/api', '')
     diminta.push(jalur)
+    if (jalur === '/modul') return new Response(JSON.stringify({ data: modul, meta }))
     return jalur in RUTE
       ? new Response(JSON.stringify({ data: RUTE[jalur], meta }))
       : new Response(JSON.stringify({ kode: 'x', pesan: 'Server sibuk.' }), { status: 500 })
   }) satisfies typeof fetch)
 })
 afterEach(() => {
-  Object.assign(MODUL, AWAL)
   pilihDesain('sederhana')
   vi.unstubAllGlobals()
   vi.useRealTimers()
@@ -155,19 +156,43 @@ const isiKartu = (halaman: Halaman) =>
 const urutan = (halaman: Halaman) =>
   halaman.findAll('[data-kartu]').map((k) => k.attributes('data-kartu'))
 
-describe('halaman Data di tiap desain', () => {
+/** Kartu Beranda lalu Angka, supaya keduanya diperiksa sekaligus. */
+const HALAMAN = [
+  { nama: 'Beranda', alamat: '/', susunan: BERANDA, jumlah: 8 },
+  { nama: 'Angka', alamat: '/angka', susunan: ANGKA, jumlah: 4 },
+]
+const PER_DESAIN = HALAMAN.flatMap((h) => KUNCI_DESAIN.map((kunci) => ({ ...h, kunci })))
+
+describe('Beranda dan Angka di tiap desain', () => {
   it('memanggil endpoint yang sama, sekali saja, dan menampilkan nilai yang sama', async () => {
     const hasil = []
     for (const kunci of KUNCI_DESAIN) {
       pilihDesain(kunci)
       diminta = []
-      const { halaman } = await buka()
-      hasil.push({ kunci, diminta: [...diminta].sort(), isi: isiKartu(halaman) })
-      halaman.unmount()
+      const beranda = await buka('/')
+      const dariBeranda = [...diminta].sort()
+      const isi = isiKartu(beranda.halaman)
+      beranda.halaman.unmount()
+
+      diminta = []
+      const angka = await buka('/angka')
+      hasil.push({
+        kunci,
+        diminta: dariBeranda,
+        diAngka: [...diminta].sort(),
+        isi: { ...isi, ...isiKartu(angka.halaman) },
+      })
+      angka.halaman.unmount()
     }
 
     const acuan = hasil[0]!
+    expect(Object.keys(acuan.isi)).toHaveLength(12)
     expect(new Set(acuan.diminta).size).toBe(acuan.diminta.length)
+    expect(new Set(acuan.diAngka).size).toBe(acuan.diAngka.length)
+    expect(acuan.diAngka).toEqual(
+      expect.arrayContaining(Object.keys(RUTE).filter((a) => a.startsWith('/kanal'))),
+    )
+    expect(acuan.diAngka.filter((a) => /^\/(kalender|susunan)/.test(a))).toEqual([])
     expect(acuan.diminta).toEqual(
       expect.arrayContaining(Object.keys(RUTE).filter((a) => /^\/(kanal|kalender)/.test(a))),
     )
@@ -181,19 +206,31 @@ describe('halaman Data di tiap desain', () => {
     expect(acuan.isi.target).toContain('bukan dari YouTube')
     for (const h of hasil) {
       expect(h.diminta, h.kunci).toEqual(acuan.diminta)
+      expect(h.diAngka, h.kunci).toEqual(acuan.diAngka)
       expect(h.isi, h.kunci).toEqual(acuan.isi)
     }
   })
 
-  it.each(KUNCI_DESAIN)('%s: tiap kartu dipasang sekali dan barisnya penuh', async (kunci) => {
-    pilihDesain(kunci)
-    const { halaman } = await buka()
-    const susunan = SUSUNAN[kunci].flatMap((baris) => baris.flatMap((kolom) => kolom.isi))
+  it.each(PER_DESAIN)('$nama $kunci: tiap kartu dipasang sekali dan barisnya penuh', async (k) => {
+    pilihDesain(k.kunci)
+    const { halaman } = await buka(k.alamat)
+    const susunan = k.susunan[k.kunci].flatMap((baris) => baris.flatMap((kolom) => kolom.isi))
 
     expect(urutan(halaman)).toEqual(susunan)
-    expect(new Set(susunan).size).toBe(12)
-    for (const baris of SUSUNAN[kunci])
+    expect(new Set(susunan).size).toBe(k.jumlah)
+    for (const baris of k.susunan[k.kunci])
       expect(baris.reduce((jumlah, kolom) => jumlah + kolom.lebar, 0)).toBe(12)
+  })
+
+  it('periode dipilih di Angka, dan keduanya menyebut asal YouTube', async () => {
+    const beranda = (await buka('/')).halaman
+    expect(beranda.find('[data-periode]').exists()).toBe(false)
+    expect(beranda.find('.kepala-data a[href="https://www.youtube.com"]').exists()).toBe(true)
+    beranda.unmount()
+
+    const { halaman } = await buka('/angka')
+    expect(halaman.findAll('[data-periode]')).toHaveLength(3)
+    expect(halaman.find('.kepala-data a[href="https://www.youtube.com"]').exists()).toBe(true)
   })
 
   it.each(KUNCI_DESAIN)('%s: kerangkanya punya menu, pengaturan, dan mode', async (kunci) => {
@@ -201,8 +238,14 @@ describe('halaman Data di tiap desain', () => {
     const { halaman } = await buka()
 
     for (const nav of ['nav.atas', 'nav.dok']) {
-      expect(halaman.findAll(`${nav} a`).map((a) => a.text())).toEqual(['Data', 'Episode', 'Tanya'])
-      expect(halaman.get(`${nav} a[aria-current="page"]`).text()).toBe('Data')
+      expect(halaman.findAll(`${nav} .butir`).map((a) => a.text())).toEqual([
+        'Beranda',
+        'Kanal',
+        'Episode',
+        'Jadwal',
+        'Tanya',
+      ])
+      expect(halaman.get(`${nav} a[aria-current="page"]`).text()).toBe('Beranda')
     }
     expect(halaman.find('header a[href="/pengaturan"]').exists()).toBe(true)
     expect(halaman.find('header a[href="/notifikasi"]').exists()).toBe(true)
@@ -223,32 +266,31 @@ describe('halaman Data di tiap desain', () => {
   })
 
   it('tidak memasang kartu modul yang mati', async () => {
-    Object.assign(MODUL, { rencana: false, tanya: false })
-    const { halaman } = await buka()
+    modul = modulSaya({ mati: ['rencana', 'tanya'] })
+    const { halaman, router } = await buka()
+    expect(urutan(halaman)).toEqual(['pv', 'wt', 'sd', 'ts'])
 
-    expect(urutan(halaman)).toEqual(['pv', 'wt', 'sd', 'ts', 'cpv', 'cwt', 'subhari', 'video'])
+    await router.push('/angka')
+    await flushPromises()
+    expect(urutan(halaman)).toEqual(['cpv', 'cwt', 'subhari', 'video'])
     expect(diminta.filter((a) => /^\/(kalender|percakapan|kuota)/.test(a))).toEqual([])
   })
 })
 
-describe('alamat lama halaman Kanal', () => {
+describe('alamat lama', () => {
   it.each([
-    ['/kanal', '/'],
-    ['/kanal?tab=angka', '/'],
-    ['/kanal?tab=laporan', '/kanal?tab=laporan'],
-    ['/kanal?tab=sambungan', '/kanal?tab=sambungan'],
-    ['/kanal?hasil=ditolak', '/kanal?hasil=ditolak'],
-  ])('%s membuka %s', async (alamat, tujuan) => {
+    ['/kanal', '/kanal?tab=sambungan', 'Sambungan'],
+    ['/kanal?tab=angka', '/angka', 'Angka'],
+    ['/kanal?tab=laporan', '/kanal?tab=laporan', 'Laporan mingguan'],
+    ['/laporan', '/kanal?tab=laporan', 'Laporan mingguan'],
+    ['/kanal?tab=sambungan', '/kanal?tab=sambungan', 'Sambungan'],
+    ['/kanal?hasil=ditolak', '/kanal?hasil=ditolak&tab=sambungan', 'Sambungan'],
+  ])('%s membuka %s', async (alamat, tujuan, menu) => {
     const { halaman, router } = await buka(alamat)
 
     expect(router.currentRoute.value.fullPath).toBe(tujuan)
-    expect(halaman.get('nav.atas a[aria-current="page"]').text()).toBe('Data')
-  })
-
-  it('ide dan rencana tetap terjangkau dari menu Episode', async () => {
-    const { halaman } = await buka('/kalender')
-
-    for (const ke of ['/ide', '/rencana'])
-      expect(halaman.find(`main a[href="${ke}"]`).exists(), ke).toBe(true)
+    const nav = halaman.get('nav.atas')
+    expect(nav.findAll('a[aria-current="page"]').map((a) => a.text())).toEqual([menu])
+    expect(nav.get('button[aria-current]').text()).toBe('Kanal')
   })
 })
