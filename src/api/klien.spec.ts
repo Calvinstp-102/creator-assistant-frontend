@@ -4,7 +4,14 @@ import { api } from './klien'
 
 const json = (status: number, isi: object) => new Response(JSON.stringify(isi), { status })
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
-const orang = { id: u(1), nama: 'A', email: 'a@example.com', zona_waktu: 'Asia/Jakarta' }
+const orang = {
+  id: u(1),
+  nama: 'A',
+  email: 'a@example.com',
+  zona_waktu: 'Asia/Jakarta',
+  perlu_setuju: false,
+  versi_ketentuan: 1,
+}
 
 function pasang(...jawaban: (() => Response)[]) {
   const tiruan = vi.fn<typeof fetch>(async () => jawaban.shift()!())
