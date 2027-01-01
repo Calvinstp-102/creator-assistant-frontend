@@ -34,8 +34,8 @@ const ringkasan = {
   agregat: { views: 12345, menit_ditonton: 90, sub_masuk: 41, sub_keluar: 3 },
   sub_total: { nilai: 1500, tanggal: '2026-12-30' },
   harian: [
-    { tanggal: '2026-12-26', views: 10, menit_ditonton: 20 },
-    { tanggal: '2026-12-28', views: 30, menit_ditonton: null },
+    { tanggal: '2026-12-26', views: 10, menit_ditonton: 20, sub_masuk: 2, sub_keluar: 1 },
+    { tanggal: '2026-12-28', views: 30, menit_ditonton: null, sub_masuk: 0, sub_keluar: null },
   ],
 }
 const video = {
@@ -82,6 +82,7 @@ function server(lain: Record<string, Jawaban> = {}) {
     'GET /saya': data(orang),
     'GET /kalender/tertunggak': data({ items: [], terpotong: false }),
     'GET /kanal': data([aktif]),
+    'GET /susunan-widget': data({ isi: null }),
     [R]: angkaData(ringkasan),
     [V]: angkaData(video),
     'GET /kalender/bulan?bulan=2026-12': bulanKosong,
@@ -189,6 +190,24 @@ describe('angka di halaman Data', () => {
     await grafik.get('svg').trigger('focus')
     await grafik.get('svg').trigger('keydown', { key: 'Home' })
     expect(grafik.findAll('tbody tr').at(-3)!.text()).toBe('26 Des 202620 menit (0,3 jam)')
+  })
+
+  it('menggambar subscriber didapat, dan yang hilang dibaca serta masuk tabel', async () => {
+    server()
+    const { halaman } = await buka()
+    const grafik = halaman.get('[data-kartu="subhari"] figure')
+
+    expect(grafik.get('figcaption').text()).toBe('Subscriber didapat per hari')
+    expect(grafik.findAll('rect')).toHaveLength(2)
+    expect(
+      grafik
+        .findAll('tbody tr')
+        .at(-3)!
+        .findAll('td')
+        .map((s) => s.text()),
+    ).toEqual(['2', '1'])
+    await grafik.get('svg').trigger('focus')
+    expect(grafik.get('[aria-live]').text()).toBe('28 Desember 2026: 0. Subscriber hilang: -')
   })
 
   it('menandai hari terbit dari video menurut tanggal terbit', async () => {
