@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { api, type HalamanNotifikasi } from '../api/klien'
-import { awal, pemuat, type Bagian } from './pemuat'
+import { api, type HalamanNotifikasi } from '../api'
+import { awal, pemuat, type Bagian } from '../../../global/pemuat'
 
 export const useNotifikasiStore = defineStore('notifikasi', () => {
   const halaman = ref(1)
@@ -11,7 +11,7 @@ export const useNotifikasiStore = defineStore('notifikasi', () => {
 
   const muat = () => isi.muat(() => api.notifikasi(halaman.value))
 
-  /** Dipanggil App.vue saat akun berganti. */
+  /** Dipanggil global/app.vue saat akun berganti. */
   function kosongkan(): void {
     halaman.value = 1
     isi.kosongkan()
