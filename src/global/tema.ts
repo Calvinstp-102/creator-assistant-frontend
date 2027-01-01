@@ -41,12 +41,8 @@ export const DESAIN = {
   pita: 'Pita',
   'koran-data': 'Koran data',
   'warung-pop': 'Warung pop',
-  klasik: 'Klasik',
 } as const
 export type Desain = keyof typeof DESAIN
-
-/** Desain yang pitanya gelap di kedua mode. */
-export const PITA_GELAP: readonly Desain[] = ['pita', 'klasik']
 
 const KUNCI_DESAIN = 'desain'
 
