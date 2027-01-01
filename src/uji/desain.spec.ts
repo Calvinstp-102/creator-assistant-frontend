@@ -43,17 +43,11 @@ async function bukaPengaturan() {
 }
 
 describe('pilihan desain', () => {
-  it('memakai Sederhana untuk pengguna baru, dan menawarkan lima desain', async () => {
+  it('memakai Sederhana untuk pengguna baru, dan menawarkan empat desain', async () => {
     const halaman = await bukaPengaturan()
     const tombol = halaman.findAll('[data-desain-pilih]')
 
-    expect(tombol.map((t) => t.text())).toEqual([
-      'Sederhana',
-      'Pita',
-      'Koran data',
-      'Warung pop',
-      'Klasik',
-    ])
+    expect(tombol.map((t) => t.text())).toEqual(['Sederhana', 'Pita', 'Koran data', 'Warung pop'])
     expect(akar.dataset.desain).toBe('sederhana')
     expect(halaman.get('[data-desain-pilih="sederhana"]').attributes('aria-pressed')).toBe('true')
   })
@@ -76,13 +70,17 @@ describe('pilihan desain', () => {
     expect(akar.dataset.desain).toBe('warung-pop')
   })
 
-  it.each(['neon', '', 'toString'])('jatuh ke Sederhana untuk nilai rusak %j', async (rusak) => {
-    localStorage.setItem('desain', rusak)
-    const { desain } = await import('../global/tema')
+  // 'klasik' pernah bisa dipilih, jadi masih mungkin tersimpan.
+  it.each(['klasik', 'neon', '', 'toString'])(
+    'jatuh ke Sederhana untuk nilai lama atau rusak %j',
+    async (rusak) => {
+      localStorage.setItem('desain', rusak)
+      const { desain } = await import('../global/tema')
 
-    expect(desain.value).toBe('sederhana')
-    expect(akar.dataset.desain).toBe('sederhana')
-  })
+      expect(desain.value).toBe('sederhana')
+      expect(akar.dataset.desain).toBe('sederhana')
+    },
+  )
 
   it('tetap bisa dipilih saat penyimpanan diblokir', async () => {
     blokirPenyimpanan()
@@ -107,9 +105,11 @@ describe('tema-awal.js', () => {
   })
 
   it('memasang Sederhana untuk nilai rusak atau penyimpanan diblokir', () => {
-    localStorage.setItem('desain', 'neon')
-    jalankan()
-    expect(akar.dataset.desain).toBe('sederhana')
+    for (const nilai of ['klasik', 'neon']) {
+      localStorage.setItem('desain', nilai)
+      jalankan()
+      expect(akar.dataset.desain).toBe('sederhana')
+    }
 
     delete akar.dataset.desain
     blokirPenyimpanan()
@@ -165,11 +165,19 @@ const PASANGAN = [
   ['di-coral', 'coral'],
   ['bilah-ink', 'bilah-bg'],
   ['menu-ink', 'menu-bg'],
+  ['angka-pv-ink', 'angka-pv'],
+  ['angka-pv-mut', 'angka-pv'],
+  ['angka-ink', 'angka-wt'],
+  ['angka-mut', 'angka-wt'],
+  ['angka-ink', 'angka-sd'],
+  ['angka-mut', 'angka-sd'],
+  ['angka-ink', 'angka-ts'],
+  ['angka-mut', 'angka-ts'],
 ] as const
 
 describe('token desain', () => {
   it('lengkap di tiap desain', () => {
-    const acuan = [...token('klasik').keys()].sort()
+    const acuan = [...token('sederhana').keys()].sort()
     expect(acuan.length).toBeGreaterThan(40)
     for (const kunci of KUNCI_DESAIN) {
       expect([...token(kunci).keys()].sort(), kunci).toEqual(acuan)
