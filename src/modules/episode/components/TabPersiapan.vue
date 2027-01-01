@@ -343,7 +343,6 @@ ul {
 }
 .rincian h3 {
   margin: 0;
-  font-size: 30px;
 }
 .baris {
   display: flex;
@@ -371,6 +370,10 @@ ul {
   min-width: 0;
   min-height: 52px;
   font-size: 17px;
+}
+.butir input {
+  width: 26px;
+  height: 26px;
 }
 .coret {
   text-decoration: line-through;
