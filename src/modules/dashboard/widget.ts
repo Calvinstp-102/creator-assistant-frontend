@@ -1,4 +1,4 @@
-// Nama, ukuran, dan aturan tiap widget halaman Data. Tidak memanggil API.
+// Nama, ukuran, dan aturan tiap widget Beranda. Tidak memanggil API.
 import { modulAktif, type NamaModul } from '../../global/app'
 import type {
   AngkaWidget,
