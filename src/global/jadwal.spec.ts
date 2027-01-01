@@ -1,7 +1,9 @@
-import { u } from '../uji'
-import { describe, expect, it } from 'vitest'
+import { modulSaya, u } from '../uji'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { type ItemBulan, type NamaTahap } from './api'
 import { agenda, rentangPapan, seninDari, strip } from './jadwal'
+import { useModulStore } from './stores/modul'
 
 const HARI_INI = '2026-12-31'
 
@@ -15,6 +17,11 @@ const episode = (jadwal_pada: string, tahap: [NamaTahap, string][], status = 'di
     video_id: null,
     tahap: tahap.map(([nama, tenggat]) => ({ tahap: nama, tenggat, selesai_pada: null })),
   }) as ItemBulan
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  useModulStore().isi = modulSaya()
+})
 
 describe('minggu dan rentang', () => {
   it('mencari Senin, juga dari hari Minggu', () => {
