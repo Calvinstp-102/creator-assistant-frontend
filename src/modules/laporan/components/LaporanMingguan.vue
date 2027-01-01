@@ -89,7 +89,7 @@ const { data, baris, namaKanal, tanggalTerbit } = useLaporan()
   gap: 40px;
   padding-top: 22px;
   margin-bottom: 28px;
-  border-top: 2px solid var(--ink);
+  border-top: var(--garis-bagian);
   overflow-wrap: anywhere;
 }
 .laporan > div {
