@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Grafik per hari: penayangan (utama, beserta hari terbit) atau waktu tonton.
+// Grafik per hari: penayangan (utama, beserta hari terbit), waktu tonton, atau subscriber.
 import { computed } from 'vue'
 import AsalYoutube from '../../../../global/components/AsalYoutube.vue'
 import { tanggalPendek } from '../../../../global/jadwal'
@@ -8,9 +8,23 @@ import { menitDanJam } from '../../useAngkaKanal'
 import { pakaiData } from '../../useData'
 import GrafikHarian from '../GrafikHarian.vue'
 
-const props = defineProps<{ jenis: 'cpv' | 'cwt' }>()
+const props = defineProps<{ jenis: 'cpv' | 'cwt' | 'subhari' }>()
 const { data, grafik, hariTerbit, daftarTerbit } = pakaiData()
 
+const ISI = {
+  cpv: { judul: 'Penayangan per hari', label: 'Grafik penayangan', angka: 'views' },
+  cwt: {
+    judul: 'Waktu tonton per hari (menit)',
+    label: 'Grafik waktu tonton',
+    angka: 'menit_ditonton',
+  },
+  subhari: {
+    judul: 'Subscriber didapat per hari',
+    label: 'Grafik subscriber',
+    angka: 'sub_masuk',
+  },
+} as const
+const isi = computed(() => ISI[props.jenis])
 const utama = computed(() => props.jenis === 'cpv')
 /** Di Koran data grafik berdampingan dengan kartu yang panjang, jadi lebih tinggi. */
 const koran = computed(() => desain.value === 'koran-data')
@@ -22,13 +36,16 @@ const tinggi = computed(() => (koran.value ? 340 : utama.value ? 270 : 180))
     v-if="grafik"
     class="kartu grafik"
     :class="[jenis, { basi: data.ringkasan.memuat }]"
-    :aria-label="utama ? 'Grafik penayangan' : 'Grafik waktu tonton'"
+    :aria-label="isi.label"
   >
     <GrafikHarian
-      :judul="utama ? 'Penayangan per hari' : 'Waktu tonton per hari (menit)'"
+      :judul="isi.judul"
       :tanggal="grafik.tanggal"
-      :nilai="utama ? grafik.views : grafik.menit"
-      :format="utama ? undefined : menitDanJam"
+      :nilai="grafik[isi.angka]"
+      :tambahan="
+        jenis === 'subhari' ? { judul: 'Subscriber hilang', nilai: grafik.sub_keluar } : undefined
+      "
+      :format="jenis === 'cwt' ? menitDanJam : undefined"
       :terbit="hariTerbit"
       :tinggi="tinggi"
       :tinggi-sempit="utama ? undefined : 180"
@@ -47,6 +64,7 @@ const tinggi = computed(() => (koran.value ? 340 : utama.value ? 270 : 180))
         </template>
       </p>
     </template>
+    <p v-if="jenis === 'subhari'" class="kecil">Subscriber yang hilang per hari ada di tabel.</p>
     <AsalYoutube :selalu-gelap="utama && desain === 'pita'" />
   </section>
 </template>
