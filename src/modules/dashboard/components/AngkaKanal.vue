@@ -1,17 +1,17 @@
 <script setup lang="ts">
 // Grafik harian, angka periode, dan tabel video satu kanal.
-import AsalYoutube from './AsalYoutube.vue'
-import KotakKeadaan from './KotakKeadaan.vue'
-import KotakGagal from './KotakGagal.vue'
-import KeadaanMemuat from './KeadaanMemuat.vue'
+import AsalYoutube from '../../../global/components/AsalYoutube.vue'
+import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
+import KotakGagal from '../../../global/components/KotakGagal.vue'
+import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
 import { computed, onMounted, ref } from 'vue'
 import GrafikHarian from './GrafikHarian.vue'
-import type { UrutVideo } from '../api/klien'
-import { angka, durasi, jam, jamMenit, tanggalData, tanggalPeriode } from '../format'
-import { tanggalPendek } from '../jadwal'
-import { useAkunStore } from '../stores/akun'
+import { type UrutVideo } from '../api'
+import { angka, durasi, jam, jamMenit, tanggalData, tanggalPeriode } from '../../../global/format'
+import { tanggalPendek } from '../../../global/jadwal'
+import { useAkunStore } from '../../akun/stores/akun'
 import { useDashboardStore } from '../stores/dashboard'
-import { useKanalStore } from '../stores/kanal'
+import { useKanalStore } from '../../kanal/stores/kanal'
 const URUT: Record<UrutVideo, string> = {
   views: 'Penayangan',
   menit_ditonton: 'Waktu tonton',
