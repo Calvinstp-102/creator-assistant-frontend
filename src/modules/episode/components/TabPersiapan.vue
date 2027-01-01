@@ -1,16 +1,17 @@
 <script setup lang="ts">
 // Tab Persiapan: daftar tahap di kiri, tenggat dan daftar periksa tahap terpilih di kanan.
-import KotakGagal from './KotakGagal.vue'
-import KeadaanMemuat from './KeadaanMemuat.vue'
+import KotakGagal from '../../../global/components/KotakGagal.vue'
+import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { api, NAMA_TAHAP_API, type Butir, type Tahap, type UbahanTahap } from '../api/klien'
-import { NAMA_TAHAP, tanggalData } from '../format'
-import { hariIniDi, selisihHari, tanggalPendek } from '../jadwal'
-import { useAkunStore } from '../stores/akun'
+import { NAMA_TAHAP_API } from '../../../global/api'
+import { api, type Butir, type Tahap, type UbahanTahap } from '../api'
+import { NAMA_TAHAP, tanggalData } from '../../../global/format'
+import { hariIniDi, selisihHari, tanggalPendek } from '../../../global/jadwal'
+import { useAkunStore } from '../../akun/stores/akun'
 import { useEpisodeStore } from '../stores/episode'
-import { useKalenderStore } from '../stores/kalender'
-import KotakKeadaan from './KotakKeadaan.vue'
+import { useKalenderStore } from '../../rencana/stores/kalender'
+import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
 
 const MAKS_BUTIR = 30
 
