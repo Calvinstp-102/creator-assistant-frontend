@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script lang="ts">
 // Ikon garis dari desain.
 const BENTUK = {
   hari: '<path d="M4 6h16M4 12h10M4 18h13"/>',
@@ -21,7 +21,12 @@ const BENTUK = {
   turun: '<path d="M12 5v14M6 13l6 6 6-6"/>',
 } as const
 
-withDefaults(defineProps<{ nama: keyof typeof BENTUK; ukuran?: number }>(), { ukuran: 22 })
+export type NamaIkon = keyof typeof BENTUK
+export const IKON = Object.keys(BENTUK) as NamaIkon[]
+</script>
+
+<script setup lang="ts">
+withDefaults(defineProps<{ nama: NamaIkon; ukuran?: number }>(), { ukuran: 22 })
 </script>
 
 <template>
