@@ -314,6 +314,6 @@ describe('chat', () => {
     await flushPromises()
 
     expect(halaman.get('.keadaan').text()).toContain('Tanya butuh kanal')
-    expect(halaman.get('.keadaan a').attributes('href')).toBe('/kanal')
+    expect(halaman.get('.keadaan a').attributes('href')).toBe('/kanal?tab=sambungan')
   })
 })
