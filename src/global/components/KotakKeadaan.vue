@@ -20,6 +20,8 @@ withDefaults(defineProps<{ judul: string; nada?: 'netral' | 'gagal' | 'proses' }
   padding: 1.2rem 1.4rem;
   background: var(--paper);
   border-top: 10px solid var(--mut);
+  border-radius: var(--sudut-kartu);
+  box-shadow: var(--bayang);
   overflow-wrap: anywhere;
 }
 .gagal {
