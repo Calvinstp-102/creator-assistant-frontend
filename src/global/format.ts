@@ -1,4 +1,4 @@
-import type { NamaTahap, StatusIde, StatusKalender } from './api/klien'
+import { type NamaTahap, type StatusIde, type StatusKalender } from './api'
 
 export const NAMA_STATUS: Record<StatusKalender, string> = {
   ide: 'Ide',
