@@ -1,15 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import {
-  api,
-  GalatApi,
-  pesanGalat,
-  type Berhalaman,
-  type Kuota,
-  type Percakapan,
-  type Pesan,
-} from '../api/klien'
-import { awal, pemuat, type Bagian } from './pemuat'
+import { GalatApi, pesanGalat, type Berhalaman, type Kuota } from '../../../global/api'
+import { api, type Percakapan, type Pesan } from '../api'
+import { awal, pemuat, type Bagian } from '../../../global/pemuat'
 
 export interface GalatChat {
   kode: string
@@ -52,7 +45,7 @@ export const useChatStore = defineStore('chat', () => {
     if (id !== null) await isiPesan.muat(() => api.pesan(id))
   }
 
-  /** Dipanggil App.vue saat akun berganti. */
+  /** Dipanggil global/app.vue saat akun berganti. */
   function kosongkan(): void {
     sesi++
     halaman.value = 1
