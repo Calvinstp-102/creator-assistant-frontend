@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
-import { pesanGalat, type KalenderItem } from '../api/klien'
+import { pesanGalat, type KalenderItem } from '../../../global/api'
 import DialogEpisode from '../components/DialogEpisode.vue'
-import DialogHapus from '../components/DialogHapus.vue'
+import DialogHapus from '../../../global/components/DialogHapus.vue'
 import KalenderBulan from '../components/KalenderBulan.vue'
-import KotakKeadaan from '../components/KotakKeadaan.vue'
-import NavHalaman from '../components/NavHalaman.vue'
+import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
+import NavHalaman from '../../../global/components/NavHalaman.vue'
 import PapanMinggu from '../components/PapanMinggu.vue'
-import { NAMA_STATUS, tanggalData } from '../format'
-import { agenda, bulanMinggu, gabung, hariIniDi, seninDari } from '../jadwal'
-import { useAkunStore } from '../stores/akun'
+import { NAMA_STATUS, tanggalData } from '../../../global/format'
+import { agenda, bulanMinggu, gabung, hariIniDi, seninDari } from '../../../global/jadwal'
+import { modulAktif } from '../../../global/app'
+import { useAkunStore } from '../../akun/stores/akun'
 import { useKalenderStore } from '../stores/kalender'
 
 const data = useKalenderStore()
@@ -55,7 +56,9 @@ const acara = computed(() => agenda(itemPapan.value, hariIni.value))
 const momen = computed(() => data.papan.isi?.data.momen ?? [])
 
 const halamanEpisode = (item: KalenderItem) => `/episode/${item.id}`
-const detail = (item: KalenderItem) => router.push(halamanEpisode(item))
+// Tanpa modul Episode tidak ada halaman episode: item dibuka di dialog ubah.
+const adaEpisode = modulAktif('episode')
+const detail = (item: KalenderItem) => (adaEpisode ? router.push(halamanEpisode(item)) : ubah(item))
 
 function tambah(tanggal: string) {
   dialog.value = { jenis: 'baru', tanggal }
@@ -181,9 +184,15 @@ onMounted(async () => {
           <ul class="baris-episode">
             <li v-for="item in berjadwal" :key="item.id">
               <div class="nama">
-                <RouterLink class="judul" data-aksi="detail" :to="halamanEpisode(item)">
+                <RouterLink
+                  v-if="adaEpisode"
+                  class="judul"
+                  data-aksi="detail"
+                  :to="halamanEpisode(item)"
+                >
                   {{ item.judul }}
                 </RouterLink>
+                <span v-else class="judul">{{ item.judul }}</span>
                 <span class="redup">{{ keterangan(item) }}</span>
               </div>
               <span class="tag" :class="item.status === 'terbit' ? 'ink' : 'soft'">
@@ -240,9 +249,15 @@ onMounted(async () => {
       <ul class="baris-episode">
         <li v-for="item in belumBerjadwal" :key="item.id">
           <div class="nama">
-            <RouterLink class="judul" data-aksi="belum-berjadwal" :to="halamanEpisode(item)">
+            <RouterLink
+              v-if="adaEpisode"
+              class="judul"
+              data-aksi="belum-berjadwal"
+              :to="halamanEpisode(item)"
+            >
               {{ item.judul }}
             </RouterLink>
+            <span v-else class="judul">{{ item.judul }}</span>
             <span class="redup">{{ NAMA_STATUS[item.status] }}, belum ada tanggal</span>
           </div>
           <div class="aksi">
