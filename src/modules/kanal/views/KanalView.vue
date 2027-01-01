@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// Laporan mingguan dan Sambungan; isinya ada di komponen masing-masing. Angka ada di halaman Data.
+// Laporan mingguan dan Sambungan; isinya ada di komponen masing-masing.
 import LaporanMingguan from '../../laporan/components/LaporanMingguan.vue'
 import SambunganKanal from '../components/SambunganKanal.vue'
-import TabKanal from '../components/TabKanal.vue'
 import { useKanal } from '../useKanal'
 
 const { tab } = useKanal()
@@ -23,7 +22,6 @@ const { tab } = useKanal()
         <p class="redup">Semua keadaan sambungan YouTube.</p>
       </div>
     </div>
-    <TabKanal :kini="tab" />
     <LaporanMingguan v-if="tab === 'laporan'" />
     <SambunganKanal v-else />
   </main>
