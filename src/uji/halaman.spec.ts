@@ -1,4 +1,4 @@
-import { u } from './'
+import { modulSaya, u } from './'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -30,8 +30,9 @@ const aktif = {
 
 type Jawaban = [number, object?]
 
-/** Jawaban per "METODE /alamat"; yang tidak disebut dianggap gagal. */
-function server(rute: Record<string, Jawaban>) {
+/** Jawaban per "METODE /alamat"; selain daftar modul, yang tidak disebut dianggap gagal. */
+function server(lain: Record<string, Jawaban>) {
+  const rute: Record<string, Jawaban> = { 'GET /modul': data(modulSaya()), ...lain }
   const tiruan = vi.fn<typeof fetch>(async (alamat, pilihan) => {
     const kunci = `${pilihan?.method} ${String(alamat).replace('/api', '')}`
     const [status, isi] = rute[kunci] ?? (kunci === 'GET /csrf' ? [204] : [500, {}])
@@ -176,9 +177,9 @@ describe('halaman', () => {
       dihapus_pada: '2027-01-06T03:00:00+00:00',
     }
     server({ 'GET /saya': data(orang), 'GET /kanal': data([terputus]) })
-    const { halaman } = await buka('/kanal')
+    const { halaman } = await buka('/')
 
-    // Halaman Data (alamat lama /kanal) tetap memberi peringatan beserta tanggal hapus.
+    // Beranda memberi peringatan beserta tanggal hapus.
     expect(halaman.text()).toContain('Dapur Ani terputus.')
     expect(halaman.text()).toContain('6 Januari 2027')
     await halaman.get('a[href="/kanal?tab=sambungan"]').trigger('click')
