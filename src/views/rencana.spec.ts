@@ -9,7 +9,14 @@ import { useAkunStore } from '../stores/akun'
 import { useRencanaStore } from '../stores/rencana'
 
 const meta = { data_sampai: '2026-12-31T03:00:00+00:00', kecukupan: 'cukup' }
-const orang = { id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
+const orang = {
+  id: u(1),
+  nama: 'Ani',
+  email: 'ani@example.com',
+  zona_waktu: 'Asia/Jakarta',
+  perlu_setuju: false,
+  versi_ketentuan: 1,
+}
 
 type Jawaban = [number, object?]
 const data = (isi: unknown, status = 200): Jawaban => [status, { data: isi, meta }]
