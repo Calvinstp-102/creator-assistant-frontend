@@ -4,15 +4,13 @@ import { computed } from 'vue'
 import { useAkunStore } from '../../modules/akun/stores/akun'
 import gelap from '../../assets/merek/logo-satu-baris_gelap.svg'
 import terang from '../../assets/merek/logo-satu-baris_terang.svg'
-import IkonGaris from '../components/IkonGaris.vue'
 import { tanggalLengkap } from '../format'
 import { hariIniDi } from '../jadwal'
 import AlatBilah from './AlatBilah.vue'
 import MerekAplikasi from './MerekAplikasi.vue'
-import { useMenu } from './useMenu'
+import MenuUtama from './MenuUtama.vue'
 
 const akun = useAkunStore()
-const { menu } = useMenu()
 const tanggal = computed(() => tanggalLengkap(hariIniDi(akun.pengguna?.zona_waktu)))
 </script>
 
@@ -28,16 +26,7 @@ const tanggal = computed(() => tanggalLengkap(hariIniDi(akun.pengguna?.zona_wakt
       <AlatBilah class="alat-koran" />
     </div>
     <div class="baris-menu">
-      <nav class="atas" aria-label="Utama">
-        <RouterLink
-          v-for="m in menu"
-          :key="m.ke"
-          :to="m.ke"
-          :aria-current="m.kini ? 'page' : undefined"
-        >
-          <IkonGaris :nama="m.ikon" :ukuran="18" />{{ m.nama }}
-        </RouterLink>
-      </nav>
+      <MenuUtama class="menu" />
     </div>
   </header>
 </template>
@@ -68,20 +57,11 @@ const tanggal = computed(() => tanggalLengkap(hariIniDi(akun.pengguna?.zona_wakt
   margin: 0 40px;
   border-bottom: var(--bilah-garis);
 }
-.atas {
-  display: flex;
+.menu {
   justify-content: center;
-  gap: 24px;
+  gap: 0 24px;
 }
-.atas a {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  text-decoration: none;
-}
-.atas a[aria-current] {
+.menu :deep(.butir[aria-current]) {
   color: var(--menu-ink);
   box-shadow: var(--menu-bayang);
   font-weight: 700;
@@ -89,6 +69,9 @@ const tanggal = computed(() => tanggalLengkap(hariIniDi(akun.pengguna?.zona_wakt
 @media (max-width: 900px) {
   .lebar img {
     width: 240px;
+  }
+  .menu {
+    gap: 0 4px;
   }
 }
 @media (max-width: 700px) {
