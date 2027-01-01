@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { api, type Pengaturan } from '../api/klien'
-import { awal, pemuat, type Bagian } from './pemuat'
+import { api, type Pengaturan } from '../api'
+import { awal, pemuat, type Bagian } from '../../../global/pemuat'
 
 export const usePengaturanStore = defineStore('pengaturan', () => {
   const data = ref<Bagian<Pengaturan>>(awal())
