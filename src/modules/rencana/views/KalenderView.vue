@@ -240,19 +240,11 @@ const {
 </template>
 
 <style scoped>
-@media (min-width: 1101px) {
-  main {
-    padding: 40px 56px;
-  }
-}
 section {
   margin-top: 2rem;
 }
 main > section:first-child {
   margin-top: 0;
-}
-h2 {
-  font-size: 19px;
 }
 .redup {
   color: var(--mut);
