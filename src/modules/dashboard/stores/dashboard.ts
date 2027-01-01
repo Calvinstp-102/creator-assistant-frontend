@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { api, type HalamanVideo, type Ringkasan, type UrutVideo } from '../api'
-import { type MetaData, type Periode } from '../../../global/api'
+import { pesanGalat, type MetaData, type Periode } from '../../../global/api'
 import { awal, pemuat, type Bagian } from '../../../global/pemuat'
 
 export const useDashboardStore = defineStore('dashboard', () => {
@@ -25,7 +25,29 @@ export const useDashboardStore = defineStore('dashboard', () => {
     MetaData
   >(video)
 
-  const muatRingkasan = () => isiRingkasan(() => api.ringkasan(kanalId.value, periode.value))
+  /** Ringkasan per rentang untuk widget buatan; satu rentang diminta sekali, dipakai semua widget. */
+  const rentang = ref<Partial<Record<Periode, Bagian<Ringkasan, MetaData>>>>({})
+  let urutanRentang = 0
+  function buangRentang(): void {
+    urutanRentang++
+    rentang.value = {}
+  }
+  async function muatRentang(nilai: Periode): Promise<void> {
+    const ini = urutanRentang
+    rentang.value[nilai] = awal()
+    const hasil = await api.ringkasan(kanalId.value, nilai).then(
+      (isi) => ({ memuat: false, galat: '', isi }),
+      (galat: unknown) => ({ memuat: false, galat: pesanGalat(galat), isi: null }),
+    )
+    if (ini === urutanRentang) rentang.value[nilai] = hasil
+  }
+
+  const muatRingkasan = async () => {
+    await isiRingkasan(() => api.ringkasan(kanalId.value, periode.value))
+    // Disimpan juga per rentang, supaya ganti periode tidak memintanya lagi untuk widget.
+    const { memuat, isi } = ringkasan.value
+    if (!memuat && isi) rentang.value[isi.data.periode] = ringkasan.value
+  }
   const muatVideo = () => {
     const diminta = periode.value
     return isiVideo(async () => {
@@ -42,6 +64,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     halaman.value = 1
     buangTerbaru()
     buangRingkasan()
+    buangRentang()
     buangVideo()
   }
 
@@ -50,6 +73,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     kanalId.value = id
     halaman.value = 1
     ringkasan.value = awal()
+    buangRentang()
     video.value = awal()
     terbaru.value = awal()
     await Promise.all([muatTerbaru(), muatRingkasan(), muatVideo()])
@@ -78,6 +102,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     urut,
     halaman,
     ringkasan,
+    rentang,
     video,
     terbaru,
     buka,
@@ -85,6 +110,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     pilihUrut,
     keHalaman,
     muatRingkasan,
+    muatRentang,
     muatVideo,
     kosongkan,
   }
