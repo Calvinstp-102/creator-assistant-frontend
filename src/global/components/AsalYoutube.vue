@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Penanda sumber data (kebijakan YouTube III.F.2). Berkas logo resmi dari brand.youtube, tidak diubah.
-import logoGelap from '../assets/merek/yt_logo_fullcolor_white_digital.png'
-import logoTerang from '../assets/merek/yt_logo_fullcolor_almostblack_digital.png'
+import logoGelap from '../../assets/merek/yt_logo_fullcolor_white_digital.png'
+import logoTerang from '../../assets/merek/yt_logo_fullcolor_almostblack_digital.png'
 </script>
 
 <template>
