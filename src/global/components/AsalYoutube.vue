@@ -2,14 +2,20 @@
 // Penanda sumber data (kebijakan YouTube III.F.2). Berkas logo resmi dari brand.youtube, tidak diubah.
 import logoGelap from '../../assets/merek/yt_logo_fullcolor_white_digital.png'
 import logoTerang from '../../assets/merek/yt_logo_fullcolor_almostblack_digital.png'
+
+/** selaluGelap: latarnya gelap di kedua mode. */
+defineProps<{ selaluGelap?: boolean }>()
 </script>
 
 <template>
   <p class="asal">
     Data dari
     <a href="https://www.youtube.com" target="_blank" rel="noopener">
-      <img class="hanya-terang" :src="logoTerang" alt="YouTube" />
-      <img class="hanya-gelap" :src="logoGelap" alt="YouTube" />
+      <img v-if="selaluGelap" :src="logoGelap" alt="YouTube" />
+      <template v-else>
+        <img class="hanya-terang" :src="logoTerang" alt="YouTube" />
+        <img class="hanya-gelap" :src="logoGelap" alt="YouTube" />
+      </template>
     </a>
   </p>
 </template>
