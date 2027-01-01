@@ -40,6 +40,9 @@
   --lembar-garis: 0;
   --lembar-garis-atas: 1px solid var(--ink);
   --bayang: none;
+  /* Garis antar bagian halaman, dan potongan miring gelembung percakapan. */
+  --garis-bagian: 1px solid var(--ink);
+  --potong: none;
   --isian-garis: 1px solid var(--mut);
   --isian-garis-bawah: 1px solid var(--mut);
 
