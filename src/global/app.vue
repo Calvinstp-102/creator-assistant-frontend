@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAkunStore } from '../modules/akun/stores/akun'
 import { modulAktif } from './app'
-import BilahNavigasi from './components/BilahNavigasi.vue'
+import KerangkaHalaman from './kerangka/KerangkaHalaman.vue'
 import { DAFTAR_MODUL } from './menu'
 
 const akun = useAkunStore()
@@ -57,7 +57,7 @@ watch(
 </script>
 
 <template>
-  <BilahNavigasi :bermenu="bermenu">
+  <KerangkaHalaman :bermenu="bermenu">
     <RouterView />
-  </BilahNavigasi>
+  </KerangkaHalaman>
 </template>
