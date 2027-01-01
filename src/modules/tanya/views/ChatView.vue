@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import AsalYoutube from '../components/AsalYoutube.vue'
-import KotakGagal from '../components/KotakGagal.vue'
-import KeadaanMemuat from '../components/KeadaanMemuat.vue'
+import AsalYoutube from '../../../global/components/AsalYoutube.vue'
+import KotakGagal from '../../../global/components/KotakGagal.vue'
+import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
 import { computed, nextTick, onMounted, ref } from 'vue'
-import DialogHapus from '../components/DialogHapus.vue'
-import IkonGaris from '../components/IkonGaris.vue'
-import KotakKeadaan from '../components/KotakKeadaan.vue'
-import NavHalaman from '../components/NavHalaman.vue'
-import { angka, NAMA_STATUS, tanggalData } from '../format'
-import { useAkunStore } from '../stores/akun'
+import DialogHapus from '../../../global/components/DialogHapus.vue'
+import IkonGaris from '../../../global/components/IkonGaris.vue'
+import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
+import NavHalaman from '../../../global/components/NavHalaman.vue'
+import { angka, NAMA_STATUS, tanggalData } from '../../../global/format'
+import { useAkunStore } from '../../akun/stores/akun'
 import { useChatStore, type GalatChat } from '../stores/chat'
 
 const MAKS = 1000
