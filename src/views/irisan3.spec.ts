@@ -9,7 +9,14 @@ import { useAkunStore } from '../stores/akun'
 
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
 // Zona di barat UTC: tanggal data tidak boleh mundur sehari.
-const orang = { id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'America/Los_Angeles' }
+const orang = {
+  id: u(1),
+  nama: 'Ani',
+  email: 'ani@example.com',
+  zona_waktu: 'America/Los_Angeles',
+  perlu_setuju: false,
+  versi_ketentuan: 1,
+}
 
 type Jawaban = [number, object?]
 const data = (isi: unknown, kecukupan = 'cukup'): Jawaban => [
