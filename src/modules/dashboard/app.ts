@@ -3,6 +3,7 @@ import { useDashboardStore } from './stores/dashboard'
 
 export const modulDashboard: ModulApp = {
   nama: 'dashboard',
-  menu: [{ ke: '/', nama: 'Hari ini', ikon: 'hari', urut: 1 }],
+  // Laporan mingguan dan Sambungan dibuka dari tab halaman Data.
+  menu: [{ ke: '/', nama: 'Data', ikon: 'kanal', urut: 1, juga: ['/kanal'] }],
   pasang: () => ({ kosongkan: useDashboardStore().kosongkan }),
 }
