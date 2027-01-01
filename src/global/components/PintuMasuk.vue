@@ -1,18 +1,16 @@
 <script setup lang="ts">
 // Halaman sebelum masuk: pita di kiri (di atas pada layar sempit), isian di kanan.
-import { computed } from 'vue'
-import { desain, PITA_GELAP } from '../tema'
+import { desain } from '../tema'
 
-const pitaGelap = computed(() => PITA_GELAP.includes(desain.value))
 const BILAH = Array.from({ length: 60 }, (_, i) => 6 + ((i * 37) % 43))
 </script>
 
 <template>
   <main class="pintu">
     <section class="pita">
-      <!-- Pita yang gelap di kedua mode memakai satu logo; selebihnya mengikuti mode. -->
+      <!-- Pita gelap di kedua mode, jadi memakai satu logo; selebihnya mengikuti mode. -->
       <img
-        v-if="pitaGelap"
+        v-if="desain === 'pita'"
         class="merek"
         src="../../assets/merek/logo-horizontal_gelap.svg"
         alt="Creator Assistant"
