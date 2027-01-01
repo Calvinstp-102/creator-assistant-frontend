@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
-import { api, type HalamanIde, type IsianIde, type SaringanIde } from '../api/klien'
-import { awal, pemuat, type Bagian } from './pemuat'
+import { api, type HalamanIde, type IsianIde, type SaringanIde } from '../api'
+import { awal, pemuat, type Bagian } from '../../../global/pemuat'
 
 export const useIdeStore = defineStore('ide', () => {
   const status = ref<SaringanIde>('aktif')
@@ -19,7 +19,7 @@ export const useIdeStore = defineStore('ide', () => {
 
   const muat = () => isi.muat(() => api.ide(status.value, halaman.value))
 
-  /** Dipanggil App.vue saat akun berganti. */
+  /** Dipanggil global/app.vue saat akun berganti. */
   function kosongkan(): void {
     status.value = 'aktif'
     halaman.value = 1
