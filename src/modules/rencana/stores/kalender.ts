@@ -1,18 +1,18 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { type Berhalaman, type KalenderItem } from '../../../global/api'
 import {
   api,
-  type Berhalaman,
+  ambilRentang,
   type BulanKalender,
   type IsianKalender,
-  type KalenderItem,
   type Tunggakan,
   type UbahanKalender,
-} from '../api/klien'
-import { ambilRentang, rentangPapan, seninDari } from '../jadwal'
-import { useDrafStore } from './draf'
-import { useEpisodeStore } from './episode'
-import { awal, pemuat, type Bagian } from './pemuat'
+} from '../api'
+import { rentangPapan, seninDari } from '../../../global/jadwal'
+import { useDrafStore } from '../../episode/stores/draf'
+import { useEpisodeStore } from '../../episode/stores/episode'
+import { awal, pemuat, type Bagian } from '../../../global/pemuat'
 
 export const useKalenderStore = defineStore('kalender', () => {
   const episode = useEpisodeStore()
@@ -54,7 +54,7 @@ export const useKalenderStore = defineStore('kalender', () => {
     if (awalPapan.value) await Promise.all([muat(), muatPapan()])
   }
 
-  /** Dipanggil App.vue saat akun berganti. */
+  /** Dipanggil global/app.vue saat akun berganti. */
   function kosongkan(): void {
     halaman.value = 1
     awalPapan.value = ''
