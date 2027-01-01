@@ -1,16 +1,10 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import {
-  api,
-  pesanGalat,
-  type AngkaEpisode,
-  type HalamanVideo,
-  type Kanal,
-  type KalenderItem,
-  type MetaData,
-  type Tahap,
-} from '../api/klien'
-import { awal, pemuat, type Bagian } from './pemuat'
+import { pesanGalat, type KalenderItem, type MetaData } from '../../../global/api'
+import { api as apiEpisode, type AngkaEpisode, type Tahap } from '../api'
+import { api as apiDashboard, type HalamanVideo } from '../../dashboard/api'
+import { api as apiKanal, type Kanal } from '../../kanal/api'
+import { awal, pemuat, type Bagian } from '../../../global/pemuat'
 
 /** Detail satu episode kalender: persiapan, pilihan video, dan angka sesudah terbit. */
 export const useEpisodeStore = defineStore('episode', () => {
@@ -33,13 +27,13 @@ export const useEpisodeStore = defineStore('episode', () => {
 
   async function muatTahap(): Promise<void> {
     const id = item.value?.id
-    if (id !== undefined) await isiTahap.muat(() => api.tahap(id))
+    if (id !== undefined) await isiTahap.muat(() => apiEpisode.tahap(id))
   }
 
   async function muatAngka(): Promise<void> {
     const id = item.value?.id
     if (id !== undefined && item.value?.status === 'terbit') {
-      await isiAngka.muat(() => api.angkaEpisode(id))
+      await isiAngka.muat(() => apiEpisode.angkaEpisode(id))
     }
   }
 
@@ -93,7 +87,7 @@ export const useEpisodeStore = defineStore('episode', () => {
 
   async function muatVideo(halaman = 1): Promise<void> {
     const id = kanalId.value
-    if (id !== null) await isiVideo.muat(() => api.video(id, 28, 'terbit_pada', halaman))
+    if (id !== null) await isiVideo.muat(() => apiDashboard.video(id, 28, 'terbit_pada', halaman))
   }
 
   async function pilihKanal(id: string): Promise<void> {
@@ -105,7 +99,7 @@ export const useEpisodeStore = defineStore('episode', () => {
   async function bukaPilihan(): Promise<void> {
     const ini = sesi
     memilih.value = true
-    await isiKanal.muat(() => api.kanal())
+    await isiKanal.muat(() => apiKanal.kanal())
     const pertama = kanal.value.isi?.data[0]
     if (ini === sesi && pertama) await pilihKanal(kanalId.value ?? pertama.id)
   }
