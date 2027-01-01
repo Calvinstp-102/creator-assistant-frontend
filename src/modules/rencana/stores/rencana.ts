@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { api, GalatApi, pesanGalat, type KeadaanRencana, type Usulan } from '../api/klien'
-import { awal, pemuat, type Bagian } from './pemuat'
+import { GalatApi, pesanGalat } from '../../../global/api'
+import { api, type KeadaanRencana, type Usulan } from '../api'
+import { awal, pemuat, type Bagian } from '../../../global/pemuat'
 
 export type Baris = Usulan & { kunci: number }
 
@@ -45,7 +46,7 @@ export const useRencanaStore = defineStore('rencana', () => {
     salin()
   }
 
-  /** Dipanggil App.vue saat akun berganti. */
+  /** Dipanggil global/app.vue saat akun berganti. */
   function kosongkan(): void {
     sesi++
     asal = ''
