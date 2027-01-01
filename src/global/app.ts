@@ -19,6 +19,8 @@ export interface ItemMenu {
   juga?: string[]
   /** Semua halaman yang alamatnya berawalan ini juga menyalakannya. */
   awalan?: string
+  /** Hanya tampil selama modul ini mati. */
+  tanpa?: NamaModul
 }
 
 /** Yang dipasang global/app.vue sekali saat dibuat. */
