@@ -30,7 +30,12 @@ const BILAH = Array.from({ length: 60 }, (_, i) => 6 + ((i * 37) % 43))
       <p class="wide semboyan">
         Rencanakan.<br />Siapkan.<br />Terbitkan.<br /><span>Tumbuh.</span>
       </p>
-      <svg viewBox="0 0 390 60" preserveAspectRatio="none" aria-hidden="true">
+      <svg
+        v-if="desain === 'pita'"
+        viewBox="0 0 390 60"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
         <rect
           v-for="(tinggi, i) in BILAH"
           :key="i"
@@ -61,7 +66,7 @@ const BILAH = Array.from({ length: 60 }, (_, i) => 6 + ((i * 37) % 43))
 section {
   flex: 1;
   min-width: 0;
-  padding: 40px 56px;
+  padding: 32px 48px;
 }
 .pita {
   display: flex;
@@ -80,8 +85,11 @@ section {
 }
 .semboyan {
   margin: 0;
-  font-size: clamp(32px, 3.8vw, 52px);
+  font-size: 34px;
   line-height: 1.05;
+}
+:root[data-desain='pita'] .semboyan {
+  font-size: clamp(32px, 3.8vw, 52px);
 }
 .semboyan span {
   color: var(--aksen-pita);
@@ -95,12 +103,11 @@ svg {
 .isi {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   gap: 16px;
 }
 .isi > :deep(*) {
   width: 100%;
-  max-width: 30rem;
+  max-width: 40rem;
   margin: 0;
 }
 @media (max-width: 700px) {
@@ -111,7 +118,7 @@ svg {
   }
   section {
     flex: none;
-    padding: 24px 18px;
+    padding: 20px 16px;
   }
   .pita {
     gap: 16px;
