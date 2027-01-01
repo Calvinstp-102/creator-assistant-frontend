@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Dipakai di Pengaturan dan di halaman persetujuan.
 import { nextTick, ref, useTemplateRef } from 'vue'
-import { pesanGalat } from '../api/klien'
+import { pesanGalat } from '../../../global/api'
 import { useAkunStore } from '../stores/akun'
 
 const akun = useAkunStore()
@@ -11,7 +11,7 @@ const galat = ref('')
 const mengirim = ref(false)
 const isian = useTemplateRef<HTMLInputElement>('isian-hapus')
 
-// Pindah halaman sesudahnya diurus App.vue.
+// Pindah halaman sesudahnya diurus global/app.vue.
 async function hapus() {
   mengirim.value = true
   galat.value = ''
