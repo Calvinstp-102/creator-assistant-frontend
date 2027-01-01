@@ -11,9 +11,12 @@ const props = defineProps<{
   format?: (nilai: number) => string
   /** Judul episode yang terbit, per tanggal; batangnya ditegaskan. */
   terbit?: Map<string, string[]>
+  /** Tinggi gambar dalam piksel. */
+  tinggi: number
+  /** Pengganti `tinggi` bila bidangnya sempit (HP). */
+  tinggiSempit?: number
 }>()
 
-const TINGGI = 240
 const KIRI = 52
 const KANAN = 8
 const ATAS = 20
@@ -22,6 +25,9 @@ const BAWAH = 24
 const wadah = ref<HTMLElement>()
 const lebar = ref(640)
 let pengamat: ResizeObserver | undefined
+const tinggiPakai = computed(() =>
+  lebar.value < 600 ? (props.tinggiSempit ?? props.tinggi) : props.tinggi,
+)
 
 onMounted(() => {
   if (typeof ResizeObserver === 'undefined' || !wadah.value) return
@@ -50,7 +56,7 @@ const sumbu = computed(() => {
 /** Lebar jatah satu hari. */
 const jarak = computed(() => (lebar.value - KIRI - KANAN) / Math.max(1, props.tanggal.length))
 const x = (i: number) => KIRI + (i + 0.5) * jarak.value
-const y = (n: number) => ATAS + (1 - n / sumbu.value.puncak) * (TINGGI - ATAS - BAWAH)
+const y = (n: number) => ATAS + (1 - n / sumbu.value.puncak) * (tinggiPakai.value - ATAS - BAWAH)
 
 const labelTanggal = computed(() => {
   const akhir = props.tanggal.length - 1
@@ -98,13 +104,15 @@ const bacaan = computed(() => {
 
 <template>
   <figure>
-    <figcaption>{{ judul }}</figcaption>
+    <figcaption>
+      <h2>{{ judul }}</h2>
+    </figcaption>
     <p v-if="!adaAngka">Tidak ada angka harian dalam periode ini.</p>
     <template v-else>
       <div ref="wadah" class="bidang">
         <svg
           :width="lebar"
-          :height="TINGGI"
+          :height="tinggiPakai"
           tabindex="0"
           role="img"
           :aria-label="`Grafik ${judul}. Panah kiri dan kanan membaca angka per tanggal; tabel tersedia di bawahnya.`"
@@ -129,7 +137,7 @@ const bacaan = computed(() => {
             v-for="l in labelTanggal"
             :key="l.jangkar"
             :x="x(l.i)"
-            :y="TINGGI - 6"
+            :y="tinggiPakai - 6"
             :text-anchor="l.jangkar"
           >
             {{ pendek(tanggal[l.i]!) }}
@@ -199,10 +207,10 @@ const bacaan = computed(() => {
 
 <style scoped>
 figure {
-  margin: 0.5rem 0 0;
+  margin: 0;
 }
 figcaption {
-  font: 600 0.95rem var(--huruf);
+  margin-bottom: 0.75rem;
 }
 .bidang {
   width: 100%;
