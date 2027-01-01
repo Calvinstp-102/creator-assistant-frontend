@@ -285,8 +285,9 @@ const {
 .tanya {
   display: flex;
   align-items: stretch;
+  max-width: none;
+  min-height: 100%;
   padding: 0;
-  min-height: calc(100vh - 78px);
 }
 .daftar,
 .obrolan,
@@ -298,19 +299,19 @@ const {
 .daftar {
   width: 300px;
   flex: none;
-  padding: 40px 24px;
+  padding: 32px 24px;
 }
 .obrolan {
   flex: 1;
   gap: 20px;
-  padding: 40px 56px;
+  padding: 32px 48px;
   border-left: 1px solid var(--hair);
 }
 .bukti {
   width: 420px;
   flex: none;
   gap: 14px;
-  padding: 40px 24px;
+  padding: 32px 24px;
   background: var(--paper);
 }
 .antara {
@@ -327,12 +328,7 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: 1.9rem;
   overflow-wrap: anywhere;
-}
-.daftar h2,
-.bukti h2 {
-  font-size: 19px;
 }
 .redup {
   color: var(--mut);
@@ -402,8 +398,9 @@ article.pengguna {
   padding: 12px 18px;
   background: var(--ink);
   color: var(--bg);
+  border-radius: var(--sudut-kartu);
   text-align: left;
-  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+  clip-path: var(--potong);
 }
 time {
   display: block;
@@ -536,7 +533,7 @@ caption {
   .daftar,
   .obrolan,
   .bukti {
-    padding: 24px 18px;
+    padding: 20px 16px;
   }
   .obrolan {
     flex: none;
