@@ -1,17 +1,14 @@
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef } from 'vue'
+import { ref } from 'vue'
 import { api, pesanGalat } from '../api/klien'
 import { useAkunStore } from '../stores/akun'
 import { useDrafStore } from '../stores/draf'
+import HapusAkun from './HapusAkun.vue'
 
 const akun = useAkunStore()
 const draf = useDrafStore()
-const konfirmasi = ref(false)
-const sandi = ref('')
 const galat = ref('')
-const galatHapus = ref('')
 const mengirim = ref(false)
-const isianHapus = useTemplateRef<HTMLInputElement>('isian-hapus')
 
 const sandiKosong = () => ({ lama: '', baru: '', ulang: '' })
 const ganti = ref(sandiKosong())
@@ -38,26 +35,11 @@ async function gantiSandi() {
 }
 
 // Pindah halaman sesudahnya diurus App.vue.
-async function jalankan(aksi: () => Promise<unknown>, tujuanGalat: typeof galat) {
+async function keluar() {
   mengirim.value = true
-  tujuanGalat.value = ''
-  await aksi().catch((e: unknown) => (tujuanGalat.value = pesanGalat(e)))
+  galat.value = ''
+  await akun.keluar().catch((e: unknown) => (galat.value = pesanGalat(e)))
   mengirim.value = false
-}
-
-const keluar = () => jalankan(akun.keluar, galat)
-const hapus = () => jalankan(() => akun.hapus(sandi.value), galatHapus)
-
-async function tanyaHapus() {
-  konfirmasi.value = true
-  await nextTick()
-  isianHapus.value?.focus()
-}
-
-function batal() {
-  konfirmasi.value = false
-  sandi.value = ''
-  galatHapus.value = ''
 }
 </script>
 
@@ -133,32 +115,7 @@ function batal() {
 
   <section class="bagian" aria-labelledby="judul-hapus">
     <h2 id="judul-hapus">Hapus akun</h2>
-    <div class="isian">
-      <p>Akun, kanal, dan semua datanya dihapus permanen. Tidak bisa dibatalkan.</p>
-      <form v-if="konfirmasi" data-form="hapus-akun" @submit.prevent="hapus">
-        <label class="bidang">
-          Ketik sandi untuk konfirmasi
-          <input
-            ref="isian-hapus"
-            v-model="sandi"
-            type="password"
-            name="sandi"
-            autocomplete="current-password"
-            required
-          />
-        </label>
-        <p v-if="galatHapus" role="alert">{{ galatHapus }}</p>
-        <div class="tombol-baris">
-          <button type="submit" class="btn bahaya" :disabled="mengirim">Ya, hapus akun saya</button>
-          <button type="button" class="btn thin" :disabled="mengirim" @click="batal">Batal</button>
-        </div>
-      </form>
-      <div v-else>
-        <button type="button" class="btn bahaya" data-aksi="hapus" @click="tanyaHapus">
-          Hapus akun saya
-        </button>
-      </div>
-    </div>
+    <HapusAkun />
   </section>
 </template>
 
