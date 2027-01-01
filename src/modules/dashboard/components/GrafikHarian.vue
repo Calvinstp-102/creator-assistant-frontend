@@ -8,6 +8,8 @@ const props = defineProps<{
   tanggal: string[]
   /** Sejajar dengan `tanggal`; null berarti tidak ada data dan garisnya putus. */
   nilai: (number | null)[]
+  /** Angka kedua per tanggal: dibaca dan masuk tabel, tidak digambar. */
+  tambahan?: { judul: string; nilai: (number | null)[] }
   format?: (nilai: number) => string
   /** Judul episode yang terbit, per tanggal; batangnya ditegaskan. */
   terbit?: Map<string, string[]>
@@ -38,7 +40,9 @@ onMounted(() => {
 })
 onBeforeUnmount(() => pengamat?.disconnect())
 
-const adaAngka = computed(() => props.nilai.some((n) => n !== null))
+const adaAngka = computed(() =>
+  [...props.nilai, ...(props.tambahan?.nilai ?? [])].some((n) => n !== null),
+)
 
 // Kelipatan 1, 2, atau 5 supaya angka sumbu bulat.
 const sumbu = computed(() => {
@@ -98,7 +102,14 @@ const bacaan = computed(() => {
   if (pilih.value === undefined) return ''
   const t = props.tanggal[pilih.value]!
   const judulTerbit = episode(t)
-  return `${tanggalData(t)}: ${tulis(props.nilai[pilih.value] ?? null)}${judulTerbit ? `. Terbit: ${judulTerbit}` : ''}`
+  return [
+    `${tanggalData(t)}: ${tulis(props.nilai[pilih.value] ?? null)}`,
+    props.tambahan &&
+      `${props.tambahan.judul}: ${tulis(props.tambahan.nilai[pilih.value] ?? null)}`,
+    judulTerbit && `Terbit: ${judulTerbit}`,
+  ]
+    .filter(Boolean)
+    .join('. ')
 })
 </script>
 
@@ -191,12 +202,14 @@ const bacaan = computed(() => {
             <tr>
               <th scope="col">Tanggal</th>
               <th scope="col">{{ judul }}</th>
+              <th v-if="tambahan" scope="col">{{ tambahan.judul }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="(t, i) in tanggal" :key="t">
               <th scope="row">{{ tanggalData(t, 'short') }}</th>
               <td>{{ tulis(nilai[i] ?? null) }}</td>
+              <td v-if="tambahan">{{ tulis(tambahan.nilai[i] ?? null) }}</td>
             </tr>
           </tbody>
         </table>
