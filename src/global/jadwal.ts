@@ -1,5 +1,6 @@
 // Garis waktu episode. Semua tanggal berbentuk YYYY-MM-DD dan dihitung sebagai UTC.
-import { api, type BulanKalender, type ItemBulan, type Sukses } from './api/klien'
+import type { ItemBulan } from './api'
+import { modulAktif } from './app'
 
 /** Item tertunggak dari bulan mana pun, ditambahkan tanpa menggandakan yang sudah ada. */
 export function gabung(items: ItemBulan[], tertunggak: ItemBulan[]): ItemBulan[] {
@@ -9,8 +10,6 @@ export function gabung(items: ItemBulan[], tertunggak: ItemBulan[]): ItemBulan[]
 import { NAMA_TAHAP } from './format'
 
 const HARI_MS = 86_400_000
-/** Jarak terjauh antara tahap dan tanggal terbit yang ikut diambil. */
-const TEPI = 14
 
 export const hariIniDi = (zona = 'Asia/Jakarta') =>
   new Intl.DateTimeFormat('en-CA', { timeZone: zona }).format(new Date())
@@ -35,22 +34,6 @@ export function bulanDalam(dari: string, sampai: string): string[] {
       bulan = 1
       tahun++
     }
-  }
-}
-
-/** Gabungan semua bulan yang menyentuh rentang; satu saja gagal berarti gagal. */
-export async function ambilRentang(awal: string, jumlah: number): Promise<Sukses<BulanKalender>> {
-  const bulan = bulanDalam(tambahHari(awal, -TEPI), tambahHari(awal, jumlah - 1 + TEPI))
-  const jawaban = await Promise.all(bulan.map((b) => api.kalenderBulan(b)))
-  const pertama = jawaban[0]!
-  return {
-    data: {
-      items: jawaban.flatMap((j) => j.data.items),
-      momen: jawaban.flatMap((j) => j.data.momen),
-      terpotong: jawaban.some((j) => j.data.terpotong),
-      target: pertama.data.target,
-    },
-    meta: pertama.meta,
   }
 }
 
@@ -79,7 +62,8 @@ export function strip(item: ItemBulan, hariIni: string): Strip {
     if (tanggal < hariIni) return 'telat'
     return tanggal === hariIni ? 'kini' : 'biasa'
   }
-  const sel: SelTahap[] = item.tahap
+  // Tanpa modul Episode, tahap tidak bisa dibuka atau dicentang, jadi tidak ditagih.
+  const sel: SelTahap[] = (modulAktif('episode') ? item.tahap : [])
     // Sesudah terbit, tahap sebelum terbit tidak lagi ditagih.
     .filter((t) => !usai || t.tahap === 'klip' || t.tahap === 'bagikan')
     .map((t) => ({
