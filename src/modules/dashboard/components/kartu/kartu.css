@@ -1,0 +1,209 @@
+/* Kartu dan grid halaman Data. Warna dan garis dari token; bentuk khas tiap desain di bagian bawah. */
+.halaman-data {
+  --celah: 20px;
+  --nilai: 38px;
+  --nilai-hp: 26px;
+  --judul-kartu: 18px;
+  /* Lebar rata-rata satu huruf angka besar, dalam em. */
+  --per-huruf: 0.58;
+}
+.halaman-data .baris-kartu {
+  display: flex;
+  gap: var(--celah);
+}
+.halaman-data .kolom-kartu {
+  display: flex;
+  flex: var(--l) 1 0;
+  flex-direction: column;
+  gap: var(--celah);
+  min-width: 0;
+}
+.halaman-data .kartu {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  background: var(--lembar-bg);
+  border: var(--lembar-garis);
+  border-top: var(--lembar-garis-atas);
+  border-radius: var(--sudut);
+  box-shadow: var(--bayang);
+}
+.halaman-data .kartu.rapat {
+  padding: 0;
+  overflow: hidden;
+}
+.halaman-data .kartu h2 {
+  font-size: var(--judul-kartu);
+  line-height: 1.3;
+}
+.halaman-data .nilai {
+  font-size: var(--nilai);
+  line-height: 1.15;
+}
+.halaman-data .basi {
+  opacity: 0.5;
+}
+
+.halaman-data .angka {
+  --ink: var(--angka-ink);
+  --mut: var(--angka-mut);
+  container-type: inline-size;
+  gap: 4px;
+  border-color: var(--ink);
+  color: var(--ink);
+}
+/* Selalu satu baris: mengecil menurut lebar kartu dan jumlah hurufnya (--n). */
+.halaman-data .angka .nilai {
+  font-size: min(var(--nilai), 100cqi / (var(--n) * var(--per-huruf)));
+  white-space: nowrap;
+}
+.halaman-data .angka.pv {
+  --ink: var(--angka-pv-ink);
+  --mut: var(--angka-pv-mut);
+  background: var(--angka-pv);
+}
+.halaman-data .angka.wt {
+  background: var(--angka-wt);
+}
+.halaman-data .angka.sd {
+  background: var(--angka-sd);
+}
+.halaman-data .angka.ts {
+  background: var(--angka-ts);
+}
+
+/* Halaman sempit: angka dua sejajar, kartu lain selebar halaman. */
+@container halaman (max-width: 900px) {
+  .halaman-data .baris-kartu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .halaman-data .kolom-kartu {
+    display: contents;
+  }
+  .halaman-data .kartu {
+    grid-column: 1 / -1;
+  }
+  .halaman-data .kartu.angka {
+    grid-column: span 1;
+  }
+}
+
+/* Layar sangat sempit: huruf lebar Pita tidak muat dua kartu sejajar. */
+@container halaman (max-width: 350px) {
+  :root[data-desain='pita'] .halaman-data .kartu.angka {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Pita: grafik utama berupa pita gelap berlubang. */
+:root[data-desain='pita'] .halaman-data {
+  --nilai: 36px;
+  --nilai-hp: 22px;
+  --judul-kartu: 16px;
+  --per-huruf: 0.8;
+}
+/* Huruf Pita lebar: kata terpanjang di judul angka tidak boleh keluar dari kartunya. */
+:root[data-desain='pita'] .halaman-data .angka {
+  --judul-kartu: min(16px, 10cqi);
+}
+:root[data-desain='pita'] .halaman-data .cpv {
+  --lubang: var(--bg);
+  position: relative;
+  padding: 30px 24px;
+  border: 0;
+  background: var(--tape);
+  color: var(--tapeink);
+}
+:root[data-desain='pita'] .halaman-data .cpv > * {
+  --ink: var(--tapeink);
+  --mut: var(--tapemut);
+  --hair: var(--tapeline);
+  --bg: var(--tape);
+  --paper: var(--tape);
+  --batang: var(--tapemut);
+  --batang-rilis-garis: var(--tapeink);
+  --batang-pilih: var(--tapeink);
+  --batang-tanda: var(--tapeink);
+}
+:root[data-desain='pita'] .halaman-data .cpv::before,
+:root[data-desain='pita'] .halaman-data .cpv::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  left: 10px;
+  height: 9px;
+  background: repeating-linear-gradient(90deg, var(--lubang) 0 12px, transparent 12px 28px);
+}
+:root[data-desain='pita'] .halaman-data .cpv::before {
+  top: 9px;
+}
+:root[data-desain='pita'] .halaman-data .cpv::after {
+  bottom: 9px;
+}
+
+/* Koran data: kolom koran tanpa kotak. */
+:root[data-desain='koran-data'] .halaman-data {
+  --celah: 28px;
+  --nilai: 44px;
+  --nilai-hp: 30px;
+  --judul-kartu: 19px;
+  font-size: 16px;
+}
+:root[data-desain='koran-data'] .halaman-data h1 {
+  font-size: 34px;
+}
+:root[data-desain='koran-data'] .halaman-data .kartu:not(.rapat) {
+  padding: 12px 0 0;
+}
+:root[data-desain='koran-data'] .halaman-data .nilai {
+  font-weight: 500;
+}
+:root[data-desain='koran-data'] .halaman-data .cpv {
+  border-top-width: 3px;
+}
+
+/* Warung pop */
+:root[data-desain='warung-pop'] .halaman-data {
+  --celah: 22px;
+  --nilai: 40px;
+  --nilai-hp: 25px;
+}
+:root[data-desain='warung-pop'] .halaman-data h1 {
+  font-size: 34px;
+}
+
+@media (max-width: 700px) {
+  .halaman-data {
+    --celah: 12px;
+    --nilai: var(--nilai-hp) !important;
+  }
+  .halaman-data .kartu {
+    padding: 14px;
+  }
+  .halaman-data h1 {
+    font-size: 23px;
+  }
+  :root[data-desain='pita'] .halaman-data .cpv {
+    padding: 28px 14px;
+  }
+  :root[data-desain='koran-data'] .halaman-data {
+    --celah: 20px;
+  }
+  :root[data-desain='koran-data'] .halaman-data h1 {
+    font-size: 27px;
+  }
+  :root[data-desain='koran-data'] .halaman-data .cpv {
+    order: -1;
+  }
+  :root[data-desain='warung-pop'] .halaman-data {
+    --celah: 14px;
+    --bayang: 3px 3px 0 var(--ink);
+  }
+  :root[data-desain='warung-pop'] .halaman-data h1 {
+    font-size: 25px;
+  }
+}
