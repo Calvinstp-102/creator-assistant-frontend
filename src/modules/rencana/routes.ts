@@ -5,7 +5,7 @@ import App from './app.vue'
 import KalenderView from './views/KalenderView.vue'
 import RencanaView from './views/RencanaView.vue'
 
-export const ruteRencana = bingkai(App, [
+export default bingkai(App, [
   { path: '/rencana', component: RencanaView, meta: { perluMasuk: true } },
   {
     path: '/kalender',
