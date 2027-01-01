@@ -213,8 +213,8 @@ describe('jadwal mingguan', () => {
     const { halaman, klik, nilai } = await buka()
     await klik(strip(4))
     expect(halaman.get('#judul-episode').text()).toBe('Episode sambal')
-    await halaman.get('header nav a[href="/kalender"]').trigger('click')
-    await flushPromises()
+    await klik('header nav a[href="/episode"]')
+    await klik('.tab-episode a[href="/kalender"]')
 
     await klik(tanggal('2027-01-02'))
     expect(halaman.get(dialog).text()).toBe('Episode baru')
