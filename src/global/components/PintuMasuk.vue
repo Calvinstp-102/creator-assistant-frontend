@@ -1,17 +1,34 @@
 <script setup lang="ts">
 // Halaman sebelum masuk: pita di kiri (di atas pada layar sempit), isian di kanan.
+import { computed } from 'vue'
+import { desain, PITA_GELAP } from '../tema'
+
+const pitaGelap = computed(() => PITA_GELAP.includes(desain.value))
 const BILAH = Array.from({ length: 60 }, (_, i) => 6 + ((i * 37) % 43))
 </script>
 
 <template>
   <main class="pintu">
     <section class="pita">
-      <!-- Pita gelap di kedua tema. -->
+      <!-- Pita yang gelap di kedua mode memakai satu logo; selebihnya mengikuti mode. -->
       <img
+        v-if="pitaGelap"
         class="merek"
         src="../../assets/merek/logo-horizontal_gelap.svg"
         alt="Creator Assistant"
       />
+      <template v-else>
+        <img
+          class="merek hanya-terang"
+          src="../../assets/merek/logo-horizontal_terang.svg"
+          alt="Creator Assistant"
+        />
+        <img
+          class="merek hanya-gelap"
+          src="../../assets/merek/logo-horizontal_gelap.svg"
+          alt="Creator Assistant"
+        />
+      </template>
       <p class="wide semboyan">
         Rencanakan.<br />Siapkan.<br />Terbitkan.<br /><span>Tumbuh.</span>
       </p>
@@ -69,7 +86,7 @@ section {
   line-height: 1.05;
 }
 .semboyan span {
-  color: var(--lime);
+  color: var(--aksen-pita);
 }
 svg {
   width: 100%;
