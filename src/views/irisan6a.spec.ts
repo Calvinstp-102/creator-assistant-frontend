@@ -11,7 +11,14 @@ import { useEpisodeStore } from '../stores/episode'
 import { useIdeStore } from '../stores/ide'
 
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
-const orang = { id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
+const orang = {
+  id: u(1),
+  nama: 'Ani',
+  email: 'ani@example.com',
+  zona_waktu: 'Asia/Jakarta',
+  perlu_setuju: false,
+  versi_ketentuan: 1,
+}
 
 type Jawaban = [number, object?]
 const data = (isi: unknown, kecukupan = 'cukup'): Jawaban => [
