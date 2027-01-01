@@ -1,110 +1,33 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import IkonGaris from './components/IkonGaris.vue'
-import { useAkunStore } from './stores/akun'
-import { useChatStore } from './stores/chat'
-import { useDashboardStore } from './stores/dashboard'
-import { useDrafStore } from './stores/draf'
-import { useEpisodeStore } from './stores/episode'
-import { useIdeStore } from './stores/ide'
-import { useKalenderStore } from './stores/kalender'
-import { useKanalStore } from './stores/kanal'
-import { useLaporanStore } from './stores/laporan'
-import { useNotifikasiStore } from './stores/notifikasi'
-import { usePengaturanStore } from './stores/pengaturan'
-import { useRencanaStore } from './stores/rencana'
-import { gantiTema, tema, TEMA } from './tema'
-
-const akun = useAkunStore()
-const notifikasi = useNotifikasiStore()
-const chat = useChatStore()
-const kalender = useKalenderStore()
-const episode = useEpisodeStore()
-const ide = useIdeStore()
-const rencana = useRencanaStore()
-const draf = useDrafStore()
-const kanal = useKanalStore()
-const dashboard = useDashboardStore()
-const laporan = useLaporanStore()
-const pengaturan = usePengaturanStore()
-const rute = useRoute()
-const router = useRouter()
+// Bilah atas dan menu bawah (HP); halaman ada di antaranya.
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { useNotifikasiStore } from '../../modules/laporan/stores/notifikasi'
+import { modulAktif } from '../app'
+import { menuAktif } from '../menu'
+import { gantiTema, tema, TEMA } from '../tema'
+import IkonGaris from './IkonGaris.vue'
 
 /** Menu hanya untuk yang sudah masuk dan sudah setuju. */
-const bermenu = computed(() => !!akun.pengguna && !akun.pengguna.perlu_setuju)
+defineProps<{ bermenu: boolean }>()
 
-/** Halaman yang tidak punya tombol sendiri menyalakan induknya. */
-const MENU = [
-  { ke: '/', nama: 'Hari ini', ikon: 'hari', juga: [] },
-  { ke: '/kalender', nama: 'Jadwal', ikon: 'jadwal', juga: ['/rencana'] },
-  { ke: '/ide', nama: 'Ide', ikon: 'ide', juga: [] },
-  { ke: '/kanal', nama: 'Kanal', ikon: 'kanal', juga: [] },
-  { ke: '/chat', nama: 'Tanya', ikon: 'tanya', juga: [] },
-] as const
+const notifikasi = useNotifikasiStore()
+const rute = useRoute()
+const adaNotifikasi = modulAktif('laporan')
+const MENU = menuAktif()
 
 const menu = computed(() =>
   MENU.map((m) => ({
     ...m,
     kini:
       rute.path === m.ke ||
-      (m.juga as readonly string[]).includes(rute.path) ||
-      (m.ke === '/kalender' && rute.path.startsWith('/episode/')),
+      !!m.juga?.includes(rute.path) ||
+      (!!m.awalan && rute.path.startsWith(m.awalan)),
   })),
 )
 const diPengaturan = computed(() => rute.path === '/pengaturan')
 const labelLonceng = computed(() =>
   notifikasi.belumDibaca ? `Notifikasi, ${notifikasi.belumDibaca} belum dibaca` : 'Notifikasi',
-)
-
-// Muat ulang atau tutup tab menghapus ubahan draf dan transkrip.
-function tahanTutup(peristiwa: BeforeUnloadEvent) {
-  if (draf.belumDisimpan) peristiwa.preventDefault()
-}
-onMounted(() => window.addEventListener('beforeunload', tahanTutup))
-onUnmounted(() => window.removeEventListener('beforeunload', tahanTutup))
-
-// Keluar, hapus akun, atau sesi habis: tinggalkan halaman yang perlu masuk.
-// Versi ketentuan naik: tinggalkan juga, ke halaman persetujuan.
-watch(
-  () => akun.pengguna,
-  (pengguna) => {
-    if (!rute.meta.perluMasuk) return
-    if (pengguna === null) void router.push('/masuk')
-    else if (pengguna?.perlu_setuju && rute.path !== '/persetujuan')
-      void router.push('/persetujuan')
-  },
-)
-
-// Jumlah di menu milik akun yang sedang masuk saja.
-watch(
-  () => akun.pengguna?.id,
-  (id) => {
-    notifikasi.kosongkan()
-    chat.kosongkan()
-    kalender.kosongkan()
-    episode.kosongkan()
-    ide.kosongkan()
-    rencana.kosongkan()
-    kanal.kosongkan()
-    dashboard.kosongkan()
-    laporan.kosongkan()
-    pengaturan.kosongkan()
-    // Draf tidak dikosongkan saat sesi habis; keluar dan hapus akun diurus stores/akun.ts.
-    if (id !== undefined) {
-      draf.masukSebagai(id)
-    }
-  },
-  { immediate: true },
-)
-
-// Dimuat sesudah masuk atau sesudah setuju; sebelum itu server menolaknya.
-watch(
-  () => (bermenu.value ? akun.pengguna?.id : undefined),
-  (id) => {
-    if (id !== undefined) void notifikasi.muat()
-  },
-  { immediate: true },
 )
 </script>
 
@@ -114,12 +37,12 @@ watch(
       <span class="lengkap">
         <img
           class="hanya-terang"
-          src="./assets/merek/logo-horizontal_terang.svg"
+          src="../../assets/merek/logo-horizontal_terang.svg"
           alt="Creator Assistant"
         />
         <img
           class="hanya-gelap"
-          src="./assets/merek/logo-horizontal_gelap.svg"
+          src="../../assets/merek/logo-horizontal_gelap.svg"
           alt="Creator Assistant"
         />
       </span>
@@ -160,6 +83,7 @@ watch(
     </nav>
     <div class="alat">
       <RouterLink
+        v-if="adaNotifikasi"
         to="/notifikasi"
         class="ib"
         :aria-label="labelLonceng"
@@ -190,7 +114,7 @@ watch(
       </RouterLink>
     </div>
   </header>
-  <RouterView />
+  <slot />
   <nav v-if="bermenu" class="dok" aria-label="Utama, bawah">
     <RouterLink
       v-for="m in menu"
@@ -321,7 +245,8 @@ watch(
     inset: auto 0 0;
     z-index: 9;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     padding: 0 4px 14px;
     background: var(--tape);
     color: var(--tapeink);
