@@ -112,7 +112,7 @@ dialog {
   max-width: none;
   max-height: none;
   margin: 0;
-  padding: clamp(14px, 3vw, 32px) clamp(14px, 4vw, 48px);
+  padding: clamp(16px, 2.4vw, 32px) clamp(16px, 4vw, 48px);
   border: 0;
   background: var(--bg);
   color: var(--ink);
@@ -143,8 +143,8 @@ p {
   font-family: var(--lebar);
   font-stretch: var(--regang);
   font-weight: 800;
-  font-size: clamp(1.8rem, 5.4vw, 4.4rem);
-  line-height: 1.15;
+  font-size: clamp(40px, 6vw, 84px);
+  line-height: 1.12;
   overflow-wrap: anywhere;
 }
 small {
@@ -188,7 +188,15 @@ small {
 .tombol button[aria-disabled='true'] {
   opacity: 0.55;
 }
+@media (max-width: 700px) {
+  .posisi .kecil {
+    display: none;
+  }
+}
 @media (max-height: 500px) {
+  p {
+    font-size: 28px;
+  }
   .tombol button {
     min-height: 56px;
   }
