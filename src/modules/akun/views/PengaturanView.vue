@@ -1,12 +1,7 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
-import { pesanGalat } from '../../../global/api'
-import { type Pengaturan } from '../api'
-import { modulAktif } from '../../../global/app'
 import BagianAkun from '../components/BagianAkun.vue'
 import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
 import KotakGagal from '../../../global/components/KotakGagal.vue'
-import { usePengaturanStore } from '../stores/pengaturan'
 import {
   desain,
   DESAIN,
@@ -17,64 +12,21 @@ import {
   type Desain,
   type Tema,
 } from '../../../global/tema'
+import { PERIODE, usePengaturan } from '../usePengaturan'
 
-// Isian milik modul yang mati disembunyikan; nilainya tetap ikut terkirim saat Simpan.
-const adaLaporan = modulAktif('laporan')
-/** Pengingat, target, dan momen dikerjakan modul Rencana. */
-const adaRencana = modulAktif('rencana')
-
-const SAKELAR = (
-  [
-    ['email_laporan', 'Email laporan mingguan', '', adaLaporan],
-    [
-      'email_pengingat',
-      'Email pengingat harian',
-      'Jadwal, persiapan, ide, momen, target, tonggak',
-      adaRencana,
-    ],
-    ['email_kanal_terputus', 'Email bila kanal terputus', '', true],
-  ] as const
-).filter(([, , , aktif]) => aktif)
-
-const PERIODE = [
-  ['minggu', 'Per minggu'],
-  ['bulan', 'Per bulan'],
-] as const
-
-const toko = usePengaturanStore()
-const form = ref<Pengaturan>()
-const mengirim = ref(false)
-const tersimpan = ref(false)
-const galat = ref('')
-
-watch(
-  () => toko.data.isi,
-  (isi) => (form.value = isi ? { ...isi.data } : undefined),
-)
-
-function pakaiTarget(isi: Pengaturan, peristiwa: Event) {
-  isi.target_jumlah = (peristiwa.target as HTMLInputElement).checked ? 1 : null
-}
-
-function pilihPeriode(isi: Pengaturan, periode: Pengaturan['target_periode']) {
-  isi.target_periode = periode
-  tersimpan.value = false
-}
-
-async function simpan(isi: Pengaturan) {
-  mengirim.value = true
-  tersimpan.value = false
-  galat.value = ''
-  // Isian angka yang dikosongkan bernilai '', sedangkan kontrak memakai null (target mati).
-  const target_jumlah = typeof isi.target_jumlah === 'number' ? isi.target_jumlah : null
-  await toko.simpan({ ...isi, target_jumlah }).then(
-    () => (tersimpan.value = true),
-    (e: unknown) => (galat.value = pesanGalat(e)),
-  )
-  mengirim.value = false
-}
-
-onMounted(toko.buka)
+const {
+  adaLaporan,
+  adaRencana,
+  SAKELAR,
+  toko,
+  form,
+  mengirim,
+  tersimpan,
+  galat,
+  pakaiTarget,
+  pilihPeriode,
+  simpan,
+} = usePengaturan()
 </script>
 
 <template>
