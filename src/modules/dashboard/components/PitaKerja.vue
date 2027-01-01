@@ -226,7 +226,7 @@ const tujuan = (id: string) => (modulAktif('episode') ? `/episode/${id}` : '/kal
   padding: 10px 0 8px;
 }
 .pita :focus-visible {
-  outline-color: var(--lime);
+  outline-color: var(--aksen-pita);
 }
 .perforasi {
   height: 10px;
@@ -302,7 +302,7 @@ const tujuan = (id: string) => (modulAktif('episode') ? `/episode/${id}` : '/kal
 }
 .mono.kini,
 .mono.kini .wide {
-  color: var(--lime);
+  color: var(--aksen-pita);
 }
 .papan {
   min-height: 72px;
@@ -334,7 +334,7 @@ const tujuan = (id: string) => (modulAktif('episode') ? `/episode/${id}` : '/kal
 }
 .kotak.telat {
   background: var(--coral);
-  color: var(--di-terang);
+  color: var(--di-coral);
 }
 .kotak.kini {
   background: var(--lime);
@@ -366,7 +366,7 @@ const tujuan = (id: string) => (modulAktif('episode') ? `/episode/${id}` : '/kal
   top: 22px;
   bottom: -4px;
   width: 3px;
-  background: var(--lime);
+  background: var(--aksen-pita);
   pointer-events: none;
 }
 .sekarang {
@@ -431,7 +431,7 @@ const tujuan = (id: string) => (modulAktif('episode') ? `/episode/${id}` : '/kal
     color: var(--tapeink);
   }
   .turun .mono.kini .wide {
-    color: var(--lime);
+    color: var(--aksen-pita);
   }
   .turun .penanda {
     display: flex;
@@ -449,7 +449,7 @@ const tujuan = (id: string) => (modulAktif('episode') ? `/episode/${id}` : '/kal
   .penanda i {
     flex: 1;
     height: 3px;
-    background: var(--lime);
+    background: var(--aksen-pita);
   }
   .hari-isi {
     display: flex;
