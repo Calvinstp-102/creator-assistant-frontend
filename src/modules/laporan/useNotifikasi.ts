@@ -93,7 +93,7 @@ export function useNotifikasi() {
       case 'tonggak_subscriber':
         return {
           teks: `Selamat! Kanal Anda sudah mencapai ${angka(n.data.jumlah)} subscriber.`,
-          ...ke('dashboard', '/', 'Buka Data'),
+          ...ke('dashboard', '/', 'Buka Beranda'),
         }
     }
   }
