@@ -31,6 +31,9 @@ const pengaturan = usePengaturanStore()
 const rute = useRoute()
 const router = useRouter()
 
+/** Menu hanya untuk yang sudah masuk dan sudah setuju. */
+const bermenu = computed(() => !!akun.pengguna && !akun.pengguna.perlu_setuju)
+
 /** Halaman yang tidak punya tombol sendiri menyalakan induknya. */
 const MENU = [
   { ke: '/', nama: 'Hari ini', ikon: 'hari', juga: [] },
@@ -62,10 +65,14 @@ onMounted(() => window.addEventListener('beforeunload', tahanTutup))
 onUnmounted(() => window.removeEventListener('beforeunload', tahanTutup))
 
 // Keluar, hapus akun, atau sesi habis: tinggalkan halaman yang perlu masuk.
+// Versi ketentuan naik: tinggalkan juga, ke halaman persetujuan.
 watch(
   () => akun.pengguna,
   (pengguna) => {
-    if (pengguna === null && rute.meta.perluMasuk) void router.push('/masuk')
+    if (!rute.meta.perluMasuk) return
+    if (pengguna === null) void router.push('/masuk')
+    else if (pengguna?.perlu_setuju && rute.path !== '/persetujuan')
+      void router.push('/persetujuan')
   },
 )
 
@@ -86,15 +93,23 @@ watch(
     // Draf tidak dikosongkan saat sesi habis; keluar dan hapus akun diurus stores/akun.ts.
     if (id !== undefined) {
       draf.masukSebagai(id)
-      void notifikasi.muat()
     }
+  },
+  { immediate: true },
+)
+
+// Dimuat sesudah masuk atau sesudah setuju; sebelum itu server menolaknya.
+watch(
+  () => (bermenu.value ? akun.pengguna?.id : undefined),
+  (id) => {
+    if (id !== undefined) void notifikasi.muat()
   },
   { immediate: true },
 )
 </script>
 
 <template>
-  <header v-if="akun.pengguna" class="bilah">
+  <header v-if="bermenu" class="bilah">
     <div class="merek">
       <span class="lengkap">
         <img
@@ -176,7 +191,7 @@ watch(
     </div>
   </header>
   <RouterView />
-  <nav v-if="akun.pengguna" class="dok" aria-label="Utama, bawah">
+  <nav v-if="bermenu" class="dok" aria-label="Utama, bawah">
     <RouterLink
       v-for="m in menu"
       :key="m.ke"
