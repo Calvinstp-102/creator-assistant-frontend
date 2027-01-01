@@ -35,7 +35,7 @@ const { rute, notifikasi, adaNotifikasi, labelLonceng } = useMenu()
       to="/pengaturan"
       class="ib"
       aria-label="Pengaturan dan akun"
-      :aria-current="rute.path === '/pengaturan' ? 'page' : undefined"
+      :aria-current="rute.path.startsWith('/pengaturan') ? 'page' : undefined"
     >
       <IkonGaris nama="atur" />
     </RouterLink>
