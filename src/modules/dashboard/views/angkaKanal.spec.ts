@@ -113,7 +113,7 @@ const angkaUtama = (halaman: Halaman) =>
     halaman.findAll('dl > div').map((d) => [d.get('dt').text(), d.get('dd').text()]),
   )
 
-describe('angka di halaman Kanal', () => {
+describe('angka di halaman Data', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T12:00:00Z') })
   })
@@ -178,14 +178,17 @@ describe('angka di halaman Kanal', () => {
     expect(grafik.get('[aria-live]').text()).toBe('27 Desember 2026: -')
   })
 
-  it('mengganti angka yang digambar', async () => {
+  it('menggambar waktu tonton di grafiknya sendiri', async () => {
     server()
     const { halaman } = await buka()
 
-    await halaman.get('[data-seri="menit"]').trigger('click')
+    const grafik = halaman.findAll('figure')[1]!
 
-    expect(halaman.get('figcaption').text()).toBe('Waktu tonton harian (menit)')
-    expect(halaman.findAll('figure rect')).toHaveLength(1)
+    expect(grafik.get('figcaption').text()).toBe('Waktu tonton per hari (menit)')
+    expect(grafik.findAll('rect')).toHaveLength(1)
+    await grafik.get('svg').trigger('focus')
+    await grafik.get('svg').trigger('keydown', { key: 'Home' })
+    expect(grafik.findAll('tbody tr').at(-3)!.text()).toBe('26 Des 202620 menit (0,3 jam)')
   })
 
   it('menandai hari terbit dari video menurut tanggal terbit', async () => {
@@ -199,7 +202,16 @@ describe('angka di halaman Kanal', () => {
     const { halaman } = await buka()
 
     expect(halaman.get('.bendera').text()).toContain('Sambal bawang')
-    expect(halaman.findAll('figure rect.rilis')).toHaveLength(1)
+    expect(halaman.text()).toContain('Batang bernomor')
+    expect(halaman.findAll('figure')[0]!.findAll('rect.rilis')).toHaveLength(1)
+  })
+
+  it('tidak menjelaskan batang bernomor bila tidak ada hari terbit', async () => {
+    server()
+    const { halaman } = await buka()
+
+    expect(halaman.text()).not.toContain('Batang bernomor')
+    expect(halaman.text()).toContain('YouTube tidak memberi angka')
   })
 
   it('menampilkan keadaan memuat', async () => {
