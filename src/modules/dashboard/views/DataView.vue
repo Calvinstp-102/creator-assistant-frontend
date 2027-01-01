@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Halaman Data: kepala, keadaan kanal, lalu kartu yang susunannya mengikuti desain.
-import { computed, type Component } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import AsalYoutube from '../../../global/components/AsalYoutube.vue'
 import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
 import KotakGagal from '../../../global/components/KotakGagal.vue'
@@ -11,71 +11,31 @@ import { selisihHari } from '../../../global/jadwal'
 import { desain } from '../../../global/tema'
 import TabKanal from '../../kanal/components/TabKanal.vue'
 import { PESAN_REKAM } from '../../kanal/kanalTeks'
-import KartuAngka from '../components/kartu/KartuAngka.vue'
-import KartuGrafik from '../components/kartu/KartuGrafik.vue'
-import KartuHariIni from '../components/kartu/KartuHariIni.vue'
-import KartuPita from '../components/kartu/KartuPita.vue'
-import KartuTanya from '../components/kartu/KartuTanya.vue'
-import KartuTarget from '../components/kartu/KartuTarget.vue'
-import KartuVideo from '../components/kartu/KartuVideo.vue'
+import IsiWidget from '../components/kartu/IsiWidget.vue'
 import '../components/kartu/kartu.css'
-import { SUSUNAN, type NamaKartu } from '../susunan'
+import PapanWidget from '../components/PapanWidget.vue'
+import TambahWidget from '../components/TambahWidget.vue'
+import { SUSUNAN } from '../susunan'
 import { useData } from '../useData'
 
 const {
   adaEpisode,
-  adaRencana,
-  adaTanya,
   bermasalah,
   daftar,
   data,
   dipilih,
-  grafik,
   hariIni,
-  jadwal,
   kanal,
   muatKanal,
   ringkasan,
   siap,
+  susunan,
+  tampil,
   tanggalHari,
   telat,
   tujuan,
   waktu,
 } = useData()
-
-const KARTU: Record<NamaKartu, Component> = {
-  pv: KartuAngka,
-  wt: KartuAngka,
-  sd: KartuAngka,
-  ts: KartuAngka,
-  cpv: KartuGrafik,
-  cwt: KartuGrafik,
-  video: KartuVideo,
-  hari: KartuHariIni,
-  target: KartuTarget,
-  tanya: KartuTanya,
-  pita: KartuPita,
-}
-/** Kartu yang komponennya dipakai untuk lebih dari satu jenis. */
-const BERJENIS: readonly NamaKartu[] = ['pv', 'wt', 'sd', 'ts', 'cpv', 'cwt']
-
-const adaAngka = computed(
-  () => !!dipilih.value && !!ringkasan.value && ringkasan.value.meta.kecukupan !== 'kosong',
-)
-/** Kartu modul yang mati atau yang datanya belum ada tidak dipasang. */
-const tampil = computed<Record<NamaKartu, boolean>>(() => ({
-  pv: adaAngka.value,
-  wt: adaAngka.value,
-  sd: adaAngka.value,
-  ts: adaAngka.value && !!ringkasan.value?.data.sub_total,
-  cpv: adaAngka.value && !!grafik.value,
-  cwt: adaAngka.value && !!grafik.value,
-  video: !!dipilih.value,
-  hari: adaRencana,
-  target: adaRencana && !!jadwal.value.isi,
-  tanya: adaTanya,
-  pita: adaRencana && siap.value,
-}))
 
 /** Kunci dari susunan asli, supaya kartu tidak dipasang ulang saat tetangganya muncul. */
 const baris = computed(() =>
@@ -83,10 +43,23 @@ const baris = computed(() =>
     .map((kolom) => ({
       kunci: kolom.flatMap((k) => k.isi).join('-'),
       kolom: kolom
-        .map((k) => ({ ...k, kunci: k.isi.join('-'), isi: k.isi.filter((n) => tampil.value[n]) }))
+        .map((k) => ({ ...k, kunci: k.isi.join('-'), isi: k.isi.filter(tampil) }))
         .filter((k) => k.isi.length),
     }))
     .filter((b) => b.kolom.length),
+)
+
+const menambah = ref(false)
+// Tombol Atur dan Selesai saling menggantikan; fokus tidak boleh jatuh ke awal halaman.
+watch(
+  () => susunan.mengatur,
+  async (mengatur) => {
+    menambah.value = false
+    await nextTick()
+    document
+      .querySelector<HTMLElement>(`[data-aksi="${mengatur ? 'tambah-widget' : 'atur-widget'}"]`)
+      ?.focus()
+  },
 )
 </script>
 
@@ -125,8 +98,46 @@ const baris = computed(() =>
         </p>
         <AsalYoutube v-if="dipilih" />
       </div>
-      <div v-if="dipilih" class="atur">
-        <label v-if="daftar.length > 1">
+      <div v-if="susunan.mengatur" class="atur">
+        <button
+          type="button"
+          class="btn go"
+          data-aksi="tambah-widget"
+          :disabled="susunan.menyimpan"
+          @click="menambah = true"
+        >
+          + Tambah widget
+        </button>
+        <button
+          type="button"
+          class="btn thin"
+          data-aksi="kembalikan-widget"
+          :disabled="susunan.menyimpan"
+          @click="susunan.kembalikan"
+        >
+          Kembalikan ke bawaan
+        </button>
+        <button
+          type="button"
+          class="btn thin"
+          data-aksi="batal-atur"
+          :disabled="susunan.menyimpan"
+          @click="susunan.batal"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          class="btn selesai"
+          data-aksi="selesai-atur"
+          :aria-busy="susunan.menyimpan"
+          @click="susunan.selesai"
+        >
+          {{ susunan.menyimpan ? 'Menyimpan...' : 'Selesai' }}
+        </button>
+      </div>
+      <div v-else class="atur">
+        <label v-if="dipilih && daftar.length > 1">
           Kanal
           <select
             name="kanal"
@@ -138,7 +149,7 @@ const baris = computed(() =>
             </option>
           </select>
         </label>
-        <div class="seg" role="group" aria-label="Periode">
+        <div v-if="dipilih" class="seg" role="group" aria-label="Periode">
           <button
             v-for="p in PERIODE"
             :key="p"
@@ -150,6 +161,15 @@ const baris = computed(() =>
             {{ p }} hari
           </button>
         </div>
+        <button
+          v-if="susunan.siap"
+          type="button"
+          class="btn"
+          data-aksi="atur-widget"
+          @click="susunan.mulai"
+        >
+          Atur widget
+        </button>
       </div>
     </div>
 
@@ -202,17 +222,46 @@ const baris = computed(() =>
       </template>
     </section>
 
-    <div v-for="b in baris" :key="b.kunci" class="baris-kartu">
+    <template v-if="susunan.mengatur">
+      <p class="petunjuk">
+        Mode atur. Geser kartu, atau pakai tombol panah. Perubahan disimpan untuk akunmu, di semua
+        desain, saat kamu menekan Selesai.
+      </p>
+      <p v-if="susunan.galat" role="alert">
+        Susunan belum tersimpan. {{ susunan.galat }} Ubahanmu masih ada di layar; tekan Selesai
+        untuk mencoba lagi.
+      </p>
+    </template>
+    <div v-else-if="susunan.bagian.galat" class="gagal-susunan" role="status">
+      <p>
+        Susunan widgetmu gagal dimuat. {{ susunan.bagian.galat }}
+        {{ susunan.daftar ? 'Yang tampil susunan terakhir.' : 'Yang tampil susunan bawaan.' }}
+      </p>
+      <button type="button" data-aksi="ulang-susunan" @click="susunan.muat">Coba lagi</button>
+    </div>
+
+    <KeadaanMemuat v-if="susunan.bagian.memuat && !susunan.bagian.isi">
+      Memuat susunan widget...
+    </KeadaanMemuat>
+    <template v-else-if="susunan.daftar">
+      <PapanWidget />
+      <KotakKeadaan v-if="!susunan.terlihat.length" judul="Belum ada widget di halaman ini.">
+        <p>
+          {{
+            susunan.mengatur
+              ? 'Tekan Tambah widget, atau kembalikan ke bawaan.'
+              : 'Tekan Atur widget untuk menambahkannya.'
+          }}
+        </p>
+      </KotakKeadaan>
+    </template>
+    <div v-for="b in baris" v-else :key="b.kunci" class="baris-kartu">
       <div v-for="k in b.kolom" :key="k.kunci" class="kolom-kartu" :style="{ '--l': k.lebar }">
-        <component
-          :is="KARTU[n]"
-          v-for="n in k.isi"
-          :key="n"
-          :data-kartu="n"
-          v-bind="BERJENIS.includes(n) ? { jenis: n } : {}"
-        />
+        <IsiWidget v-for="n in k.isi" :key="n" :widget="{ jenis: n }" :data-kartu="n" />
       </div>
     </div>
+
+    <TambahWidget v-if="menambah" @tutup="menambah = false" />
   </main>
 </template>
 
@@ -262,6 +311,21 @@ p {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+.selesai {
+  background: var(--ink);
+  color: var(--bg);
+}
+.petunjuk {
+  padding: 10px 14px;
+  border: 1px dashed var(--mut);
+}
+.gagal-susunan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
 }
 .tab-data {
   align-self: flex-start;
