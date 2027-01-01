@@ -71,12 +71,13 @@ const RUTE: Record<string, unknown> = {
     agregat: { views: 1284, menit_ditonton: 5772, sub_masuk: 23, sub_keluar: 4 },
     sub_total: { nilai: 212, tanggal: '2026-12-30' },
     harian: [
-      { tanggal: '2026-12-26', views: 78, menit_ditonton: 302 },
-      { tanggal: '2026-12-28', views: 41, menit_ditonton: null },
+      { tanggal: '2026-12-26', views: 78, menit_ditonton: 302, sub_masuk: 3, sub_keluar: 0 },
+      { tanggal: '2026-12-28', views: 41, menit_ditonton: null, sub_masuk: null, sub_keluar: 1 },
     ],
   },
   [`/kanal/${u(7)}/video?periode=28&urut=views&halaman=1`]: video,
   [`/kanal/${u(7)}/video?periode=28&urut=terbit_pada&halaman=1`]: video,
+  '/susunan-widget': { isi: null },
   '/kalender/tertunggak': { items: [], terpotong: false },
   '/kalender/bulan?bulan=2026-12': bulan([]),
   '/kalender/bulan?bulan=2027-01': bulan([
@@ -190,7 +191,7 @@ describe('halaman Data di tiap desain', () => {
     const susunan = SUSUNAN[kunci].flatMap((baris) => baris.flatMap((kolom) => kolom.isi))
 
     expect(urutan(halaman)).toEqual(susunan)
-    expect(new Set(susunan).size).toBe(11)
+    expect(new Set(susunan).size).toBe(12)
     for (const baris of SUSUNAN[kunci])
       expect(baris.reduce((jumlah, kolom) => jumlah + kolom.lebar, 0)).toBe(12)
   })
@@ -225,7 +226,7 @@ describe('halaman Data di tiap desain', () => {
     Object.assign(MODUL, { rencana: false, tanya: false })
     const { halaman } = await buka()
 
-    expect(urutan(halaman)).toEqual(['pv', 'wt', 'sd', 'ts', 'cpv', 'cwt', 'video'])
+    expect(urutan(halaman)).toEqual(['pv', 'wt', 'sd', 'ts', 'cpv', 'cwt', 'subhari', 'video'])
     expect(diminta.filter((a) => /^\/(kalender|percakapan|kuota)/.test(a))).toEqual([])
   })
 })
