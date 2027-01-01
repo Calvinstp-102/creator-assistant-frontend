@@ -354,7 +354,7 @@ main.episode {
 }
 .tag.coral {
   background: var(--coral);
-  color: var(--di-terang);
+  color: var(--di-coral);
 }
 .tag.soft {
   background: var(--tapeline);
@@ -381,6 +381,7 @@ h1 {
   justify-content: center;
   gap: 8px;
   min-height: 52px;
+  border-radius: var(--sudut-kartu);
   background: var(--tapeline);
   text-decoration: none;
 }
