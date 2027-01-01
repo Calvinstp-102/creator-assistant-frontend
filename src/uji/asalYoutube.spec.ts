@@ -169,20 +169,21 @@ describe('penanda sumber YouTube', () => {
   const tonggak = notifikasi('tonggak_subscriber', { jumlah: 1000 })
 
   it.each<[string, string, Record<string, Jawaban>, number]>([
-    ['Angka dengan data', '/kanal', {}, 1],
+    // Kepala, grafik penayangan, grafik waktu tonton, dan tabel video.
+    ['Angka dengan data', '/kanal', {}, 4],
     [
       'Angka tanpa data tetapi ada kanal',
       '/kanal',
       { [`/kanal/${u(7)}/ringkasan?periode=28`]: data(ringkasan, 'kosong') },
-      1,
+      2,
     ],
     ['Angka tanpa kanal', '/kanal?tab=angka', kosong, 0],
     ['Laporan ada', '/kanal?tab=laporan', {}, 1],
     ['Laporan kosong', '/kanal?tab=laporan', { '/laporan?halaman=1': berhalaman([]) }, 0],
     ['Sambungan dengan kanal', '/kanal?tab=sambungan', {}, 1],
     ['Sambungan tanpa kanal', '/kanal?tab=sambungan', kosong, 0],
-    ['Hari ini dengan kanal', '/', {}, 1],
-    ['Hari ini tanpa kanal', '/', kosong, 0],
+    ['Data dengan kanal', '/', {}, 4],
+    ['Data tanpa kanal', '/', kosong, 0],
     [
       'Sesudah terbit dengan video',
       `/episode/${u(4)}?tab=sesudah`,
