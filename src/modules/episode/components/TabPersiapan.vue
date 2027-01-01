@@ -390,7 +390,7 @@ ul {
 .tambah .btn {
   margin-bottom: 1.3rem;
 }
-@media (max-width: 900px) {
+@container halaman (max-width: 900px) {
   .dua {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
