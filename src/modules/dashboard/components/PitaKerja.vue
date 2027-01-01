@@ -243,7 +243,7 @@ const tujuan = (id: string) => (modulAktif('episode') ? `/episode/${id}` : '/kal
   justify-content: space-between;
   align-items: center;
   gap: 0 16px;
-  padding: 12px 56px 6px;
+  padding: 12px 20px 6px;
 }
 .kepala-pita h2 {
   margin: 0;
@@ -254,7 +254,7 @@ const tujuan = (id: string) => (modulAktif('episode') ? `/episode/${id}` : '/kal
 }
 .nihil,
 .sisa {
-  padding: 0 56px;
+  padding: 0 20px;
   color: var(--tapemut);
 }
 .datar {
@@ -262,8 +262,11 @@ const tujuan = (id: string) => (modulAktif('episode') ? `/episode/${id}` : '/kal
 }
 .isi {
   position: relative;
-  min-width: 1040px;
-  margin: 0 56px;
+  /* 1366 px dengan bilah samping Warung pop: kartu sekitar 1050 px. */
+  min-width: 990px;
+  margin: 0 20px;
+  /* Baris sendiri untuk label SEKARANG, supaya tidak menimpa nama hari besar. */
+  padding-top: 24px;
   --satu: calc(100% / var(--n));
 }
 .momen {
@@ -276,6 +279,7 @@ const tujuan = (id: string) => (modulAktif('episode') ? `/episode/${id}` : '/kal
   position: absolute;
   left: calc(var(--k) * var(--satu));
   width: calc(var(--l) * var(--satu));
+  padding-left: 6px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -356,7 +360,7 @@ const tujuan = (id: string) => (modulAktif('episode') ? `/episode/${id}` : '/kal
   left: calc(var(--k) * var(--satu) + 1px);
   width: calc(var(--l) * var(--satu) - 2px);
   height: 52px;
-  padding: 0 10px;
+  padding: 0 5px;
   text-align: center;
   font-size: 13px;
 }
