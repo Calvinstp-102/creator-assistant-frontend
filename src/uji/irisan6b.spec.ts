@@ -1,11 +1,11 @@
-import { u } from '../uji'
+import { u } from './'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
-import App from '../App.vue'
-import { buatRouter } from '../router'
-import { useKalenderStore } from '../stores/kalender'
+import App from '../global/app.vue'
+import { buatRouter } from '../global/routes'
+import { useKalenderStore } from '../modules/rencana/stores/kalender'
 
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
 // Zona di barat UTC: tanggal momen dan target tidak boleh mundur sehari.
