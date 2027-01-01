@@ -2,8 +2,7 @@ import type { ModulApp } from '../../global/app'
 import { useLaporanStore } from './stores/laporan'
 import { useNotifikasiStore } from './stores/notifikasi'
 
-export const modulLaporan: ModulApp = {
-  nama: 'laporan',
+export default {
   pasang: () => {
     const laporan = useLaporanStore()
     const notifikasi = useNotifikasiStore()
@@ -16,4 +15,4 @@ export const modulLaporan: ModulApp = {
       sesudahMasuk: () => void notifikasi.muat(),
     }
   },
-}
+} satisfies ModulApp
