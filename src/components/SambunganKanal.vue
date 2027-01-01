@@ -211,6 +211,13 @@ async function putus(id: string) {
       </div>
       <AsalYoutube v-if="kanal.keadaan.daftar.length" />
       <p class="kecil">Diperiksa {{ waktu(kanal.keadaan.diperiksa) }}.</p>
+      <p class="kecil">
+        Sambungan kanal tunduk pada <RouterLink to="/privasi">Kebijakan privasi</RouterLink>,
+        <RouterLink to="/ketentuan">Ketentuan</RouterLink>, dan
+        <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener"
+          >Ketentuan Layanan YouTube</a
+        >.
+      </p>
     </template>
 
     <DialogBingkai
@@ -221,7 +228,7 @@ async function putus(id: string) {
     >
       <p>
         Akses di Google dicabut dan data {{ konfirmasi.judul ?? 'kanal ini' }} dihapus permanen.
-        Tidak bisa dibatalkan.
+        Tidak bisa dibatalkan. Data di YouTube tidak ikut terhapus.
       </p>
       <p v-if="galat" role="alert">{{ galat }}</p>
       <div class="aksi-dialog">
