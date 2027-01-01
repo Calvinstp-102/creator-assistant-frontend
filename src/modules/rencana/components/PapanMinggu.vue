@@ -138,6 +138,7 @@ function kepingan({ item, sel }: Acara) {
     <nav class="tautan-lain terkait" aria-label="Terkait">
       <a href="#kalender-bulan" class="btn thin" @click.prevent="keBulan">Lihat kalender bulan</a>
       <RouterLink v-if="modulAktif('laporan')" to="/laporan">Laporan mingguan</RouterLink>
+      <RouterLink v-if="modulAktif('episode')" to="/ide">Ide tersimpan</RouterLink>
       <RouterLink to="/rencana" class="btn">Susun rencana minggu depan</RouterLink>
     </nav>
 
@@ -326,7 +327,7 @@ h3 {
   margin: 0;
 }
 
-@media (max-width: 900px) {
+@container halaman (max-width: 900px) {
   .minggu {
     display: block;
   }
