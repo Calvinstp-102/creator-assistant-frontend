@@ -1,11 +1,11 @@
-import { u } from '../uji'
+import { u } from '../../../uji'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
-import App from '../App.vue'
-import { buatRouter } from '../router'
-import { useAkunStore } from '../stores/akun'
+import App from '../../../global/app.vue'
+import { buatRouter } from '../../../global/routes'
+import { useAkunStore } from '../../akun/stores/akun'
 import { useRencanaStore } from '../stores/rencana'
 
 const meta = { data_sampai: '2026-12-31T03:00:00+00:00', kecukupan: 'cukup' }
