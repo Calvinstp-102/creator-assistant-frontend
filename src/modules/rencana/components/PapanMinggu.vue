@@ -19,6 +19,7 @@ import {
 } from '../../../global/jadwal'
 import { modulAktif } from '../../../global/app'
 import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
+import TabEpisode from '../../episode/components/TabEpisode.vue'
 
 const props = defineProps<{
   /** Senin minggu yang tampil. */
@@ -135,10 +136,11 @@ function kepingan({ item, sel }: Acara) {
       </div>
     </div>
 
+    <TabEpisode kini="kalender" />
+
     <nav class="tautan-lain terkait" aria-label="Terkait">
       <a href="#kalender-bulan" class="btn thin" @click.prevent="keBulan">Lihat kalender bulan</a>
       <RouterLink v-if="modulAktif('laporan')" to="/laporan">Laporan mingguan</RouterLink>
-      <RouterLink v-if="modulAktif('episode')" to="/ide">Ide tersimpan</RouterLink>
       <RouterLink to="/rencana" class="btn">Susun rencana minggu depan</RouterLink>
     </nav>
 
@@ -233,7 +235,6 @@ function kepingan({ item, sel }: Acara) {
 <style scoped src="./keping.css"></style>
 <style scoped>
 h1 {
-  font-size: clamp(28px, 3.6vw, 46px);
   margin: 0;
 }
 h2 {
