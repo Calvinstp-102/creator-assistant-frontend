@@ -1,14 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import {
-  api,
-  GalatApi,
-  padaBelumMasuk,
-  padaPerluSetuju,
-  pesanGalat,
-  type Pengguna,
-} from '../api/klien'
-import { useDrafStore } from './draf'
+import { GalatApi, padaBelumMasuk, padaPerluSetuju, pesanGalat } from '../../../global/api'
+import { api, type Pengguna } from '../api'
+import { useDrafStore } from '../../episode/stores/draf'
 
 export const useAkunStore = defineStore('akun', () => {
   // undefined: belum diperiksa. null: belum masuk.
