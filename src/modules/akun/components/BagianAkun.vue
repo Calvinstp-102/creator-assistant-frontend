@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { api, pesanGalat } from '../api/klien'
+import { pesanGalat } from '../../../global/api'
+import { api } from '../api'
 import { useAkunStore } from '../stores/akun'
-import { useDrafStore } from '../stores/draf'
+import { useDrafStore } from '../../episode/stores/draf'
 import HapusAkun from './HapusAkun.vue'
 
 const akun = useAkunStore()
@@ -34,7 +35,7 @@ async function gantiSandi() {
   mengirim.value = false
 }
 
-// Pindah halaman sesudahnya diurus App.vue.
+// Pindah halaman sesudahnya diurus global/app.vue.
 async function keluar() {
   mengirim.value = true
   galat.value = ''
