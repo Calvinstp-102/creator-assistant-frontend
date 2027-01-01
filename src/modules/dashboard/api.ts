@@ -25,7 +25,7 @@ export interface Ringkasan {
   harian: ({ tanggal: string } & Record<AngkaWidget, number | null>)[]
 }
 
-// Widget halaman Data. Kunci di luar bentuk ini ditolak server saat menyimpan.
+// Widget Beranda. Kunci di luar bentuk ini ditolak server saat menyimpan.
 export const JENIS_BAWAAN = [
   'pv',
   'wt',
