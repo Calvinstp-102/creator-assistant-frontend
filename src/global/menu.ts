@@ -21,4 +21,5 @@ export const DAFTAR_MODUL: ModulApp[] = [
 export const menuAktif = () =>
   DAFTAR_MODUL.filter((m) => modulAktif(m.nama))
     .flatMap((m) => m.menu ?? [])
+    .filter((m) => !m.tanpa || !modulAktif(m.tanpa))
     .sort((a, b) => a.urut - b.urut)
