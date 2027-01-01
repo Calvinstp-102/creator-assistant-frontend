@@ -175,8 +175,8 @@ onMounted(() => {
               </li>
             </ol>
             <p class="kecil">
-              Batang gelap bernomor: hari ada episode terbit. Tanda "-": YouTube tidak memberi
-              angka. Tanggal grafik mengikuti waktu Pasifik.
+              Batang bernomor: hari ada episode terbit. Tanda "-": YouTube tidak memberi angka.
+              Tanggal grafik mengikuti waktu Pasifik.
               <template v-if="(data.terbaru.isi?.data.total_halaman ?? 0) > 1">
                 Hanya 25 video terbaru yang ditandai.
               </template>
