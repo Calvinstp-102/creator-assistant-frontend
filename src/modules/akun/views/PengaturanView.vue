@@ -1,17 +1,31 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
-import { pesanGalat, type Pengaturan } from '../api/klien'
+import { pesanGalat } from '../../../global/api'
+import { type Pengaturan } from '../api'
+import { modulAktif } from '../../../global/app'
 import BagianAkun from '../components/BagianAkun.vue'
-import KeadaanMemuat from '../components/KeadaanMemuat.vue'
-import KotakGagal from '../components/KotakGagal.vue'
+import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
+import KotakGagal from '../../../global/components/KotakGagal.vue'
 import { usePengaturanStore } from '../stores/pengaturan'
-import { pilihTema, tema, TEMA, type Tema } from '../tema'
+import { pilihTema, tema, TEMA, type Tema } from '../../../global/tema'
 
-const SAKELAR = [
-  ['email_laporan', 'Email laporan mingguan', ''],
-  ['email_pengingat', 'Email pengingat harian', 'Jadwal, persiapan, ide, momen, target, tonggak'],
-  ['email_kanal_terputus', 'Email bila kanal terputus', ''],
-] as const
+// Isian milik modul yang mati disembunyikan; nilainya tetap ikut terkirim saat Simpan.
+const adaLaporan = modulAktif('laporan')
+/** Pengingat, target, dan momen dikerjakan modul Rencana. */
+const adaRencana = modulAktif('rencana')
+
+const SAKELAR = (
+  [
+    ['email_laporan', 'Email laporan mingguan', '', adaLaporan],
+    [
+      'email_pengingat',
+      'Email pengingat harian',
+      'Jadwal, persiapan, ide, momen, target, tonggak',
+      adaRencana,
+    ],
+    ['email_kanal_terputus', 'Email bila kanal terputus', '', true],
+  ] as const
+).filter(([, , , aktif]) => aktif)
 
 const PERIODE = [
   ['minggu', 'Per minggu'],
@@ -88,7 +102,7 @@ onMounted(toko.buka)
       <section class="bagian" aria-labelledby="judul-pengingat">
         <h2 id="judul-pengingat">Pengingat</h2>
         <div class="isian">
-          <label class="bidang">
+          <label v-if="adaRencana" class="bidang">
             Ingatkan bila tidak mengunggah selama (hari)
             <input
               v-model.number="form.hari_tanpa_upload"
@@ -110,11 +124,11 @@ onMounted(toko.buka)
             </span>
             <input v-model="form[kunci]" :name="kunci" type="checkbox" role="switch" />
           </label>
-          <p>Notifikasi di aplikasi tetap muncul walau emailnya dimatikan.</p>
+          <p v-if="adaLaporan">Notifikasi di aplikasi tetap muncul walau emailnya dimatikan.</p>
         </div>
       </section>
 
-      <section class="bagian" aria-labelledby="judul-target">
+      <section v-if="adaRencana" class="bagian" aria-labelledby="judul-target">
         <h2 id="judul-target">Target terbit</h2>
         <div class="isian">
           <label class="sakelar">
@@ -162,7 +176,7 @@ onMounted(toko.buka)
         </div>
       </section>
 
-      <section class="bagian" aria-labelledby="judul-momen">
+      <section v-if="adaRencana" class="bagian" aria-labelledby="judul-momen">
         <h2 id="judul-momen">Momen</h2>
         <div class="isian">
           <label class="sakelar">
