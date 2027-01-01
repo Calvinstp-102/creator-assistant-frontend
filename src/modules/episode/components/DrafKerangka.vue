@@ -100,12 +100,16 @@ function timpa() {
     <aside>
       <h3 class="wide">Bahan</h3>
       <form data-form="kerangka" @submit.prevent="minta">
-        <fieldset :disabled="dibuat">
-          <legend>Bentuk episode</legend>
-          <label><input v-model="entri.form.ada_tamu" type="radio" :value="true" /> Ada tamu</label>
-          <label
-            ><input v-model="entri.form.ada_tamu" type="radio" :value="false" /> Tanpa tamu</label
-          >
+        <fieldset class="bentuk" :disabled="dibuat">
+          <legend class="sr">Bentuk episode</legend>
+          <div class="seg">
+            <label>
+              <input v-model="entri.form.ada_tamu" type="radio" :value="true" /> Ada tamu
+            </label>
+            <label>
+              <input v-model="entri.form.ada_tamu" type="radio" :value="false" /> Tanpa tamu
+            </label>
+          </div>
         </fieldset>
         <label class="bidang">
           Topik
@@ -214,12 +218,12 @@ function timpa() {
           <button type="button" class="btn gelap" data-aksi="rekam" @click="rekam = true">
             Layar rekam
           </button>
+          <span :id="petunjuk" class="kecil">
+            Klik teks mana pun untuk mengubah (keyboard: Tab ke teks lalu Enter, Esc untuk selesai).
+          </span>
         </div>
         <p v-if="pesan" role="status">{{ pesan }}</p>
         <p v-if="angkaLain" class="cek">cek angka ini: {{ angkaLain }}</p>
-        <p :id="petunjuk" class="kecil">
-          Klik teks mana pun untuk mengubah (keyboard: Tab ke teks lalu Enter, Esc untuk selesai).
-        </p>
 
         <div class="bagian">
           <span class="tag ink" aria-hidden="true">Pembuka</span>
@@ -367,6 +371,31 @@ function timpa() {
   grid-template-columns: 300px minmax(0, 1fr);
   gap: 48px;
   align-items: start;
+}
+/* Pilihan bersambung; radio aslinya tetap dipakai papan ketik dan pembaca layar. */
+.bentuk {
+  padding: 0;
+  border: 0;
+}
+.bentuk .seg label {
+  position: relative;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: var(--sudut-seg-isi);
+  cursor: pointer;
+}
+.bentuk .seg input {
+  position: absolute;
+  opacity: 0;
+}
+.bentuk .seg label:has(:checked) {
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+}
+.bentuk .seg label:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
 }
 .bagian {
   display: grid;
