@@ -62,6 +62,9 @@ export interface Pengguna {
   nama: string
   email: string
   zona_waktu: string
+  /** true bila versi kebijakan dan ketentuan yang berlaku belum disetujui. */
+  perlu_setuju: boolean
+  versi_ketentuan: number
 }
 
 export interface Kanal {
@@ -475,7 +478,9 @@ function pengguna(nilai: unknown): nilai is Pengguna {
     typeof nilai.id === 'string' &&
     typeof nilai.nama === 'string' &&
     typeof nilai.email === 'string' &&
-    typeof nilai.zona_waktu === 'string'
+    typeof nilai.zona_waktu === 'string' &&
+    typeof nilai.perlu_setuju === 'boolean' &&
+    typeof nilai.versi_ketentuan === 'number'
   )
 }
 
@@ -896,6 +901,13 @@ export function padaBelumMasuk(aksi: () => void): void {
   belumMasuk = aksi
 }
 
+let perluSetuju = () => {}
+
+/** Dipanggil tiap server menjawab 403 perlu_setuju. */
+export function padaPerluSetuju(aksi: () => void): void {
+  perluSetuju = aksi
+}
+
 const tokenCsrf = () => /(?:^|;\s*)XSRF-TOKEN=([^;]*)/.exec(document.cookie)?.[1]
 
 async function panggil(
@@ -937,6 +949,7 @@ async function panggil(
     // Proxy atau server mati bisa membalas bukan JSON.
     const galat: unknown = await respons.json().catch(() => null)
     if (objek(galat) && typeof galat.kode === 'string' && typeof galat.pesan === 'string') {
+      if (respons.status === 403 && galat.kode === 'perlu_setuju') perluSetuju()
       throw new GalatApi(galat.kode, galat.pesan, respons.status)
     }
     throw new GalatApi('galat_server', 'Server sedang bermasalah.', respons.status)
@@ -967,8 +980,9 @@ const minta = <T>(metode: Metode, alamat: string, penjaga: Penjaga<T>, isi?: obj
 
 export const api = {
   kesehatan: () => minta('GET', '/kesehatan', kesehatan),
-  terimaUndangan: (isi: { token: string; nama: string; sandi: string }) =>
+  terimaUndangan: (isi: { token: string; nama: string; sandi: string; setuju: true }) =>
     minta('POST', '/undangan/terima', pengguna, isi),
+  setujui: (versi: number) => minta('POST', '/persetujuan', pengguna, { versi }),
   masuk: (isi: { email: string; sandi: string }) => minta('POST', '/login', pengguna, isi),
   keluar: async () => void (await panggil('POST', '/logout')),
   saya: () => minta('GET', '/saya', pengguna),
