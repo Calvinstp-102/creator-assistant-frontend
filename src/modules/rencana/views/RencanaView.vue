@@ -25,7 +25,7 @@ const {
       {{ rentangTanggal(data.minggu, akhir)
       }}{{ disetujui ? '.' : '. Ubah atau buang dulu, baru setujui.' }}
     </p>
-    <p role="note">
+    <p role="note" class="keterangan-pita">
       Untuk membuat usul, judul dan catatan ide aktif, judul episode di kalender, dan target Anda
       dikirim ke Claude (Anthropic). Angka YouTube tidak dikirim.
     </p>
@@ -102,16 +102,17 @@ const {
                 />
               </label>
               <p v-if="b.alasan" class="alasan"><b>Kenapa:</b> {{ b.alasan }}</p>
-              <button
-                type="button"
-                class="btn thin"
-                data-aksi="buang"
-                :aria-label="`Buang usul ${i + 1}`"
-                @click="buang(b.kunci)"
-              >
-                <span aria-hidden="true">✕</span> Buang
-              </button>
             </fieldset>
+            <button
+              type="button"
+              class="btn thin"
+              data-aksi="buang"
+              :aria-label="`Buang usul ${i + 1}`"
+              :disabled="toko.mengirim !== null"
+              @click="buang(b.kunci)"
+            >
+              <span aria-hidden="true">✕</span> Buang
+            </button>
           </li>
         </ul>
         <p v-if="!bisaSetuju">
@@ -220,7 +221,7 @@ main {
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
   padding-top: 18px;
-  border-top: 2px solid var(--ink);
+  border-top: var(--garis-bagian);
 }
 .tombol {
   display: flex;
