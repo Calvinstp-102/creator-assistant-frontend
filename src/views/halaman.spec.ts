@@ -7,7 +7,14 @@ import App from '../App.vue'
 import { buatRouter } from '../router'
 
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
-const orang = { id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }
+const orang = {
+  id: u(1),
+  nama: 'Ani',
+  email: 'ani@example.com',
+  zona_waktu: 'Asia/Jakarta',
+  perlu_setuju: false,
+  versi_ketentuan: 1,
+}
 const aktif = {
   id: u(7),
   judul: 'Dapur Ani',
@@ -91,6 +98,7 @@ describe('halaman', () => {
 
     await halaman.get('input[name="nama"]').setValue('Ani')
     await halaman.get('input[name="sandi"]').setValue('sandi-panjang')
+    await halaman.get('input[name="setuju"]').setValue(true)
     await halaman.get('form').trigger('submit')
     await flushPromises()
 
@@ -132,7 +140,12 @@ describe('halaman', () => {
       rekam_gagal: 'kuota_google',
     }
     // Zona di barat UTC: tanggal data tidak boleh mundur sehari.
-    const barat = { ...orang, zona_waktu: 'America/Los_Angeles' }
+    const barat = {
+      ...orang,
+      zona_waktu: 'America/Los_Angeles',
+      perlu_setuju: false,
+      versi_ketentuan: 1,
+    }
     server({ 'GET /saya': data(barat), 'GET /kanal': data([direkam]) })
     const { halaman } = await buka('/kanal')
 
