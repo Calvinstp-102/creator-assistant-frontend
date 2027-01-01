@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { pesanGalat } from '../api/klien'
+import { pesanGalat } from '../../../global/api'
 import CentangSetuju from '../components/CentangSetuju.vue'
 import HapusAkun from '../components/HapusAkun.vue'
-import KeadaanMemuat from '../components/KeadaanMemuat.vue'
-import KotakGagal from '../components/KotakGagal.vue'
-import PintuMasuk from '../components/PintuMasuk.vue'
+import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
+import KotakGagal from '../../../global/components/KotakGagal.vue'
+import PintuMasuk from '../../../global/components/PintuMasuk.vue'
 import { VERSI_KETENTUAN } from '../ketentuan'
 import { useAkunStore } from '../stores/akun'
-import { useDrafStore } from '../stores/draf'
+import { useDrafStore } from '../../episode/stores/draf'
 
 const akun = useAkunStore()
 const draf = useDrafStore()
@@ -43,7 +43,7 @@ async function kirim() {
   mengirim.value = false
 }
 
-// Pindah halaman sesudahnya diurus App.vue.
+// Pindah halaman sesudahnya diurus global/app.vue.
 async function keluar() {
   mengirim.value = true
   galat.value = ''
