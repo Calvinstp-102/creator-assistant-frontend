@@ -1,4 +1,4 @@
-import { u } from '../../../uji'
+import { modulSaya, u } from '../../../uji'
 import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -76,6 +76,7 @@ const keadaan = (lain: object = {}) =>
 function server(lain: Record<string, Jawaban> = {}) {
   const rute: Record<string, Jawaban> = {
     'GET /saya': data(orang),
+    'GET /modul': data(modulSaya()),
     'GET /kalender/tertunggak': data({ items: [], terpotong: false }),
     'GET /notifikasi?halaman=1': data({
       items: [],
