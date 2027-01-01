@@ -274,6 +274,8 @@ async function putus(id: string) {
   padding: 22px;
   background: var(--paper);
   border-top: 10px solid var(--mut);
+  border-radius: var(--sudut-kartu);
+  box-shadow: var(--bayang);
   overflow-wrap: anywhere;
 }
 .kartu-sambung.baik {
