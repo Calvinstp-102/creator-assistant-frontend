@@ -1,15 +1,16 @@
 <script setup lang="ts">
 // Tab Sesudah terbit: video YouTube, angka hari ke-1 dan ke-7, lalu klip dan bagikan.
-import AsalYoutube from './AsalYoutube.vue'
-import KotakGagal from './KotakGagal.vue'
-import KeadaanMemuat from './KeadaanMemuat.vue'
+import AsalYoutube from '../../../global/components/AsalYoutube.vue'
+import KotakGagal from '../../../global/components/KotakGagal.vue'
+import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
 import { computed } from 'vue'
-import { angka, jamMenit, tanggalData, waktuZona } from '../format'
-import { tanggalPendek } from '../jadwal'
-import { useAkunStore } from '../stores/akun'
+import { angka, jamMenit, tanggalData, waktuZona } from '../../../global/format'
+import { tanggalPendek } from '../../../global/jadwal'
+import { modulAktif } from '../../../global/app'
+import { useAkunStore } from '../../akun/stores/akun'
 import { useEpisodeStore } from '../stores/episode'
-import { useKalenderStore } from '../stores/kalender'
-import NavHalaman from './NavHalaman.vue'
+import { useKalenderStore } from '../../rencana/stores/kalender'
+import NavHalaman from '../../../global/components/NavHalaman.vue'
 
 const BARIS = [
   ['views', 'Penayangan'],
@@ -20,6 +21,8 @@ const BARIS = [
 const data = useEpisodeStore()
 const akun = useAkunStore()
 const kalender = useKalenderStore()
+// Daftar video berasal dari endpoint modul Dashboard.
+const bisaPilih = modulAktif('dashboard')
 
 async function pilihVideo(video_id: string | null) {
   const id = data.item?.id
@@ -62,7 +65,9 @@ const adaDataYoutube = computed(
       </template>
 
       <div v-if="!data.memilih" class="baris">
+        <p v-if="!bisaPilih">Memilih video sedang tidak tersedia.</p>
         <button
+          v-else
           type="button"
           class="btn"
           data-aksi="pilih-video"
