@@ -1,10 +1,24 @@
 <script setup lang="ts">
 // Kepala halaman Jadwal dan tampilan minggu: tujuh kolom di desktop, daftar di HP.
 import { computed, useTemplateRef } from 'vue'
-import type { KalenderItem, Momen, Target } from '../api/klien'
-import { angka, NAMA_STATUS, rentangTanggal, tanggalData, tanggalLengkap } from '../format'
-import { selisihHari, seninDari, tambahHari, tanggalPendek, type Acara } from '../jadwal'
-import KotakKeadaan from './KotakKeadaan.vue'
+import { type KalenderItem } from '../../../global/api'
+import { type Momen, type Target } from '../api'
+import {
+  angka,
+  NAMA_STATUS,
+  rentangTanggal,
+  tanggalData,
+  tanggalLengkap,
+} from '../../../global/format'
+import {
+  selisihHari,
+  seninDari,
+  tambahHari,
+  tanggalPendek,
+  type Acara,
+} from '../../../global/jadwal'
+import { modulAktif } from '../../../global/app'
+import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
 
 const props = defineProps<{
   /** Senin minggu yang tampil. */
@@ -123,7 +137,7 @@ function kepingan({ item, sel }: Acara) {
 
     <nav class="tautan-lain terkait" aria-label="Terkait">
       <a href="#kalender-bulan" class="btn thin" @click.prevent="keBulan">Lihat kalender bulan</a>
-      <RouterLink to="/laporan">Laporan mingguan</RouterLink>
+      <RouterLink v-if="modulAktif('laporan')" to="/laporan">Laporan mingguan</RouterLink>
       <RouterLink to="/rencana" class="btn">Susun rencana minggu depan</RouterLink>
     </nav>
 
