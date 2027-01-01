@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Kalender bulan: ringkasan per tanggal. Memilih tanggal menampilkan minggunya.
 import { computed } from 'vue'
-import type { Momen } from '../api/klien'
-import { akhirBulan, seninDari, tambahHari, type Acara } from '../jadwal'
+import { type Momen } from '../api'
+import { akhirBulan, seninDari, tambahHari, type Acara } from '../../../global/jadwal'
 
 const props = defineProps<{
   /** YYYY-MM. */
