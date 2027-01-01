@@ -18,7 +18,6 @@ import './global/tema/sederhana.css'
 import './global/tema/pita.css'
 import './global/tema/koran-data.css'
 import './global/tema/warung-pop.css'
-import './global/tema/klasik.css'
 import './global/gaya.css'
 
 createApp(App).use(createPinia()).use(buatRouter(createWebHistory())).mount('#app')
