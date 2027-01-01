@@ -1,4 +1,4 @@
-import { u } from './'
+import { modulSaya, u } from './'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -47,6 +47,7 @@ const MARET = 'GET /kalender/bulan?bulan=2027-03'
 function server(lain: Record<string, Jawaban> = {}) {
   const rute: Record<string, Jawaban> = {
     'GET /saya': data(orang),
+    'GET /modul': data(modulSaya()),
     'GET /kalender/tertunggak': data({ items: [], terpotong: false }),
     'GET /notifikasi?halaman=1': data(
       { items: [], halaman: 1, total_halaman: 1, total: 0, belum_dibaca: 0 },
@@ -214,7 +215,7 @@ describe('jadwal mingguan', () => {
     await klik(strip(4))
     expect(halaman.get('#judul-episode').text()).toBe('Episode sambal')
     await klik('header nav a[href="/episode"]')
-    await klik('.tab-episode a[href="/kalender"]')
+    await klik('header nav a[href="/kalender"]')
 
     await klik(tanggal('2027-01-02'))
     expect(halaman.get(dialog).text()).toBe('Episode baru')
@@ -360,6 +361,6 @@ describe('jadwal dekat', () => {
     expect(halaman.text()).toContain('Episode "Sambal" dijadwalkan 3 Januari 2027.')
     expect(halaman.text()).toContain('Tinggal 3 hari saat pengingat dibuat.')
     expect(halaman.text()).toContain('Pengingat dibuat pada hari jadwalnya.')
-    expect(halaman.get('li a').attributes('href')).toBe(`/episode/${u(4)}`)
+    expect(halaman.get('main li a').attributes('href')).toBe(`/episode/${u(4)}`)
   })
 })
