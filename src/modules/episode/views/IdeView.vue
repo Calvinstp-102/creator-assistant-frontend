@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
-import { pesanGalat, type Ide } from '../api/klien'
-import DialogBingkai from '../components/DialogBingkai.vue'
-import DialogHapus from '../components/DialogHapus.vue'
-import KotakKeadaan from '../components/KotakKeadaan.vue'
-import NavHalaman from '../components/NavHalaman.vue'
-import { angka, NAMA_STATUS_IDE, waktuZona } from '../format'
-import { useAkunStore } from '../stores/akun'
-import { useChatStore } from '../stores/chat'
+import { pesanGalat } from '../../../global/api'
+import { type Ide } from '../api'
+import DialogBingkai from '../../../global/components/DialogBingkai.vue'
+import DialogHapus from '../../../global/components/DialogHapus.vue'
+import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
+import NavHalaman from '../../../global/components/NavHalaman.vue'
+import { angka, NAMA_STATUS_IDE, waktuZona } from '../../../global/format'
+import { modulAktif } from '../../../global/app'
+import { useAkunStore } from '../../akun/stores/akun'
+import { useChatStore } from '../../tanya/stores/chat'
 import { useIdeStore } from '../stores/ide'
 
 /** Batas panjang pertanyaan menurut kontrak. */
@@ -18,6 +20,7 @@ const data = useIdeStore()
 const akun = useAkunStore()
 const chat = useChatStore()
 const router = useRouter()
+const adaTanya = modulAktif('tanya')
 
 const form = ref({ judul: '', catatan: '' })
 /** null berarti form dipakai untuk menambah. */
@@ -234,6 +237,7 @@ onMounted(() => data.pilihStatus('aktif'))
                   Aktifkan lagi
                 </button>
                 <button
+                  v-if="adaTanya"
                   type="button"
                   class="btn"
                   :class="{ thin: ide.status !== 'aktif' }"
