@@ -380,6 +380,7 @@ ul {
   padding: 8px 12px;
   border: 0;
   border-bottom: 1px solid var(--hair);
+  border-radius: var(--sudut-kecil);
   text-align: left;
   font-weight: 400;
 }
