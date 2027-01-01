@@ -1,252 +1,57 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import {
-  api as apiRencana,
-  ambilRentang,
-  type BulanKalender,
-  type Tunggakan,
-} from '../../rencana/api'
-import { api as apiEpisode, type KeadaanDraf } from '../../episode/api'
-import { type MetaData, type NamaTahap } from '../../../global/api'
-import { api as apiDashboard, type Ringkasan } from '../api'
-import { api as apiTanya } from '../../tanya/api'
 import AsalYoutube from '../../../global/components/AsalYoutube.vue'
 import IkonGaris from '../../../global/components/IkonGaris.vue'
 import PitaKerja from '../components/PitaKerja.vue'
-import { angka, jamMenit, NAMA_TAHAP, tanggalData, tanggalLengkap } from '../../../global/format'
-import { gabung, hariIniDi, selisihHari, strip, tambahHari } from '../../../global/jadwal'
-import { tanggalPendek, type SelTahap, type Strip } from '../../../global/jadwal'
-import { modulAktif } from '../../../global/app'
-import { useAkunStore } from '../../akun/stores/akun'
-import { useChatStore } from '../../tanya/stores/chat'
-import { useDashboardStore } from '../stores/dashboard'
-import { useEpisodeStore } from '../../episode/stores/episode'
-import { useKanalStore } from '../../kanal/stores/kanal'
-import { awal, pemuat, type Bagian } from '../../../global/pemuat'
+import { angka, NAMA_TAHAP, tanggalData } from '../../../global/format'
+import { selisihHari, tanggalPendek } from '../../../global/jadwal'
+import { useHariIni } from '../useHariIni'
 
-const akun = useAkunStore()
-const kanal = useKanalStore()
-const dashboard = useDashboardStore()
-const episode = useEpisodeStore()
-const chat = useChatStore()
-const router = useRouter()
-// Bagian milik modul lain hanya tampil, dan API-nya hanya dipanggil, bila modulnya aktif.
-const adaRencana = modulAktif('rencana')
-const adaEpisode = modulAktif('episode')
-const adaTanya = modulAktif('tanya')
-
-/** Pita: dua hari ke belakang, dua belas ke depan. */
-const HARI_KERJA = 15
-const hariIni = computed(() => hariIniDi(akun.pengguna?.zona_waktu))
-const awalKerja = computed(() => tambahHari(hariIni.value, -2))
-
-const jadwal = ref<Bagian<BulanKalender>>(awal())
-const isiJadwal = pemuat<BulanKalender>(jadwal, true)
-const muatJadwal = () => isiJadwal.muat(() => ambilRentang(awalKerja.value, HARI_KERJA))
-const tunggakan = ref<Bagian<Tunggakan>>(awal())
-const isiTunggakan = pemuat<Tunggakan>(tunggakan, true)
-const muatTunggakan = () => isiTunggakan.muat(() => apiRencana.tertunggak())
-
-const siap = computed(() => jadwal.value.isi !== null && !tunggakan.value.memuat)
-const strips = computed(() =>
-  gabung(jadwal.value.isi?.data.items ?? [], tunggakan.value.isi?.data.items ?? [])
-    .filter((i) => i.status !== 'batal')
-    .map((i) => strip(i, hariIni.value)),
-)
-
-interface Tugas {
-  s: Strip
-  t: SelTahap
-}
-/** Semua yang belum selesai, urut tanggal: yang paling lama lewat di depan. */
-const tugas = computed<Tugas[]>(() =>
-  strips.value
-    .flatMap((s) =>
-      s.sel
-        .filter(
-          (t) =>
-            t.keadaan !== 'ok' && !(t.kunci === 'terbit' && (s.usai || s.item.status === 'ide')),
-        )
-        .map((t) => ({ s, t })),
-    )
-    .sort((a, b) => a.t.tanggal.localeCompare(b.t.tanggal)),
-)
-const telat = computed(() => tugas.value.filter((x) => x.t.keadaan === 'telat'))
-const kini = computed(() => tugas.value.filter((x) => x.t.keadaan === 'kini'))
-const utama = computed(() => telat.value[0] ?? kini.value[0])
-const berikut = computed(() => tugas.value.find((x) => x !== utama.value))
-
-const BENDA: Record<string, string> = {
-  riset: 'riset',
-  rekam: 'rekaman',
-  edit: 'editan',
-  unggah: 'unggahan',
-  klip: 'klip',
-  bagikan: 'pembagian',
-  terbit: 'jadwal terbit',
-}
-const namaDepan = computed(() => akun.pengguna?.nama.split(' ')[0] ?? '')
-
-const kalimat = computed(() => {
-  const u = utama.value
-  if (u) {
-    const lewat = u.t.keadaan === 'telat'
-    return {
-      awalan: `${BENDA[u.t.kunci]} “${u.s.item.judul}”`,
-      sorot: lewat ? 'ketinggalan.' : 'jatuh hari ini.',
-      nada: lewat ? 'coral' : 'lime',
-    }
-  }
-  if (!strips.value.length) return { awalan: 'belum ada', sorot: 'episode.', nada: 'lime' }
-  // Tanpa daftar tunggakan, "aman" tidak bisa dipastikan.
-  if (tunggakan.value.galat) return { awalan: 'ini', sorot: 'jadwalmu.', nada: 'lime' }
-  return { awalan: 'semuanya', sorot: 'aman.', nada: 'lime' }
-})
-
-const tanggalHari = (iso: string) =>
-  new Date(iso).toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  })
-
-const judulHari = computed(() => tanggalLengkap(hariIni.value))
-
-// Daftar periksa tahap yang disorot.
-const tahapUtama = computed(() =>
-  utama.value && utama.value.t.kunci !== 'terbit' ? (utama.value.t.kunci as NamaTahap) : undefined,
-)
-const idUtama = computed(() => (tahapUtama.value ? utama.value!.s.item.id : undefined))
-const detail = computed(() =>
-  episode.item?.id === idUtama.value
-    ? episode.tahap.isi?.data.items.find((t) => t.tahap === tahapUtama.value)
-    : undefined,
-)
-/** Butir yang dicentang di halaman ini tetap tampil, supaya bisa dibatalkan. */
-const baruDicentang = ref(new Set<number>())
-const butir = computed(() =>
-  (detail.value?.daftar_periksa ?? [])
-    .map((b, i) => ({ ...b, i }))
-    .filter((b) => !b.selesai || baruDicentang.value.has(b.i)),
-)
-const sisaButir = computed(() => butir.value.filter((b) => !b.selesai).length)
-const sudahLain = computed(() => (detail.value?.daftar_periksa.length ?? 0) - butir.value.length)
-
-watch(
-  () => [idUtama.value, tahapUtama.value],
-  () => {
-    baruDicentang.value = new Set()
-    if (idUtama.value === undefined) episode.tutup()
-    else void episode.buka(utama.value!.s.item)
-  },
-  { immediate: true },
-)
-
-async function ubahTahap(isi: Parameters<typeof apiEpisode.ubahTahap>[2]): Promise<boolean> {
-  const id = idUtama.value
-  const nama = tahapUtama.value
-  if (id === undefined || !nama) return false
-  return episode.jalankan(async () => {
-    await apiEpisode.ubahTahap(id, nama, isi)
-    await episode.muatTahap()
-  })
-}
-
-function centang(urutan: number) {
-  const daftar = detail.value?.daftar_periksa
-  if (!daftar) return
-  baruDicentang.value.add(urutan)
-  void ubahTahap({
-    daftar_periksa: daftar.map((b, i) => (i === urutan ? { ...b, selesai: !b.selesai } : b)),
-  })
-}
-
-async function tandaiSelesai() {
-  if (await ubahTahap({ selesai: true })) await Promise.all([muatJadwal(), muatTunggakan()])
-}
-
-// Tamu dan kerangka episode pada tugas berikutnya.
-const draf = ref<Bagian<KeadaanDraf>>(awal())
-const isiDraf = pemuat<KeadaanDraf>(draf)
-watch(
-  () => berikut.value?.s.item.id,
-  (id) => {
-    isiDraf.kosongkan()
-    if (adaEpisode && id !== undefined) void isiDraf.muat(() => apiEpisode.draf(id))
-  },
-  { immediate: true },
-)
-const kerangka = computed(() => draf.value.isi?.data.kerangka)
-
-const belumSiap = computed(() =>
-  strips.value
-    .filter(
-      (s) =>
-        s.item.status === 'dijadwalkan' &&
-        !!s.item.jadwal_pada &&
-        s.item.jadwal_pada >= hariIni.value &&
-        !s.item.tahap.some((t) => t.tahap !== 'klip' && t.tahap !== 'bagikan'),
-    )
-    .sort((a, b) => a.item.jadwal_pada!.localeCompare(b.item.jadwal_pada!)),
-)
-
-const target = computed(() => jadwal.value.isi?.data.target)
-const jadwalBerikut = computed(() =>
-  strips.value
-    .map((s) => s.item)
-    .filter((i) => i.status === 'dijadwalkan' && !!i.jadwal_pada && i.jadwal_pada >= hariIni.value)
-    .sort((a, b) => a.jadwal_pada!.localeCompare(b.jadwal_pada!))
-    .at(0),
-)
-
-// Ringkasan kanal selalu 28 hari, tidak mengikuti pilihan periode di halaman Kanal.
-const daftarKanal = computed(() => (kanal.keadaan.jenis === 'berhasil' ? kanal.keadaan.daftar : []))
-const dipilih = computed(
-  () => daftarKanal.value.find((k) => k.id === dashboard.kanalId) ?? daftarKanal.value[0],
-)
-const ringkasan = ref<Bagian<Ringkasan, MetaData>>(awal())
-const isiRingkasan = pemuat<Ringkasan, MetaData>(ringkasan)
-const muatRingkasan = async () => {
-  const id = dipilih.value?.id
-  if (id !== undefined) await isiRingkasan.muat(() => apiDashboard.ringkasan(id, 28))
-}
-async function muatKanal() {
-  await kanal.muat()
-  await muatRingkasan()
-}
-
-const angkaKanal = computed(() => {
-  const isi = ringkasan.value.isi?.data
-  return [
-    ['penayangan', angka(isi?.agregat?.views)],
-    ['waktu tonton', jamMenit(isi?.agregat?.menit_ditonton)],
-    ['subscriber didapat', angka(isi?.agregat?.sub_masuk)],
-    ['total subscriber', angka(isi?.sub_total?.nilai)],
-  ]
-})
-
-const tanya = ref('')
-async function kirimTanya() {
-  const isi = tanya.value.trim()
-  if (isi) chat.titipkan(isi)
-  await router.push('/chat')
-  if (!isi) return
-  // Kuota habis: pertanyaan tetap di kotak, percakapan kosong tidak dibuat.
-  const tersedia = await apiTanya.kuota().then(
-    ({ data }) => data.tersedia,
-    () => true,
-  )
-  // Selagi menunggu, pengguna bisa sudah mengubah pertanyaan atau pindah percakapan.
-  if (tersedia && chat.dipilih === null && chat.titipan === isi) await chat.kirimTitipan()
-}
-
-const tujuan = (id: string, tab?: string) =>
-  adaEpisode ? { path: `/episode/${id}`, query: tab ? { tab } : {} } : { path: '/kalender' }
-
-onMounted(() => Promise.all([muatKanal(), ...(adaRencana ? [muatJadwal(), muatTunggakan()] : [])]))
-onUnmounted(episode.tutup)
+const {
+  adaRencana,
+  adaEpisode,
+  HARI_KERJA,
+  episode,
+  hariIni,
+  awalKerja,
+  jadwal,
+  tunggakan,
+  muatJadwal,
+  muatTunggakan,
+  siap,
+  strips,
+  telat,
+  kini,
+  utama,
+  berikut,
+  namaDepan,
+  kalimat,
+  tanggalHari,
+  judulHari,
+  tahapUtama,
+  idUtama,
+  detail,
+  butir,
+  sisaButir,
+  sudahLain,
+  centang,
+  tandaiSelesai,
+  draf,
+  kerangka,
+  belumSiap,
+  target,
+  jadwalBerikut,
+  tujuan,
+  kanal,
+  daftarKanal,
+  dipilih,
+  ringkasan,
+  muatRingkasan,
+  muatKanal,
+  angkaKanal,
+  adaTanya,
+  tanya,
+  kirimTanya,
+} = useHariIni()
 </script>
 
 <template>
