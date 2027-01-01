@@ -1,4 +1,4 @@
-// Kanal yang sedang dilihat, dipakai bersama halaman Data dan angkanya. Tidak memanggil API.
+// Kanal yang sedang dilihat, dipakai bersama Beranda dan Angka. Tidak memanggil API.
 import { computed } from 'vue'
 import { useKanalStore } from '../kanal/stores/kanal'
 import { useDashboardStore } from './stores/dashboard'
