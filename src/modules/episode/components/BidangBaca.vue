@@ -59,6 +59,7 @@ async function tutup() {
   padding: 0.3rem 0;
   background: transparent;
   border: 1px solid transparent;
+  border-radius: var(--sudut-kecil);
   text-align: left;
   font-weight: normal;
   white-space: pre-wrap;
