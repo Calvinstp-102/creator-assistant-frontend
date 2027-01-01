@@ -53,7 +53,7 @@ export function useNotifikasi() {
       case 'kanal_terputus':
         return {
           teks: `Kanal terputus. Datanya dihapus pada ${waktu(n.data.dihapus_pada)} bila tidak disambung lagi.`,
-          ...ke('kanal', '/kanal', 'Buka halaman Kanal'),
+          ...ke('kanal', '/kanal?tab=sambungan', 'Buka Sambungan'),
         }
       case 'jadwal_dekat':
         return {
@@ -93,7 +93,7 @@ export function useNotifikasi() {
       case 'tonggak_subscriber':
         return {
           teks: `Selamat! Kanal Anda sudah mencapai ${angka(n.data.jumlah)} subscriber.`,
-          ...ke('dashboard', '/', 'Buka Hari ini'),
+          ...ke('dashboard', '/', 'Buka Data'),
         }
     }
   }
