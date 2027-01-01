@@ -189,6 +189,11 @@ onMounted(toko.buka)
     </form>
 
     <BagianAkun />
+
+    <nav class="tautan-lain" aria-label="Kebijakan">
+      <RouterLink to="/privasi">Kebijakan privasi</RouterLink>
+      <RouterLink to="/ketentuan">Ketentuan</RouterLink>
+    </nav>
   </main>
 </template>
 
