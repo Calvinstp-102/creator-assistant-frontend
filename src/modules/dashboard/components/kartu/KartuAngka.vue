@@ -5,7 +5,7 @@ import { tanggalData } from '../../../../global/format'
 import { pakaiData } from '../../useData'
 
 const props = defineProps<{ jenis: 'pv' | 'wt' | 'sd' | 'ts' }>()
-const { angkaPeriode, ringkasan } = pakaiData()
+const { angkaPeriode, data, ringkasan } = pakaiData()
 
 const utama = computed(() => {
   const a = angkaPeriode.value
@@ -19,7 +19,7 @@ const utama = computed(() => {
 </script>
 
 <template>
-  <div class="kartu angka" :class="jenis">
+  <div class="kartu angka" :class="[jenis, { basi: data.ringkasan.memuat }]">
     <dl>
       <div>
         <dt>{{ utama[0] }}</dt>
