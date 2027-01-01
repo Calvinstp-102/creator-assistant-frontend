@@ -1,11 +1,12 @@
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
-import App from './App.vue'
-import { router } from './router'
+import { createWebHistory } from 'vue-router'
+import App from './global/app.vue'
+import { buatRouter } from './global/routes'
 import '@fontsource-variable/anybody/wdth.css'
 import '@fontsource-variable/schibsted-grotesk'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/600.css'
-import './gaya.css'
+import './global/gaya.css'
 
-createApp(App).use(createPinia()).use(router).mount('#app')
+createApp(App).use(createPinia()).use(buatRouter(createWebHistory())).mount('#app')
