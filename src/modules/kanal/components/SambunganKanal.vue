@@ -1,18 +1,21 @@
 <script setup lang="ts">
 // Semua keadaan sambungan dan hasil izin Google.
-import AsalYoutube from './AsalYoutube.vue'
-import KotakGagal from './KotakGagal.vue'
-import KeadaanMemuat from './KeadaanMemuat.vue'
+import AsalYoutube from '../../../global/components/AsalYoutube.vue'
+import KotakGagal from '../../../global/components/KotakGagal.vue'
+import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { pesanGalat, type Kanal } from '../api/klien'
-import { tanggalData, waktuZona } from '../format'
+import { pesanGalat } from '../../../global/api'
+import { type Kanal } from '../api'
+import { tanggalData, waktuZona } from '../../../global/format'
 import { PESAN_REKAM } from '../kanalTeks'
-import { useAkunStore } from '../stores/akun'
+import { modulAktif } from '../../../global/app'
+import { useAkunStore } from '../../akun/stores/akun'
 import { useKanalStore } from '../stores/kanal'
-import DialogBingkai from './DialogBingkai.vue'
+import DialogBingkai from '../../../global/components/DialogBingkai.vue'
 
 const MULAI = '/api/kanal/oauth/mulai'
+const adaHariIni = modulAktif('dashboard')
 
 interface Hasil {
   label: string
@@ -131,7 +134,9 @@ async function putus(id: string) {
       <h2>{{ hasil.judul }}</h2>
       <p>{{ hasil.isi }}</p>
       <div class="tombol-baris">
-        <RouterLink v-if="hasil.nada === 'baik'" to="/" class="btn go">Ke Hari ini</RouterLink>
+        <RouterLink v-if="hasil.nada === 'baik' && adaHariIni" to="/" class="btn go"
+          >Ke Hari ini</RouterLink
+        >
         <a v-else-if="hasil.tombol" class="btn" :href="MULAI">{{ hasil.tombol }}</a>
       </div>
     </article>
