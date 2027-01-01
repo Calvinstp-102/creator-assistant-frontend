@@ -91,7 +91,14 @@ const target = {
 
 async function buka(alamat: string, lain: Record<string, Jawaban> = {}) {
   const rute: Record<string, Jawaban> = {
-    '/saya': data({ id: u(1), nama: 'Ani', email: 'ani@example.com', zona_waktu: 'Asia/Jakarta' }),
+    '/saya': data({
+      id: u(1),
+      nama: 'Ani',
+      email: 'ani@example.com',
+      zona_waktu: 'Asia/Jakarta',
+      perlu_setuju: false,
+      versi_ketentuan: 1,
+    }),
     '/kanal': data([kanal]),
     [`/kanal/${u(7)}/ringkasan?periode=28`]: data(ringkasan),
     [`/kanal/${u(7)}/video?periode=28&urut=views&halaman=1`]: berhalaman([]),
