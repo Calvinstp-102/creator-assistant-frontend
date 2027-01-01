@@ -1,4 +1,4 @@
-import type { SebabRekam } from './api/klien'
+import { type SebabRekam } from './api'
 
 export const PESAN_REKAM: Record<SebabRekam, string> = {
   gagal_google: 'Google tidak dapat dihubungi.',
