@@ -1,9 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, ref, toRef } from 'vue'
+import { GalatApi, pesanGalat } from '../../../global/api'
 import {
   api,
-  GalatApi,
-  pesanGalat,
   PLATFORM,
   type BahanKerangka,
   type BahanPaket,
@@ -11,8 +10,8 @@ import {
   type IsiPaket,
   type JenisDraf,
   type KeadaanDraf,
-} from '../api/klien'
-import { awal, pemuat, type Bagian } from './pemuat'
+} from '../api'
+import { awal, pemuat, type Bagian } from '../../../global/pemuat'
 
 export const MAKS_TRANSKRIP_BYTE = 90_000
 export const byte = (teks: string) => new TextEncoder().encode(teks).length
