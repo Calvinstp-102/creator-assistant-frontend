@@ -32,7 +32,10 @@ async function kirim() {
   <PintuMasuk>
     <div v-if="!token" class="putus">
       <h1>Terima undangan</h1>
-      <p role="alert">Tautan undangan tidak lengkap. Buka lagi tautan yang Anda terima.</p>
+      <p role="alert">
+        <span aria-hidden="true">▲</span> Tautan undangan tidak lengkap. Buka lagi tautan yang Anda
+        terima.
+      </p>
       <p>Salin ulang seluruh tautan dari emailmu, atau minta undangan baru.</p>
     </div>
     <form v-else class="lembar pintu-isian" @submit.prevent="kirim">
