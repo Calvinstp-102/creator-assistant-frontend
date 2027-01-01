@@ -2,7 +2,9 @@
 // Dialog modal dasar. Dipasang dengan v-if; fokus pindah ke [data-fokus] lalu kembali saat ditutup.
 import { onBeforeUnmount, onMounted, useId, useTemplateRef } from 'vue'
 
-withDefaults(defineProps<{ judul: string; nada?: 'biasa' | 'bahaya' }>(), { nada: 'biasa' })
+withDefaults(defineProps<{ judul: string; nada?: 'biasa' | 'bahaya'; lapang?: boolean }>(), {
+  nada: 'biasa',
+})
 /** Tombol Esc; induk yang memutuskan apakah dialog ditutup. */
 const emit = defineEmits<{ tutup: [] }>()
 
@@ -27,7 +29,7 @@ onBeforeUnmount(() => {
 <template>
   <dialog
     ref="kotak"
-    :class="nada"
+    :class="[nada, { lapang }]"
     :aria-labelledby="idJudul"
     @cancel.prevent="emit('tutup')"
     @keydown.esc.prevent="emit('tutup')"
@@ -49,6 +51,9 @@ dialog {
   border-top: 10px solid var(--lime);
   border-radius: var(--sudut);
   overflow-wrap: anywhere;
+}
+dialog.lapang {
+  width: min(64rem, calc(100vw - 2rem));
 }
 dialog.bahaya {
   border-top-color: var(--coral);
