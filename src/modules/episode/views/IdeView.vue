@@ -330,7 +330,7 @@ li.diarsip h3 {
   white-space: pre-wrap;
   color: var(--mut);
 }
-@media (max-width: 900px) {
+@container halaman (max-width: 900px) {
   .ide {
     flex-direction: column;
     align-items: stretch;
