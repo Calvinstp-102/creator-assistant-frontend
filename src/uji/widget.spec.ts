@@ -1,5 +1,5 @@
-// Atur widget di halaman Data: susunan di layar, yang dikirim ke server, dan isolasinya.
-import { u } from '.'
+// Atur widget di Beranda: susunan di layar, yang dikirim ke server, dan isolasinya.
+import { modulSaya, u } from '.'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import Sortable from 'sortablejs'
@@ -8,14 +8,13 @@ import { createMemoryHistory } from 'vue-router'
 import App from '../global/app.vue'
 import { buatRouter } from '../global/routes'
 import { DESAIN, pilihDesain, type Desain } from '../global/tema'
-import { MODUL } from '../modules'
 import { useAkunStore } from '../modules/akun/stores/akun'
 import { LEBAR_WIDGET, type Widget } from '../modules/dashboard/api'
+import { useDashboardStore } from '../modules/dashboard/stores/dashboard'
 import { useSusunanStore } from '../modules/dashboard/stores/susunan'
 import { susunanDatar } from '../modules/dashboard/susunan'
 import { BAWAAN } from '../modules/dashboard/widget'
 
-const AWAL = { ...MODUL }
 const meta = { data_sampai: '2026-12-28', kecukupan: 'cukup' }
 const orang = {
   id: u(1),
@@ -68,6 +67,8 @@ const sukses = (data: unknown): Jawaban => ({ status: 200, isi: { data, meta } }
 const gagal: Jawaban = { status: 500, isi: { kode: 'x', pesan: 'Server sibuk.' } }
 
 let tersimpan: Widget[] | null
+/** Isi GET /modul. */
+let modul = modulSaya()
 let diminta: string[]
 let kiriman: unknown[]
 /** Jawaban pengganti untuk satu "METODE /alamat". */
@@ -84,6 +85,7 @@ function jawab(metode: string, jalur: string, badan: string | undefined): Jawaba
     return sukses({ isi: tersimpan })
   }
   if (jalur === '/saya') return sukses(orang)
+  if (jalur === '/modul') return sukses(modul)
   if (jalur === '/kanal') return sukses([kanal])
   if (jalur === '/kalender/tertunggak') return sukses({ items: [], terpotong: false })
   if (jalur.startsWith('/kalender/bulan'))
@@ -96,6 +98,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T03:00:00Z') })
   document.cookie = 'XSRF-TOKEN=uji'
   tersimpan = null
+  modul = modulSaya()
   diminta = []
   kiriman = []
   ganti = {}
@@ -110,7 +113,6 @@ beforeEach(() => {
   }) satisfies typeof fetch)
 })
 afterEach(() => {
-  Object.assign(MODUL, AWAL)
   pilihDesain('sederhana')
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -160,10 +162,12 @@ describe('bawaan', () => {
   })
 
   it.each(Object.keys(DESAIN) as Desain[])(
-    '%s: daftar awal memuat semua jenis, ukurannya muat, dan barisnya penuh',
+    '%s: daftar awal berisi kartu Beranda, ukurannya muat, dan barisnya penuh',
     (kunci) => {
       const daftar = susunanDatar(kunci)
-      expect(daftar.map((w) => w.jenis).sort()).toEqual(Object.keys(BAWAAN).sort())
+      expect(daftar.map((w) => w.jenis).sort()).toEqual(
+        ['pv', 'wt', 'sd', 'ts', 'hari', 'target', 'tanya', 'pita'].sort(),
+      )
       let kolom = 0
       for (const { jenis, lebar } of daftar) {
         expect(LEBAR_WIDGET).toContain(lebar)
@@ -180,7 +184,7 @@ describe('bawaan', () => {
     ganti['GET /susunan-widget'] = gagal
     const { halaman, aksi } = await buka()
 
-    expect(urutan(halaman)).toContain('cpv')
+    expect(urutan(halaman)).toContain('pita')
     expect(halaman.text()).toContain('Susunan widgetmu gagal dimuat.')
     expect(halaman.find('[data-aksi="atur-widget"]').exists()).toBe(false)
 
@@ -292,7 +296,7 @@ describe('atur', () => {
     const { halaman, aksi } = await buka()
     await aksi('atur-widget')
     await aksi('kembalikan-widget')
-    expect(urutan(halaman)).toHaveLength(12)
+    expect(urutan(halaman)).toHaveLength(8)
     expect(susunanDiminta('DELETE')).toBe(0)
 
     await aksi('selesai-atur')
@@ -331,7 +335,7 @@ describe('atur', () => {
       { jenis: 'video', lebar: 12 },
       { jenis: 'tanya', lebar: 4 },
     ]
-    Object.assign(MODUL, { rencana: false, tanya: false })
+    modul = modulSaya({ mati: ['rencana', 'tanya'] })
     const { halaman, aksi } = await buka()
     expect(urutan(halaman)).toEqual(['pv', 'video'])
 
@@ -364,6 +368,19 @@ describe('tambah', () => {
     await aksi('selesai-atur')
 
     expect(kiriman).toEqual([{ isi: [...TIGA, { jenis: 'cwt', lebar: 6 }] }])
+  })
+
+  it('semua jenis tetap bisa dipasang di Beranda, termasuk kartu halaman Angka', async () => {
+    tersimpan = []
+    const { halaman, tekan, aksi } = await buka()
+    await aksi('atur-widget')
+    await aksi('tambah-widget')
+    for (const jenis of Object.keys(BAWAAN)) await tekan(`[data-tambah="${jenis}"]`)
+    await aksi('tutup-tambah')
+    await aksi('selesai-atur')
+
+    expect(tersimpan.map((w) => w.jenis)).toEqual(Object.keys(BAWAAN))
+    expect(petak(halaman, 'cpv').find('figure').exists()).toBe(true)
   })
 
   it('membuat widget sendiri dengan pratinjau; yang dikirim hanya kunci yang dikenal', async () => {
@@ -435,12 +452,14 @@ describe('widget buatan', () => {
       buatan({ rentang: 90, angka: 'views' }),
       buatan({ rentang: 28, angka: 'menit_ditonton' }),
     ]
-    const { halaman, tekan } = await buka()
+    const { halaman } = await buka()
     const nilai = () => halaman.findAll('.buatan .nilai').map((n) => n.text())
     expect([7, 28, 90].map(rentangDiminta)).toEqual([1, 1, 1])
     expect(nilai()).toEqual(['7', '9.000', '1 j 30 m'])
 
-    await tekan('[data-periode="90"]')
+    // Periode dipilih di halaman Angka, dan berlaku juga di Beranda.
+    await useDashboardStore().pilihPeriode(90)
+    await flushPromises()
     expect(nilai()).toEqual(['7', '9.000', '1 j 30 m'])
     expect([7, 28].map(rentangDiminta)).toEqual([1, 1])
   })
