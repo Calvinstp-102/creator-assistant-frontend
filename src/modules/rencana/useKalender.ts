@@ -3,8 +3,7 @@ import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { pesanGalat, type KalenderItem } from '../../global/api'
 import { modulAktif } from '../../global/app'
-import { tanggalData } from '../../global/format'
-import { agenda, gabung, hariIniDi, seninDari } from '../../global/jadwal'
+import { agenda, gabung, hariIniDi, keteranganJadwal, seninDari } from '../../global/jadwal'
 import { useAkunStore } from '../akun/stores/akun'
 import { useKalenderStore } from './stores/kalender'
 
@@ -103,13 +102,6 @@ export function useKalender() {
     judulEpisode.value?.focus()
   }
 
-  function keterangan(item: KalenderItem): string {
-    if (item.terbit_pada) return `Terbit ${tanggalData(item.terbit_pada)}`
-    if (!item.jadwal_pada) return 'Belum ada tanggal'
-    const awalan = item.status === 'batal' ? 'Dulu dijadwalkan' : 'Dijadwalkan'
-    return `${awalan} ${tanggalData(item.jadwal_pada)}`
-  }
-
   onMounted(async () => {
     const fokus = data.fokusJadwal
     data.fokusJadwal = false
@@ -139,6 +131,6 @@ export function useKalender() {
     pindah,
     jalankan,
     hapus,
-    keterangan,
+    keterangan: keteranganJadwal,
   }
 }
