@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Kartu cue dari kerangka: satu kalimat, poin, atau pertanyaan per kartu.
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
-import type { IsiKerangka } from '../api/klien'
+import { type IsiKerangka } from '../api'
 import { angkaDiTeks } from './teksDraf'
 import TeksTandai from './TeksTandai.vue'
 
