@@ -1,0 +1,62 @@
+/* Koran data: kertas koran, huruf serif, merah tua, tanpa sudut; kartu hanya bergaris atas. */
+:root[data-desain='koran-data'],
+.contoh[data-desain='koran-data'] {
+  --bg: light-dark(#f4efe3, #15130f);
+  --paper: light-dark(#f4efe3, #15130f);
+  --ink: light-dark(#1b1a16, #efe9db);
+  --mut: light-dark(#56524a, #b3ab99);
+  --hair: light-dark(#cbc2ae, #3b362c);
+  --tape: var(--paper);
+  --tapeink: var(--ink);
+  --tapemut: var(--mut);
+  --tapeline: var(--soft);
+  --lime: light-dark(#9e2b20, #ff9585);
+  --coral: #ff6a4d;
+  --late: light-dark(#9e2b20, #ff9585);
+  /* tokens.css: #cbc2ae; dicerahkan agar teks redup di atasnya minimal 4,5:1. */
+  --soft: light-dark(#dbd3c0, #3b362c);
+  --di-terang: light-dark(#ffffff, #15130f);
+  --di-coral: #11130f;
+  --aksen-pita: var(--lime);
+
+  --bilah-bg: transparent;
+  --bilah-ink: var(--ink);
+  --bilah-garis: 4px double var(--ink);
+  --simbol: var(--ink);
+  --menu-bg: transparent;
+  --menu-ink: var(--ink);
+  --menu-sudut: 0;
+  --menu-jarak: 0;
+  --menu-bayang: inset 0 -3px 0 var(--lime);
+  --dok-garis: 4px double var(--ink);
+
+  --sudut: 0;
+  --sudut-kartu: 0;
+  --sudut-tombol: 0;
+  --sudut-seg-isi: 0;
+  --sudut-isian: 0;
+  --sudut-kecil: 0;
+  --sudut-tag: 0;
+
+  --lembar-bg: transparent;
+  --lembar-garis: 0;
+  --lembar-garis-atas: 1px solid var(--ink);
+  --bayang: none;
+  --isian-garis: 1px solid var(--mut);
+  --isian-garis-bawah: 1px solid var(--mut);
+
+  --huruf: 'Newsreader Variable', Georgia, serif;
+  --lebar: 'Fraunces Variable', Georgia, serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --regang: 100%;
+  --tebal-judul: 700;
+  --h1-gaya: italic;
+  --h1-tebal: 600;
+
+  --batang: light-dark(#4a463e, #b3ab99);
+  --batang-rilis: var(--lime);
+  --batang-rilis-garis: none;
+  --batang-pilih: var(--ink);
+  --batang-tanda: var(--ink);
+  --sudut-batang: 0;
+}
