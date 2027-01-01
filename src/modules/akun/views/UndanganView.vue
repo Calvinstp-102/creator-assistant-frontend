@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { pesanGalat } from '../api/klien'
+import { pesanGalat } from '../../../global/api'
 import CentangSetuju from '../components/CentangSetuju.vue'
-import PintuMasuk from '../components/PintuMasuk.vue'
+import PintuMasuk from '../../../global/components/PintuMasuk.vue'
 import { useAkunStore } from '../stores/akun'
 
 const akun = useAkunStore()
