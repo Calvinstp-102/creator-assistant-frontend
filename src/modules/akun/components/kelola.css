@@ -1,0 +1,47 @@
+/* Baris modul dan menu di halaman Kelola. */
+.baris {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.nama {
+  display: flex;
+  flex: 1 1 15rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nama b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.baris .sakelar {
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.baris .sakelar input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.aksi .ib {
+  width: 44px;
+  padding: 0;
+  border: 0;
+}
+.aksi .ib[aria-disabled='true'] {
+  color: var(--mut);
+  opacity: 0.5;
+}
