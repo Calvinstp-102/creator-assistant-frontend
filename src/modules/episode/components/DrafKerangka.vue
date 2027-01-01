@@ -387,7 +387,7 @@ function timpa() {
 .bagian :deep(.judul-bagian) {
   font: 800 20px var(--lebar);
 }
-@media (max-width: 900px) {
+@container halaman (max-width: 900px) {
   .draf-kerangka {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
