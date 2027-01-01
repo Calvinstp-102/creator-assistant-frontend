@@ -151,6 +151,7 @@ tbody th {
 }
 .catatan {
   background: var(--paper);
+  border-radius: var(--sudut-kartu);
   padding: 20px;
 }
 .narasi {
