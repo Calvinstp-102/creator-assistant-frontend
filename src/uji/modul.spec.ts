@@ -187,7 +187,7 @@ const menu = (halaman: Awaited<ReturnType<typeof buka>>['halaman']) =>
 const tautan = (halaman: Awaited<ReturnType<typeof buka>>['halaman']) =>
   halaman.findAll('a').map((a) => a.attributes('href') ?? '')
 
-const SEMUA_MENU = ['Hari ini', 'Jadwal', 'Ide', 'Kanal', 'Tanya']
+const SEMUA_MENU = ['Data', 'Episode', 'Tanya']
 
 describe('sakelar modul', () => {
   it('semua aktif: menu lengkap dan tiap modul memanggil API-nya', async () => {
@@ -214,27 +214,28 @@ describe('sakelar modul', () => {
   }[] = [
     {
       mati: 'dashboard',
-      menu: ['Jadwal', 'Ide', 'Kanal', 'Tanya'],
+      // Tanpa halaman Data, Laporan dan Sambungan dibuka dari menu Kanal.
+      menu: ['Episode', 'Kanal', 'Tanya'],
       halaman: ['/dashboard'],
       terlarang: /^$/,
     },
     { mati: 'laporan', menu: SEMUA_MENU, halaman: ['/notifikasi', '/laporan'], terlarang: /^$/ },
     {
       mati: 'tanya',
-      menu: ['Hari ini', 'Jadwal', 'Ide', 'Kanal'],
+      menu: ['Data', 'Episode'],
       halaman: ['/chat'],
       terlarang: /^$/,
     },
     {
       mati: 'rencana',
       ikutMati: ['episode'],
-      menu: ['Hari ini', 'Kanal', 'Tanya'],
+      menu: ['Data', 'Tanya'],
       halaman: ['/kalender', '/rencana', '/ide', `/episode/${u(5)}`],
       terlarang: /^\/(kalender|rencana|ide)/,
     },
     {
       mati: 'episode',
-      menu: ['Hari ini', 'Jadwal', 'Kanal', 'Tanya'],
+      menu: SEMUA_MENU,
       halaman: ['/ide', `/episode/${u(5)}`],
       terlarang: /^\/episode/,
     },
