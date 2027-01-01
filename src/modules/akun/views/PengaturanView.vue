@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BagianAkun from '../components/BagianAkun.vue'
+import BagianModul from '../components/BagianModul.vue'
 import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
 import KotakGagal from '../../../global/components/KotakGagal.vue'
 import {
@@ -67,6 +68,8 @@ const {
         </div>
       </div>
     </section>
+
+    <BagianModul />
 
     <KeadaanMemuat v-if="toko.data.memuat">Memuat pengaturan...</KeadaanMemuat>
     <KotakGagal
@@ -189,6 +192,7 @@ const {
   </main>
 </template>
 
+<style scoped src="../components/sakelar.css"></style>
 <style scoped>
 .simpan {
   margin-bottom: 2rem;
@@ -218,51 +222,6 @@ h3 {
 }
 .contoh i:nth-child(3) {
   background: var(--ink);
-}
-.sakelar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--hair);
-  margin-bottom: 0.5rem;
-  cursor: pointer;
-}
-.sakelar > :first-child {
-  flex: 1;
-}
-.sakelar small {
-  display: block;
-}
-.keadaan-sakelar {
-  font-size: 12px;
-  font-weight: 600;
-}
-.sakelar input[type='checkbox'] {
-  appearance: none;
-  display: flex;
-  width: 52px;
-  height: 28px;
-  margin: 0;
-  padding: 3px;
-  border: 2px solid var(--ink);
-  border-radius: var(--sudut-tag);
-  cursor: pointer;
-}
-.sakelar input[type='checkbox']::before {
-  content: '';
-  width: 18px;
-  height: 18px;
-  border-radius: var(--sudut-tag);
-  background: var(--mut);
-}
-.sakelar input[type='checkbox']:checked {
-  justify-content: flex-end;
-  background: var(--lime);
-}
-.sakelar input[type='checkbox']:checked::before {
-  background: var(--di-terang);
 }
 .target {
   display: flex;
