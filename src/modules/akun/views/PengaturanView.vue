@@ -7,7 +7,16 @@ import BagianAkun from '../components/BagianAkun.vue'
 import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
 import KotakGagal from '../../../global/components/KotakGagal.vue'
 import { usePengaturanStore } from '../stores/pengaturan'
-import { pilihTema, tema, TEMA, type Tema } from '../../../global/tema'
+import {
+  desain,
+  DESAIN,
+  pilihDesain,
+  pilihTema,
+  tema,
+  TEMA,
+  type Desain,
+  type Tema,
+} from '../../../global/tema'
 
 // Isian milik modul yang mati disembunyikan; nilainya tetap ikut terkirim saat Simpan.
 const adaLaporan = modulAktif('laporan')
@@ -75,7 +84,24 @@ onMounted(toko.buka)
     <section class="bagian" aria-labelledby="judul-tema">
       <h2 id="judul-tema">Tema</h2>
       <div class="isian">
-        <div class="seg" role="group" aria-label="Tema di perangkat ini">
+        <h3 id="judul-desain">Desain</h3>
+        <div class="desain" role="group" aria-labelledby="judul-desain">
+          <button
+            v-for="(nama, kunci) in DESAIN"
+            :key="kunci"
+            type="button"
+            :data-desain-pilih="kunci"
+            :aria-pressed="desain === kunci"
+            @click="pilihDesain(kunci as Desain)"
+          >
+            <span class="contoh" :data-desain="kunci" aria-hidden="true">
+              <i></i><i></i><i></i>
+            </span>
+            {{ nama }}
+          </button>
+        </div>
+        <h3 id="judul-mode">Mode</h3>
+        <div class="seg" role="group" aria-labelledby="judul-mode">
           <button
             v-for="(nama, kunci) in TEMA"
             :key="kunci"
@@ -219,6 +245,32 @@ main {
 .simpan {
   margin-bottom: 2rem;
 }
+h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+.desain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+/* Contoh warna: latar, aksen, dan teks desain itu pada mode yang sedang dipakai. */
+.contoh {
+  display: inline-flex;
+  border: 1px solid var(--mut);
+}
+.contoh i {
+  width: 12px;
+  height: 18px;
+  background: var(--bg);
+}
+.contoh i:nth-child(2) {
+  background: var(--lime);
+}
+.contoh i:nth-child(3) {
+  background: var(--ink);
+}
 .sakelar {
   display: flex;
   align-items: center;
@@ -247,12 +299,14 @@ main {
   margin: 0;
   padding: 3px;
   border: 2px solid var(--ink);
+  border-radius: var(--sudut-tag);
   cursor: pointer;
 }
 .sakelar input[type='checkbox']::before {
   content: '';
   width: 18px;
   height: 18px;
+  border-radius: var(--sudut-tag);
   background: var(--mut);
 }
 .sakelar input[type='checkbox']:checked {
