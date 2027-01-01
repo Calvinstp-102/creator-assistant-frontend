@@ -1,13 +1,11 @@
-import { u } from './'
+import { modulSaya, u } from './'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import App from '../global/app.vue'
 import { buatRouter } from '../global/routes'
-import { MODUL } from '../modules'
 
-const AWAL = { ...MODUL }
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
 const orang = {
   id: u(1),
@@ -55,6 +53,7 @@ const batal = item(9, 'Episode batal', { status: 'batal' })
 function server(lain: Record<string, Jawaban> = {}) {
   const rute: Record<string, Jawaban> = {
     'GET /saya': data(orang),
+    'GET /modul': data(modulSaya()),
     'GET /notifikasi?halaman=1': data(
       { items: [], halaman: 1, total_halaman: 1, total: 0, belum_dibaca: 0 },
       'kosong',
@@ -114,7 +113,6 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T03:00:00Z') })
 })
 afterEach(() => {
-  Object.assign(MODUL, AWAL)
   vi.useRealTimers()
   vi.unstubAllGlobals()
   document.body.innerHTML = ''
@@ -224,38 +222,33 @@ describe('daftar episode', () => {
   })
 })
 
-describe('bagian menu Episode', () => {
+describe('menu Episode dan Jadwal', () => {
   it.each([
-    ['/episode', 'Episode'],
-    ['/ide', 'Ide tersimpan'],
-    ['/kalender', 'Kalender'],
-  ])('%s menandai %s, menunya tetap Episode', async (alamat, nama) => {
+    ['/episode', 'Episode', 'Daftar episode'],
+    [`/episode/${u(4)}`, 'Episode', 'Daftar episode'],
+    ['/ide', 'Episode', 'Ide tersimpan'],
+    ['/kalender', 'Jadwal', 'Kalender'],
+    ['/rencana', 'Jadwal', 'Rencana minggu depan'],
+  ])('%s menandai %s, %s', async (alamat, kelompok, nama) => {
     server()
     const { halaman } = await buka(alamat)
-    const tab = halaman.findAll('.tab-episode a')
+    const nav = halaman.get('nav.atas')
 
-    expect(tab.map((a) => [a.text(), a.attributes('href')])).toEqual([
-      ['Episode', '/episode'],
-      ['Ide tersimpan', '/ide'],
-      ['Kalender', '/kalender'],
-    ])
-    expect(halaman.findAll('.tab-episode [aria-current="page"]').map((a) => a.text())).toEqual([
-      nama,
-    ])
-    const menu = halaman.get('nav.atas a[aria-current="page"]')
-    expect([menu.text(), menu.attributes('href')]).toEqual(['Episode', '/episode'])
+    expect(nav.findAll('button[aria-current]').map((b) => b.text())).toEqual([kelompok])
+    expect(nav.findAll('a[aria-current="page"]').map((a) => a.text())).toEqual([nama])
+    for (const ke of ['/episode', '/ide', '/kalender', '/rencana'])
+      expect(nav.find(`a[href="${ke}"]`).exists(), ke).toBe(true)
   })
 
-  it('modul Episode mati: menu membuka Kalender tanpa sub-tab', async () => {
-    MODUL.episode = false
-    server()
+  it('modul Episode mati: tinggal Jadwal, tanpa menu Episode', async () => {
+    server({ 'GET /modul': data(modulSaya({ mati: ['episode'] })) })
     const { halaman, router } = await buka('/episode')
     expect(router.currentRoute.value.path).not.toBe('/episode')
     await router.push('/kalender')
     await flushPromises()
 
-    const menu = halaman.get('nav.atas a[aria-current="page"]')
-    expect([menu.text(), menu.attributes('href')]).toEqual(['Episode', '/kalender'])
-    expect(halaman.find('.tab-episode').exists()).toBe(false)
+    const nav = halaman.get('nav.atas')
+    expect(nav.get('a[aria-current="page"]').attributes('href')).toBe('/kalender')
+    expect(nav.findAll('.butir').map((b) => b.text())).not.toContain('Episode')
   })
 })
