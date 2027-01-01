@@ -1,5 +1,10 @@
-/* Kartu dan grid halaman Data. Warna dan garis dari token; bentuk khas tiap desain di bagian bawah. */
+/* Halaman, kartu, dan grid Beranda dan Angka. Warna dan garis dari token; bentuk khas tiap desain di bawah. */
 .halaman-data {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 1280px;
+  padding: 28px 40px 44px;
   --celah: 20px;
   --nilai: 38px;
   --nilai-hp: 26px;
@@ -138,9 +143,10 @@
   }
 }
 
-/* Layar sangat sempit: huruf lebar Pita tidak muat dua kartu sejajar. */
-@container halaman (max-width: 350px) {
-  :root[data-desain='pita'] .halaman-data :is(.kartu.angka, .petak.kecil) {
+/* HP sempit: dua kartu angka sejajar tidak muat memuat logo YouTube (dan huruf lebar Pita). */
+@container halaman (max-width: 375px) {
+  .halaman-data .kartu.angka,
+  .halaman-data .petak.kecil {
     grid-column: 1 / -1;
   }
 }
@@ -224,6 +230,8 @@
 
 @media (max-width: 700px) {
   .halaman-data {
+    gap: 16px;
+    padding: 18px 14px 24px;
     --celah: 12px;
     --nilai: var(--nilai-hp) !important;
   }
