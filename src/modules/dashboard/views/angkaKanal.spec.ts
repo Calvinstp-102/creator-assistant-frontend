@@ -1,4 +1,4 @@
-import { u } from '../../../uji'
+import { modulSaya, u } from '../../../uji'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -80,6 +80,7 @@ const bulanKosong = data({ items: [], terpotong: false, momen: [], target: null 
 function server(lain: Record<string, Jawaban> = {}) {
   const rute: Record<string, Jawaban> = {
     'GET /saya': data(orang),
+    'GET /modul': data(modulSaya()),
     'GET /kalender/tertunggak': data({ items: [], terpotong: false }),
     'GET /kanal': data([aktif]),
     'GET /susunan-widget': data({ isi: null }),
@@ -97,7 +98,7 @@ function server(lain: Record<string, Jawaban> = {}) {
   return { rute, tiruan }
 }
 
-async function buka(alamat = '/kanal') {
+async function buka(alamat = '/angka') {
   const pinia = createPinia()
   setActivePinia(pinia)
   const router = buatRouter(createMemoryHistory())
@@ -114,7 +115,7 @@ const angkaUtama = (halaman: Halaman) =>
     halaman.findAll('dl > div').map((d) => [d.get('dt').text(), d.get('dd').text()]),
   )
 
-describe('angka di halaman Data', () => {
+describe('angka di Beranda dan Angka', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T12:00:00Z') })
   })
@@ -125,7 +126,7 @@ describe('angka di halaman Data', () => {
 
   it('menampilkan angka sumber apa adanya, tanpa subscriber bersih', async () => {
     server()
-    const { halaman } = await buka()
+    const { halaman, router } = await buka('/')
 
     expect(angkaUtama(halaman)).toEqual({
       Penayangan: '12.345',
@@ -135,15 +136,20 @@ describe('angka di halaman Data', () => {
       'Total subscriber': '1.500',
     })
     expect(halaman.text()).toContain('28 hari, data sampai tanggal 28 Desember 2026.')
-    expect(halaman.text()).toContain('Angka 28 hari, data sampai tanggal 28 Desember 2026.')
     expect(halaman.text()).toMatch(/Total subscriber diambil\s+30 Desember 2026\./)
+    expect(halaman.text()).not.toContain('38')
+
+    await router.push('/angka')
+    await flushPromises()
+    expect(halaman.text()).toContain('28 hari, data sampai tanggal 28 Desember 2026.')
+    expect(halaman.text()).toContain('Angka 28 hari, data sampai tanggal 28 Desember 2026.')
     expect(halaman.text()).not.toContain('38')
   })
 
   it('menampilkan "-" untuk angka yang kosong, bukan 0', async () => {
     const agregat = { views: null, menit_ditonton: null, sub_masuk: 0, sub_keluar: null }
     server({ [R]: angkaData({ ...ringkasan, agregat }) })
-    const { halaman } = await buka()
+    const { halaman, router } = await buka('/')
 
     expect(angkaUtama(halaman)).toEqual({
       Penayangan: '-',
@@ -152,6 +158,8 @@ describe('angka di halaman Data', () => {
       'Subscriber hilang': '-',
       'Total subscriber': '1.500',
     })
+    await router.push('/angka')
+    await flushPromises()
     const kosong = halaman.findAll('.gulir tbody tr')[1]!
     expect(kosong.findAll('th, td').map((s) => s.text())).toEqual(['-', '-', '-', '-', '-', '-'])
   })
@@ -283,11 +291,16 @@ describe('angka di halaman Data', () => {
       ),
       [V]: angkaData({ halaman: 1, total_halaman: 0, total: 0, items: [] }, 'kosong', null),
     })
-    const { halaman } = await buka()
+    const { halaman, router } = await buka()
 
     expect(halaman.text()).toContain('Angka kanal belum pernah direkam.')
     expect(halaman.text()).toContain('Belum ada video.')
     expect(halaman.text()).toContain('Belum ada tanggal data.')
+    expect(halaman.find('figure').exists()).toBe(false)
+
+    await router.push('/')
+    await flushPromises()
+    expect(halaman.text()).toContain('Angka kanal belum pernah direkam.')
     expect(halaman.find('dl').exists()).toBe(false)
   })
 
