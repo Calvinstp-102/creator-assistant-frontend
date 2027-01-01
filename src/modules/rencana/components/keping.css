@@ -5,6 +5,7 @@
   min-height: 44px;
   padding: 10px;
   border: 0;
+  border-radius: var(--sudut-kecil);
   background: var(--soft);
   font-size: 13px;
   font-weight: 400;
@@ -19,7 +20,7 @@
 }
 .keping.telat {
   background: var(--coral);
-  color: var(--di-terang);
+  color: var(--di-coral);
   font-weight: 800;
 }
 .keping.kini {
