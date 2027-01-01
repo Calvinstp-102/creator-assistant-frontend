@@ -16,7 +16,7 @@ const potongan = computed(() => potongAngka(props.teks, props.angka))
 <style scoped>
 mark {
   background: var(--coral);
-  color: var(--di-terang);
+  color: var(--di-coral);
   padding: 0 4px;
 }
 </style>
