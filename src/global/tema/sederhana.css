@@ -1,0 +1,63 @@
+/* Sederhana (default): dipakai juga bila data-desain belum terpasang. */
+:root,
+:root[data-desain='sederhana'],
+.contoh[data-desain='sederhana'] {
+  --bg: light-dark(#eceee7, #0b0c0a);
+  --paper: light-dark(#ffffff, #161813);
+  --ink: light-dark(#11130f, #f0f3e9);
+  --mut: light-dark(#4e5349, #a6ad9b);
+  --hair: light-dark(#c8ccc0, #31362a);
+  --tape: var(--paper);
+  --tapeink: var(--ink);
+  --tapemut: var(--mut);
+  --tapeline: var(--soft);
+  --lime: #c8f532;
+  --coral: #ff6a4d;
+  --late: light-dark(#a92a12, #ff9b85);
+  --soft: light-dark(#c8ccc0, #31362a);
+  --di-terang: #11130f;
+  --di-coral: #11130f;
+  /* Lime tidak terbaca di atas pita putih: mode terang memakai hijau tua. */
+  --aksen-pita: light-dark(#4b6100, #c8f532);
+
+  --bilah-bg: transparent;
+  --bilah-ink: var(--ink);
+  --bilah-garis: 1px solid var(--hair);
+  --simbol: var(--ink);
+  --menu-bg: var(--ink);
+  --menu-ink: var(--bg);
+  --menu-sudut: 4px;
+  --menu-jarak: 12px 0;
+  --menu-bayang: none;
+  --dok-garis: 2px solid var(--ink);
+
+  --sudut: 4px;
+  --sudut-kartu: 4px;
+  --sudut-tombol: 4px;
+  --sudut-seg-isi: 0;
+  --sudut-isian: 4px;
+  --sudut-kecil: 4px;
+  --sudut-tag: 4px;
+
+  --lembar-bg: var(--paper);
+  --lembar-garis: 0;
+  --lembar-garis-atas: 0;
+  --bayang: none;
+  --isian-garis: 1px solid var(--mut);
+  --isian-garis-bawah: 1px solid var(--mut);
+
+  --huruf: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --lebar: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --regang: 100%;
+  --tebal-judul: 800;
+  --h1-gaya: normal;
+  --h1-tebal: 800;
+
+  --batang: var(--mut);
+  --batang-rilis: var(--lime);
+  --batang-rilis-garis: var(--ink);
+  --batang-pilih: var(--ink);
+  --batang-tanda: var(--ink);
+  --sudut-batang: 3px;
+}
