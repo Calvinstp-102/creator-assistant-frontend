@@ -86,7 +86,7 @@ describe('halaman', () => {
 
     expect(router.currentRoute.value.path).toBe('/')
     expect(halaman.text()).toContain('Belum ada kanal')
-    expect(halaman.find('a[href="/kanal"]').exists()).toBe(true)
+    expect(halaman.find('a[href="/kanal?tab=sambungan"].btn').exists()).toBe(true)
   })
 
   it('mengirim token undangan dari bagian #', async () => {
@@ -178,7 +178,7 @@ describe('halaman', () => {
     server({ 'GET /saya': data(orang), 'GET /kanal': data([terputus]) })
     const { halaman } = await buka('/kanal')
 
-    // Tab Angka (bawaan) tetap memberi peringatan beserta tanggal hapus.
+    // Halaman Data (alamat lama /kanal) tetap memberi peringatan beserta tanggal hapus.
     expect(halaman.text()).toContain('Dapur Ani terputus.')
     expect(halaman.text()).toContain('6 Januari 2027')
     await halaman.get('a[href="/kanal?tab=sambungan"]').trigger('click')
