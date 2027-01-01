@@ -1,11 +1,11 @@
-import { u } from '../uji'
+import { u } from './'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
-import App from '../App.vue'
-import AsalYoutube from '../components/AsalYoutube.vue'
-import { buatRouter } from '../router'
+import App from '../global/app.vue'
+import AsalYoutube from '../global/components/AsalYoutube.vue'
+import { buatRouter } from '../global/routes'
 
 const meta = { data_sampai: '2026-12-28', kecukupan: 'cukup' }
 type Jawaban = [number, object]
