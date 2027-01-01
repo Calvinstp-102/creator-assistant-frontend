@@ -5,7 +5,6 @@ import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
 import NavHalaman from '../../../global/components/NavHalaman.vue'
 import { keteranganJadwal } from '../../../global/jadwal'
 import DialogEpisode from '../../rencana/components/DialogEpisode.vue'
-import TabEpisode from '../components/TabEpisode.vue'
 import { useDaftarEpisode } from '../useDaftarEpisode'
 
 const { data, menambah, hariIni, galatTahap, kelompok, tanda } = useDaftarEpisode()
@@ -19,7 +18,6 @@ const { data, menambah, hariIni, galatTahap, kelompok, tanda } = useDaftarEpisod
         <span aria-hidden="true">+</span> Episode baru
       </button>
     </div>
-    <TabEpisode kini="episode" />
 
     <KeadaanMemuat v-if="data.daftar.memuat && !data.daftar.isi">Memuat episode...</KeadaanMemuat>
     <KotakGagal
