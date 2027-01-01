@@ -1,5 +1,5 @@
 // Angka periode, grafik harian, dan tabel video satu kanal. Panggil buka() sesudah daftar kanal ada.
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { angka, jam, jamMenit, tanggalPeriode } from '../../global/format'
 import { useAkunStore } from '../akun/stores/akun'
 import { type UrutVideo } from './api'
@@ -22,8 +22,6 @@ export const KOLOM: [string, UrutVideo | null][] = [
   ['Subscriber didapat', 'sub_masuk'],
 ]
 
-export const SERI = { views: 'Penayangan', menit: 'Waktu tonton' } as const
-
 export const menitDanJam = (menit: number) => `${angka(menit)} menit (${jam(menit)})`
 
 const hariIniPasifik = (iso: string) =>
@@ -32,19 +30,20 @@ const hariIniPasifik = (iso: string) =>
 export function useAngkaKanal() {
   const akun = useAkunStore()
   const data = useDashboardStore()
-  const { dibuka, dipilih } = useKanalTerpilih()
+  const { dipilih } = useKanalTerpilih()
 
   const ringkasan = computed(() => data.ringkasan.isi)
   const video = computed(() => data.video.isi)
 
   const angkaPeriode = computed(() => {
     const agregat = ringkasan.value?.data.agregat
-    return [
-      ['Penayangan', angka(agregat?.views)],
-      ['Waktu tonton', jamMenit(agregat?.menit_ditonton)],
-      ['Subscriber didapat', angka(agregat?.sub_masuk)],
-      ['Subscriber hilang', angka(agregat?.sub_keluar)],
-    ]
+    return {
+      penayangan: angka(agregat?.views),
+      waktuTonton: jamMenit(agregat?.menit_ditonton),
+      subDidapat: angka(agregat?.sub_masuk),
+      subHilang: angka(agregat?.sub_keluar),
+      subTotal: angka(ringkasan.value?.data.sub_total?.nilai),
+    }
   })
 
   const grafik = computed(() => {
@@ -78,8 +77,6 @@ export function useAngkaKanal() {
     }),
   )
 
-  const seri = ref<keyof typeof SERI>('views')
-
   // Waktu terbit adalah waktu sungguhan, jadi mengikuti zona pengguna.
   const terbit = (iso: string | null) =>
     iso === null
@@ -96,14 +93,12 @@ export function useAngkaKanal() {
 
   return {
     data,
-    dibuka,
     ringkasan,
     video,
     angkaPeriode,
     grafik,
     hariTerbit,
     daftarTerbit,
-    seri,
     terbit,
     buka,
   }
