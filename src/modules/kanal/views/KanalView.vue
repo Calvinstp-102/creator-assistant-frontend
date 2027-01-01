@@ -2,21 +2,26 @@
 // Kepala dan tab halaman Kanal; isi tiap tab ada di komponennya.
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { PERIODE } from '../api/klien'
-import AngkaKanal from '../components/AngkaKanal.vue'
-import LaporanMingguan from '../components/LaporanMingguan.vue'
+import { PERIODE } from '../../../global/api'
+import AngkaKanal from '../../dashboard/components/AngkaKanal.vue'
+import LaporanMingguan from '../../laporan/components/LaporanMingguan.vue'
 import SambunganKanal from '../components/SambunganKanal.vue'
-import { tanggalData, waktuZona } from '../format'
+import { tanggalData, waktuZona } from '../../../global/format'
 import { PESAN_REKAM } from '../kanalTeks'
-import { useAkunStore } from '../stores/akun'
-import { useDashboardStore } from '../stores/dashboard'
+import { modulAktif } from '../../../global/app'
+import { useAkunStore } from '../../akun/stores/akun'
+import { useDashboardStore } from '../../dashboard/stores/dashboard'
 import { useKanalStore } from '../stores/kanal'
 
-const TAB = [
-  ['angka', 'Angka'],
-  ['laporan', 'Laporan mingguan'],
-  ['sambungan', 'Sambungan'],
-] as const
+// Tab Angka milik modul Dashboard, Laporan milik modul Laporan.
+const adaAngka = modulAktif('dashboard')
+const TAB = (
+  [
+    ['angka', 'Angka', adaAngka],
+    ['laporan', 'Laporan mingguan', modulAktif('laporan')],
+    ['sambungan', 'Sambungan', true],
+  ] as const
+).filter(([, , aktif]) => aktif)
 
 const kanal = useKanalStore()
 const akun = useAkunStore()
@@ -31,7 +36,7 @@ const tab = computed(() => {
   const diminta = TAB.find(([kunci]) => kunci === route.query.tab)?.[0]
   if (diminta) return diminta
   const kosong = kanal.keadaan.jenis === 'berhasil' && kanal.keadaan.daftar.length === 0
-  return route.query.hasil || kosong ? 'sambungan' : 'angka'
+  return route.query.hasil || kosong || !adaAngka ? 'sambungan' : 'angka'
 })
 
 const judul = computed(() => {
