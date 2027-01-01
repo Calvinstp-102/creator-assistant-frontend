@@ -4,7 +4,6 @@ import DialogHapus from '../../../global/components/DialogHapus.vue'
 import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
 import NavHalaman from '../../../global/components/NavHalaman.vue'
 import { angka, NAMA_STATUS_IDE } from '../../../global/format'
-import TabEpisode from '../components/TabEpisode.vue'
 import { useIde } from '../useIde'
 
 const {
@@ -35,7 +34,6 @@ const {
 
 <template>
   <main class="ide">
-    <TabEpisode kini="ide" />
     <div class="dua">
       <div class="kiri">
         <div>
