@@ -19,7 +19,6 @@ import {
 } from '../../../global/jadwal'
 import { modulAktif } from '../../../global/app'
 import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
-import TabEpisode from '../../episode/components/TabEpisode.vue'
 
 const props = defineProps<{
   /** Senin minggu yang tampil. */
@@ -135,8 +134,6 @@ function kepingan({ item, sel }: Acara) {
         </button>
       </div>
     </div>
-
-    <TabEpisode kini="kalender" />
 
     <nav class="tautan-lain terkait" aria-label="Terkait">
       <a href="#kalender-bulan" class="btn thin" @click.prevent="keBulan">Lihat kalender bulan</a>
