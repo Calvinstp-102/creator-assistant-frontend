@@ -1,16 +1,14 @@
 // Modul dimatikan: menu dan halamannya hilang, halaman lain tidak memanggil API-nya.
-import { u } from '.'
+import { modulSaya, u, type KodeOpsional } from '.'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
-import { modulAktif, type NamaModul } from '../global/app'
+import { modulAktif } from '../global/app'
 import App from '../global/app.vue'
 import { buatRouter } from '../global/routes'
-import { MODUL } from '../modules'
-
-const AWAL = { ...MODUL }
-type Opsional = keyof typeof MODUL
+import { useModulStore } from '../global/stores/modul'
+import { useAkunStore } from '../modules/akun/stores/akun'
 
 const meta = { data_sampai: '2026-12-30T03:00:00+00:00', kecukupan: 'cukup' }
 const orang = {
@@ -71,7 +69,6 @@ const data = (isi: unknown) => [200, { data: isi, meta }] as const
 
 function jawab(metode: string, alamat: string) {
   const rute: Record<string, unknown> = {
-    '/saya': orang,
     '/pengaturan': pengaturan,
     '/kanal': [kanal],
     '/kalender/tertunggak': { items: [], terpotong: false },
@@ -107,7 +104,7 @@ function jawab(metode: string, alamat: string) {
 }
 
 /** Endpoint milik tiap modul opsional, sesuai docs/openapi.yaml. */
-const ENDPOINT: Record<Opsional, RegExp> = {
+const ENDPOINT: Record<KodeOpsional, RegExp> = {
   dashboard: /^\/kanal\/[^/]+\/(ringkasan|video)/,
   laporan: /^\/(laporan|notifikasi)/,
   tanya: /^\/(percakapan|kuota)/,
@@ -118,6 +115,7 @@ const ENDPOINT: Record<Opsional, RegExp> = {
 const HALAMAN = [
   '/',
   '/dashboard',
+  '/angka',
   '/kalender',
   `/kalender?episode=${u(5)}`,
   '/rencana',
@@ -135,6 +133,10 @@ const HALAMAN = [
 ]
 
 let diminta: string[] = []
+/** Isi GET /modul; null: gagal. */
+let modul: ReturnType<typeof modulSaya> | null
+/** Pengguna yang sedang masuk. */
+let pengguna = orang
 /** Isi PUT yang dikirim. */
 let kiriman: unknown[] = []
 
@@ -142,6 +144,8 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-30T05:00:00Z'))
   diminta = []
+  modul = modulSaya()
+  pengguna = orang
   kiriman = []
   document.cookie = 'XSRF-TOKEN=uji'
   vi.stubGlobal(
@@ -149,6 +153,8 @@ beforeEach(() => {
     vi.fn<typeof fetch>(async (alamat, pilihan) => {
       const jalur = String(alamat).replace('/api', '')
       diminta.push(jalur)
+      if (jalur === '/modul' && modul) return new Response(JSON.stringify({ data: modul, meta }))
+      if (jalur === '/saya') return new Response(JSON.stringify({ data: pengguna, meta }))
       if (pilihan?.method === 'PUT') {
         kiriman.push(JSON.parse(String(pilihan.body)))
         return new Response(JSON.stringify({ data: pengaturan, meta }))
@@ -159,15 +165,15 @@ beforeEach(() => {
   )
 })
 afterEach(() => {
-  Object.assign(MODUL, AWAL)
+  document.body.innerHTML = ''
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
 
-async function buka(alamat: string) {
+async function buka(alamat: string, riwayat = createMemoryHistory()) {
   const pinia = createPinia()
   setActivePinia(pinia)
-  const router = buatRouter(createMemoryHistory())
+  const router = buatRouter(riwayat)
   await router.push(alamat)
   const halaman = mount(App, { global: { plugins: [pinia, router] } })
   await flushPromises()
@@ -182,13 +188,20 @@ async function kunjungiSemua() {
   }
 }
 
-const menu = (halaman: Awaited<ReturnType<typeof buka>>['halaman']) =>
-  halaman.findAll('nav.atas a').map((a) => a.text())
+type Halaman = Awaited<ReturnType<typeof buka>>['halaman']
+/** Tiap menu dengan sub menunya: 'Kanal: Angka, Sambungan'. */
+const menu = (halaman: Halaman) =>
+  halaman.findAll('nav.atas > *').map((m) => {
+    const sub = m.findAll('li a').map((a) => a.text())
+    return sub.length ? `${m.get('button').text()}: ${sub.join(', ')}` : m.text()
+  })
 /** Semua tautan di halaman, termasuk menu dan lonceng. */
-const tautan = (halaman: Awaited<ReturnType<typeof buka>>['halaman']) =>
-  halaman.findAll('a').map((a) => a.attributes('href') ?? '')
+const tautan = (halaman: Halaman) => halaman.findAll('a').map((a) => a.attributes('href') ?? '')
 
-const SEMUA_MENU = ['Data', 'Episode', 'Tanya']
+const KANAL = 'Kanal: Angka, Laporan mingguan, Sambungan'
+const EPISODE = 'Episode: Daftar episode, Ide tersimpan'
+const JADWAL = 'Jadwal: Kalender, Rencana minggu depan'
+const SEMUA_MENU = ['Beranda', KANAL, EPISODE, JADWAL, 'Tanya']
 
 describe('sakelar modul', () => {
   it('semua aktif: menu lengkap dan tiap modul memanggil API-nya', async () => {
@@ -207,49 +220,53 @@ describe('sakelar modul', () => {
   })
 
   const KASUS: {
-    mati: Opsional
-    ikutMati?: Opsional[]
+    mati: KodeOpsional
+    ikutMati?: KodeOpsional[]
     menu: string[]
     halaman: string[]
     terlarang: RegExp
   }[] = [
     {
       mati: 'dashboard',
-      // Tanpa halaman Data, Laporan dan Sambungan dibuka dari menu Kanal.
-      menu: ['Episode', 'Kanal', 'Tanya'],
-      halaman: ['/dashboard'],
-      terlarang: /^$/,
+      menu: ['Kanal: Laporan mingguan, Sambungan', EPISODE, JADWAL, 'Tanya'],
+      halaman: ['/', '/dashboard', '/angka'],
+      terlarang: /^\/(angka|dashboard)?$/,
     },
-    { mati: 'laporan', menu: SEMUA_MENU, halaman: ['/notifikasi', '/laporan'], terlarang: /^$/ },
+    {
+      mati: 'laporan',
+      menu: ['Beranda', 'Kanal: Angka, Sambungan', EPISODE, JADWAL, 'Tanya'],
+      halaman: ['/notifikasi', '/laporan'],
+      terlarang: /laporan|notifikasi/,
+    },
     {
       mati: 'tanya',
-      menu: ['Data', 'Episode'],
+      menu: ['Beranda', KANAL, EPISODE, JADWAL],
       halaman: ['/chat'],
-      terlarang: /^$/,
+      terlarang: /^\/chat/,
     },
     {
       mati: 'rencana',
       ikutMati: ['episode'],
-      menu: ['Data', 'Tanya'],
+      menu: ['Beranda', KANAL, 'Tanya'],
       halaman: ['/kalender', '/rencana', '/ide', '/episode', `/episode/${u(5)}`],
       terlarang: /^\/(kalender|rencana|ide|episode)/,
     },
     {
       mati: 'episode',
-      menu: SEMUA_MENU,
+      menu: ['Beranda', KANAL, JADWAL, 'Tanya'],
       halaman: ['/ide', '/episode', `/episode/${u(5)}`],
-      terlarang: /^\/episode/,
+      terlarang: /^\/(episode|ide)/,
     },
   ]
 
   it.each(KASUS)('$mati mati: menu dan halamannya hilang, API-nya tidak dipanggil', async (k) => {
-    MODUL[k.mati] = false
+    modul = modulSaya({ mati: [k.mati] })
     const mati = [k.mati, ...(k.ikutMati ?? [])]
-    for (const nama of mati) expect(modulAktif(nama)).toBe(false)
 
     for (const alamat of k.halaman) {
       const { halaman, router } = await buka(alamat)
       expect(router.currentRoute.value.path, alamat).not.toBe(alamat)
+      for (const nama of mati) expect(modulAktif(nama)).toBe(false)
       halaman.unmount()
     }
 
@@ -264,20 +281,21 @@ describe('sakelar modul', () => {
   })
 
   it('dashboard mati: "/" membuka menu aktif pertama', async () => {
-    MODUL.dashboard = false
-    expect((await buka('/')).router.currentRoute.value.path).toBe('/episode')
+    modul = modulSaya({ mati: ['dashboard'] })
+    expect((await buka('/')).router.currentRoute.value.fullPath).toBe('/kanal?tab=laporan')
 
-    MODUL.episode = false
-    expect((await buka('/')).router.currentRoute.value.path).toBe('/kalender')
+    modul = modulSaya({ mati: ['dashboard', 'laporan'] })
+    expect((await buka('/')).router.currentRoute.value.fullPath).toBe('/kanal?tab=sambungan')
 
-    MODUL.rencana = false
-    expect((await buka('/')).router.currentRoute.value.path).toBe('/kanal')
+    // Menu bisa dikosongkan pengelola.
+    modul = { ...modulSaya({ mati: ['dashboard'] }), menu: [] }
+    expect((await buka('/')).router.currentRoute.value.path).toBe('/pengaturan')
   })
 
-  it('dashboard mati: tab Angka dan pilih video hilang', async () => {
-    MODUL.dashboard = false
+  it('dashboard mati: alamat lama Angka ke Sambungan, dan pilih video hilang', async () => {
+    modul = modulSaya({ mati: ['dashboard'] })
     const kanalnya = (await buka('/kanal?tab=angka')).halaman
-    expect(kanalnya.find('.tab-kanal').text()).not.toContain('Angka')
+    expect(kanalnya.find('nav.atas').text()).not.toContain('Angka')
     expect(kanalnya.find('h1').text()).toBe('Sambungan kanal')
     kanalnya.unmount()
 
@@ -286,19 +304,20 @@ describe('sakelar modul', () => {
     expect(episodenya.find('[data-aksi="pilih-video"]').exists()).toBe(false)
   })
 
-  it('laporan mati: lonceng, tab, dan tautan laporan hilang', async () => {
-    MODUL.laporan = false
+  it('laporan mati: lonceng, menu, dan tautan laporan hilang', async () => {
+    modul = modulSaya({ mati: ['laporan'] })
     const jadwal = (await buka('/kalender')).halaman
     expect(jadwal.text()).not.toContain('Laporan mingguan')
     expect(tautan(jadwal)).not.toContain('/notifikasi')
     jadwal.unmount()
 
     const { halaman } = await buka('/kanal?tab=laporan')
-    expect(halaman.find('.tab-kanal').text()).not.toContain('Laporan mingguan')
+    expect(halaman.text()).not.toContain('Laporan mingguan')
+    expect(halaman.find('h1').text()).toBe('Sambungan kanal')
   })
 
   it('tanya mati: kotak tanya dan "Bahas di Tanya" hilang', async () => {
-    MODUL.tanya = false
+    modul = modulSaya({ mati: ['tanya'] })
     const hariIni = (await buka('/')).halaman
     expect(hariIni.find('#tanya').exists()).toBe(false)
     hariIni.unmount()
@@ -309,7 +328,7 @@ describe('sakelar modul', () => {
   })
 
   it('episode mati: item jadwal membuka dialog ubah, tahap tidak ditagih', async () => {
-    MODUL.episode = false
+    modul = modulSaya({ mati: ['episode'] })
     const { halaman, router } = await buka('/kalender')
     await halaman.get('[data-aksi="item"]').trigger('click')
     await flushPromises()
@@ -337,7 +356,7 @@ describe('sakelar modul', () => {
   ] as const)(
     '$mati mati: isian Pengaturan miliknya hilang, nilainya tetap terkirim saat Simpan',
     async ({ mati, hilang, tetap }) => {
-      MODUL[mati] = false
+      modul = modulSaya({ mati: [mati] })
       const { halaman } = await buka('/pengaturan')
 
       for (const nama of hilang) expect(halaman.find(`[name="${nama}"]`).exists(), nama).toBe(false)
@@ -350,11 +369,246 @@ describe('sakelar modul', () => {
     },
   )
 
-  it('akun dan kanal tidak bisa dimatikan', () => {
-    expect(Object.keys(MODUL)).toEqual(['dashboard', 'laporan', 'tanya', 'rencana', 'episode'])
-    Object.assign(MODUL, { akun: false, kanal: false })
-    for (const nama of ['akun', 'kanal'] satisfies NamaModul[]) expect(modulAktif(nama)).toBe(true)
-    Reflect.deleteProperty(MODUL, 'akun')
-    Reflect.deleteProperty(MODUL, 'kanal')
+  it('akun dan kanal menyala walau daftar modul belum ada', () => {
+    setActivePinia(createPinia())
+    expect(modulAktif('akun')).toBe(true)
+    expect(modulAktif('kanal')).toBe(true)
+    expect(modulAktif('episode')).toBe(false)
+  })
+})
+
+describe('memuat daftar modul', () => {
+  const tekan = async (halaman: Halaman, aksi: string) => {
+    await halaman.get(`[data-aksi="${aksi}"]`).trigger('click')
+    await flushPromises()
+    await flushPromises()
+  }
+
+  it('sekali per akun, sebelum halaman memanggil API-nya', async () => {
+    const { router } = await buka('/kalender')
+    await router.push('/chat')
+    await flushPromises()
+
+    expect(diminta.filter((a) => a === '/modul')).toHaveLength(1)
+    expect(diminta.slice(0, 2)).toEqual(['/saya', '/modul'])
+  })
+
+  it('gagal: pesan dan Coba lagi, halaman yang diminta dibuka sesudah berhasil', async () => {
+    modul = null
+    // Seperti di peramban: alamatnya sudah ada di riwayat sebelum aplikasi dipasang.
+    const riwayat = createMemoryHistory()
+    riwayat.replace('/kanal?tab=laporan')
+    const { halaman, router } = await buka('/kanal?tab=laporan', riwayat)
+    expect(halaman.get('main').text()).toContain('Menu gagal dimuat')
+    expect(halaman.get('main [role="alert"]').text()).toBe('Server sibuk.')
+    expect(menu(halaman)).toEqual([])
+    expect(diminta.filter((a) => !['/saya', '/modul'].includes(a))).toEqual([])
+
+    await tekan(halaman, 'ulang-modul')
+    expect(halaman.get('main').text()).toContain('Menu gagal dimuat')
+
+    modul = modulSaya()
+    await tekan(halaman, 'ulang-modul')
+    expect(router.currentRoute.value.fullPath).toBe('/kanal?tab=laporan')
+    expect(halaman.get('h1').text()).toBe('Laporan mingguan')
+    expect(menu(halaman)).toEqual(SEMUA_MENU)
+  })
+
+  it('gagal: Pengaturan tetap terbuka supaya bisa keluar', async () => {
+    modul = null
+    const { halaman, router } = await buka('/pengaturan')
+    expect(router.currentRoute.value.path).toBe('/pengaturan')
+    expect(halaman.text()).toContain('Modul gagal dimuat')
+    expect(halaman.find('input[name="email_akun"]').exists()).toBe(true)
+
+    modul = modulSaya()
+    await tekan(halaman, 'ulang-modul')
+    expect(menu(halaman)).toEqual(SEMUA_MENU)
+  })
+
+  it('ganti akun: modul dan menu akun lama tidak terbawa, juga jawaban yang terlambat', async () => {
+    modul = modulSaya({ mati: ['tanya', 'laporan'], pengelola: true })
+    const { halaman, router } = await buka('/')
+    expect(menu(halaman)).not.toContain('Tanya')
+
+    const akun = useAkunStore()
+    const toko = useModulStore()
+    akun.pengguna = null
+    await flushPromises()
+    expect(toko.isi).toBeNull()
+    expect(toko.pengelola).toBe(false)
+
+    // Jawaban akun kedua ditahan, lalu akun ketiga masuk lebih dulu.
+    const asli = globalThis.fetch
+    let lepas = () => {}
+    vi.stubGlobal('fetch', (async (alamat, pilihan) => {
+      if (String(alamat) !== '/api/modul') return asli(alamat, pilihan)
+      await new Promise<void>((selesai) => (lepas = selesai))
+      return new Response(JSON.stringify({ data: modulSaya({ mati: ['rencana'] }), meta }))
+    }) satisfies typeof fetch)
+    akun.pengguna = { ...orang, id: u(2) }
+    await flushPromises()
+    akun.pengguna = null
+    await flushPromises()
+    vi.stubGlobal('fetch', asli)
+    modul = modulSaya()
+    akun.pengguna = { ...orang, id: u(3) }
+    await router.push('/')
+    lepas()
+    await flushPromises()
+
+    expect(menu(halaman)).toEqual(SEMUA_MENU)
+    expect(diminta).toContain('/notifikasi?halaman=1')
+  })
+
+  it('modul mati untuk satu akun tidak memengaruhi akun lain', async () => {
+    modul = modulSaya({ mati: ['episode'] })
+    const a = await buka('/ide')
+    expect(a.router.currentRoute.value.path).toBe('/')
+    a.halaman.unmount()
+
+    modul = modulSaya()
+    pengguna = { ...orang, id: u(2) }
+    const b = await buka('/ide')
+    expect(b.router.currentRoute.value.path).toBe('/ide')
+  })
+})
+
+describe('menu dua tingkat', () => {
+  const nav = (halaman: Halaman) => halaman.get('nav.atas')
+  const tombol = (halaman: Halaman, nama: string, wadah = 'nav.atas') =>
+    halaman.findAll(`${wadah} button`).find((b) => b.text() === nama)!
+
+  async function bukaTerpasang(alamat = '/') {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const router = buatRouter(createMemoryHistory())
+    await router.push(alamat)
+    const halaman = mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } })
+    await flushPromises()
+    return { halaman, router }
+  }
+
+  it('dibuka tombolnya, satu per satu; Esc menutup dan mengembalikan fokus', async () => {
+    const { halaman } = await bukaTerpasang()
+    const kanalnya = tombol(halaman, 'Kanal')
+    const sub = halaman.get(`[id="${kanalnya.attributes('aria-controls')}"]`)
+    expect(kanalnya.attributes('aria-expanded')).toBe('false')
+    expect(sub.isVisible()).toBe(false)
+
+    await kanalnya.trigger('click')
+    expect(kanalnya.attributes('aria-expanded')).toBe('true')
+    expect(sub.isVisible()).toBe(true)
+
+    await tombol(halaman, 'Jadwal').trigger('click')
+    expect(
+      nav(halaman)
+        .findAll('[aria-expanded="true"]')
+        .map((b) => b.text()),
+    ).toEqual(['Jadwal'])
+
+    nav(halaman).get<HTMLElement>('a[href="/rencana"]').element.focus()
+    await nav(halaman).get('a[href="/rencana"]').trigger('keydown', { key: 'Escape' })
+    expect(nav(halaman).find('[aria-expanded="true"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(tombol(halaman, 'Jadwal').element)
+    halaman.unmount()
+  })
+
+  it('tertutup sesudah memilih, menekan di luar, atau fokus keluar', async () => {
+    const { halaman, router } = await bukaTerpasang()
+    const terbuka = () => nav(halaman).find('[aria-expanded="true"]').exists()
+
+    await tombol(halaman, 'Kanal').trigger('click')
+    await nav(halaman).get('a[href="/angka"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/angka')
+    expect(terbuka()).toBe(false)
+
+    await tombol(halaman, 'Kanal').trigger('click')
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await flushPromises()
+    expect(terbuka()).toBe(false)
+
+    await tombol(halaman, 'Kanal').trigger('click')
+    const luar = halaman.get('header a[href="/pengaturan"]').element
+    await tombol(halaman, 'Kanal').trigger('focusout', { relatedTarget: luar })
+    expect(terbuka()).toBe(false)
+    halaman.unmount()
+  })
+
+  it('di HP sub menu muncul di lembar pilihan, lalu tertutup sesudah memilih', async () => {
+    const { halaman, router } = await bukaTerpasang()
+    await tombol(halaman, 'Episode', 'nav.dok').trigger('click')
+    const lembar = halaman.get('dialog')
+    expect(lembar.get('h2').text()).toBe('Episode')
+    expect(lembar.findAll('a').map((a) => a.text())).toEqual(['Daftar episode', 'Ide tersimpan'])
+    expect(document.activeElement).toBe(lembar.get('a').element)
+
+    await lembar.trigger('keydown', { key: 'Escape' })
+    expect(halaman.find('dialog').exists()).toBe(false)
+
+    await tombol(halaman, 'Episode', 'nav.dok').trigger('click')
+    await halaman.get('dialog a[href="/ide"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/ide')
+    expect(halaman.find('dialog').exists()).toBe(false)
+    halaman.unmount()
+  })
+
+  it('di HP paling banyak lima tombol; sisanya di Lainnya', async () => {
+    modul = modulSaya({
+      menuLain: [
+        { nama: 'Status', ikon: 'sistem', isi: ['Status', 'kanal', '/status'] },
+        { nama: 'Lagi', ikon: 'buka', isi: [['Notifikasi', 'laporan', '/notifikasi']] },
+      ],
+    })
+    const { halaman } = await bukaTerpasang()
+    expect(halaman.findAll('nav.dok .butir').map((b) => b.text())).toEqual([
+      'Beranda',
+      'Kanal',
+      'Episode',
+      'Jadwal',
+      'Lainnya',
+    ])
+    await tombol(halaman, 'Lainnya', 'nav.dok').trigger('click')
+    expect(halaman.findAll('dialog a').map((a) => a.text())).toEqual([
+      'Tanya',
+      'Status',
+      'Notifikasi',
+    ])
+    halaman.unmount()
+  })
+
+  it('menu tanpa halaman, milik modul tanpa folder, atau ke modul mati tidak tampil', async () => {
+    modul = modulSaya({
+      mati: ['tanya'],
+      modulLain: [{ kode: 'kolaborasi', nama: 'Kolaborasi' }],
+      menuLain: [
+        { nama: 'Kolaborasi', ikon: 'ide', isi: ['Kolaborasi', 'kolaborasi', '/kolaborasi'] },
+        { nama: 'Menumpang', ikon: 'ide', isi: ['Menumpang', 'kolaborasi', '/angka'] },
+        { nama: 'Salah', ikon: 'ide', isi: [['Salah ketik', 'kanal', '/kanall']] },
+        { nama: 'Mati', ikon: 'ide', isi: ['Mati', 'kanal', '/chat'] },
+        { nama: 'Ikon asing', ikon: 'roket', isi: ['Ikon asing', 'kanal', '/status'] },
+      ],
+    })
+    const { halaman } = await buka('/')
+    expect(menu(halaman)).toEqual(['Beranda', KANAL, EPISODE, JADWAL, 'Ikon asing'])
+  })
+
+  it('menu ke halaman masuk atau persetujuan diabaikan, jadi "/" tidak berputar', async () => {
+    const dasar = modulSaya({ mati: ['dashboard'] })
+    const keluar = ['/masuk', '/persetujuan'].map((alamat, i) => ({
+      id: u(2000 + i),
+      nama: alamat,
+      alamat,
+      ikon: null,
+      modul: 'akun',
+      anak: [],
+    }))
+    modul = { ...dasar, menu: [...keluar, ...dasar.menu] }
+    const { halaman, router } = await buka('/')
+    expect(router.currentRoute.value.fullPath).toBe('/kanal?tab=laporan')
+    expect(menu(halaman)[0]).toBe(KANAL.replace('Angka, ', ''))
+    halaman.unmount()
   })
 })
