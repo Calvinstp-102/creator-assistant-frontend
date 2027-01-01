@@ -100,6 +100,7 @@ async function buka(alamat: string, lain: Record<string, Jawaban> = {}) {
       versi_ketentuan: 1,
     }),
     '/kanal': data([kanal]),
+    '/susunan-widget': data({ isi: null }),
     [`/kanal/${u(7)}/ringkasan?periode=28`]: data(ringkasan),
     [`/kanal/${u(7)}/video?periode=28&urut=views&halaman=1`]: berhalaman([]),
     '/kalender/tertunggak': data({ items: [], terpotong: false }),
@@ -169,8 +170,9 @@ describe('penanda sumber YouTube', () => {
   const tonggak = notifikasi('tonggak_subscriber', { jumlah: 1000 })
 
   it.each<[string, string, Record<string, Jawaban>, number]>([
-    // Kepala, grafik penayangan, grafik waktu tonton, dan tabel video.
-    ['Angka dengan data', '/kanal', {}, 4],
+    // Kepala, tiga kartu angka (total subscriber kosong di data uji), grafik penayangan,
+    // waktu tonton, subscriber, dan tabel video.
+    ['Angka dengan data', '/kanal', {}, 8],
     [
       'Angka tanpa data tetapi ada kanal',
       '/kanal',
@@ -182,7 +184,7 @@ describe('penanda sumber YouTube', () => {
     ['Laporan kosong', '/kanal?tab=laporan', { '/laporan?halaman=1': berhalaman([]) }, 0],
     ['Sambungan dengan kanal', '/kanal?tab=sambungan', {}, 1],
     ['Sambungan tanpa kanal', '/kanal?tab=sambungan', kosong, 0],
-    ['Data dengan kanal', '/', {}, 4],
+    ['Data dengan kanal', '/', {}, 8],
     ['Data tanpa kanal', '/', kosong, 0],
     [
       'Sesudah terbit dengan video',
