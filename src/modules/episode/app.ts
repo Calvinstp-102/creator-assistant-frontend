@@ -3,18 +3,7 @@ import { useDrafStore } from './stores/draf'
 import { useEpisodeStore } from './stores/episode'
 import { useIdeStore } from './stores/ide'
 
-export const modulEpisode: ModulApp = {
-  nama: 'episode',
-  menu: [
-    {
-      ke: '/episode',
-      nama: 'Episode',
-      ikon: 'jadwal',
-      urut: 2,
-      juga: ['/kalender', '/rencana', '/ide'],
-      awalan: '/episode/',
-    },
-  ],
+export default {
   pasang: () => {
     const episode = useEpisodeStore()
     const ide = useIdeStore()
@@ -29,4 +18,4 @@ export const modulEpisode: ModulApp = {
       belumDisimpan: () => draf.belumDisimpan,
     }
   },
-}
+} satisfies ModulApp
