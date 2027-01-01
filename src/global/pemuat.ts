@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import { pesanGalat, type Meta, type Sukses } from '../api/klien'
+import { pesanGalat, type Meta, type Sukses } from './api'
 
 export interface Bagian<T, M = Meta> {
   memuat: boolean
