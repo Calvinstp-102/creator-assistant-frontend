@@ -129,8 +129,8 @@ async function buka(alamat: string) {
 }
 
 const detail = (urutan: number) => `[aria-labelledby="judul-daftar"] li:nth-child(${urutan})`
-/** Kembali ke Jadwal, seperti memakai tautan di kepala episode. */
-const keJadwal = '.balik'
+/** Kembali ke Kalender: tautan di kepala episode, lalu sub-tabnya. */
+const keJadwal = ['.balik', '.tab-episode a[href="/kalender"]']
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T03:00:00Z') })
@@ -350,7 +350,7 @@ describe('detail episode', () => {
     await klik('[data-aksi="belum-berjadwal"]')
     expect(halaman.find('[data-aksi="siapkan"]').exists()).toBe(false)
 
-    await klik(keJadwal)
+    for (const pemilih of keJadwal) await klik(pemilih)
     await klik(`${detail(1)} [data-aksi="detail"]`)
     const centang = halaman.get('[data-aksi="butir"]')
     await centang.setValue(true)
@@ -366,7 +366,7 @@ describe('detail episode', () => {
     const { halaman, klik } = await buka('/kalender')
 
     await klik(`${detail(1)} [data-aksi="detail"]`)
-    await klik(keJadwal)
+    for (const pemilih of keJadwal) await klik(pemilih)
     await klik(`${detail(2)} [data-aksi="detail"]`)
     lepas()
     await flushPromises()
