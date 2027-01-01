@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { PLATFORM, type Platform } from '../api/klien'
-import { angka } from '../format'
+import { PLATFORM, type Platform } from '../api'
+import { angka } from '../../../global/format'
 import { berubah, byte, MAKS_TRANSKRIP_BYTE, useDrafStore } from '../stores/draf'
 import { useEpisodeStore } from '../stores/episode'
-import { useKalenderStore } from '../stores/kalender'
-import DialogBingkai from './DialogBingkai.vue'
-import KotakKeadaan from './KotakKeadaan.vue'
+import { useKalenderStore } from '../../rencana/stores/kalender'
+import DialogBingkai from '../../../global/components/DialogBingkai.vue'
+import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
 import { angkaDiTeks, pakaiSalin } from './teksDraf'
 
 const NAMA_PLATFORM: Record<Platform, string> = {
