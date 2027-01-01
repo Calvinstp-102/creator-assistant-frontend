@@ -22,7 +22,7 @@ const { menu } = useMenu()
 </script>
 
 <template>
-  <div :class="{ 'berbilah-samping': bermenu && desain === 'warung-pop' }">
+  <div :class="{ berbilah: bermenu, 'berbilah-samping': bermenu && desain === 'warung-pop' }">
     <component :is="KEPALA[desain]" v-if="bermenu" />
     <div class="wadah-halaman"><slot /></div>
   </div>
@@ -44,17 +44,27 @@ const { menu } = useMenu()
   min-width: 0;
   container: halaman / inline-size;
 }
+/* Baris kedua mengisi sisa layar, jadi halaman tidak perlu tahu tinggi kepalanya. */
+.berbilah {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
 @media (min-width: 901px) {
   .berbilah-samping {
-    display: grid;
     grid-template-columns: 232px minmax(0, 1fr);
-    min-height: 100vh;
+    grid-template-rows: none;
   }
 }
 .dok {
   display: none;
 }
 @media (max-width: 700px) {
+  /* Dikurangi ruang dok di bawah body. */
+  .berbilah {
+    min-height: calc(100vh - 82px);
+  }
   .dok {
     position: fixed;
     inset: auto 0 0;
