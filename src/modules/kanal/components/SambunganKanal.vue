@@ -20,7 +20,7 @@ const { adaHariIni, kanal, hasil, waktu, konfirmasi, memutus, galat, belumTercab
       <p>{{ hasil.isi }}</p>
       <div class="tombol-baris">
         <RouterLink v-if="hasil.nada === 'baik' && adaHariIni" to="/" class="btn go"
-          >Ke Hari ini</RouterLink
+          >Ke Data</RouterLink
         >
         <a v-else-if="hasil.tombol" class="btn" :href="MULAI">{{ hasil.tombol }}</a>
       </div>
