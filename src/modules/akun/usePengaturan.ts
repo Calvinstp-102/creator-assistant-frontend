@@ -1,4 +1,4 @@
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { pesanGalat } from '../../global/api'
 import { modulAktif } from '../../global/app'
 import { type Pengaturan } from './api'
@@ -11,22 +11,25 @@ export const PERIODE = [
 
 export function usePengaturan() {
   // Isian milik modul yang mati disembunyikan; nilainya tetap ikut terkirim saat Simpan.
-  const adaLaporan = modulAktif('laporan')
+  // Dihitung ulang: modulnya bisa dinyalakan atau dimatikan di halaman yang sama.
+  const adaLaporan = computed(() => modulAktif('laporan'))
   /** Pengingat, target, dan momen dikerjakan modul Rencana. */
-  const adaRencana = modulAktif('rencana')
+  const adaRencana = computed(() => modulAktif('rencana'))
 
-  const SAKELAR = (
-    [
-      ['email_laporan', 'Email laporan mingguan', '', adaLaporan],
+  const SAKELAR = computed(() =>
+    (
       [
-        'email_pengingat',
-        'Email pengingat harian',
-        'Jadwal, persiapan, ide, momen, target, tonggak',
-        adaRencana,
-      ],
-      ['email_kanal_terputus', 'Email bila kanal terputus', '', true],
-    ] as const
-  ).filter(([, , , aktif]) => aktif)
+        ['email_laporan', 'Email laporan mingguan', '', adaLaporan.value],
+        [
+          'email_pengingat',
+          'Email pengingat harian',
+          'Jadwal, persiapan, ide, momen, target, tonggak',
+          adaRencana.value,
+        ],
+        ['email_kanal_terputus', 'Email bila kanal terputus', '', true],
+      ] as const
+    ).filter(([, , , aktif]) => aktif),
+  )
 
   const toko = usePengaturanStore()
   const form = ref<Pengaturan>()
