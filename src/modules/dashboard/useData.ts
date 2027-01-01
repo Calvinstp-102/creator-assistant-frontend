@@ -1,4 +1,4 @@
-// Seluruh logika halaman Data. Dipanggil sekali oleh DataView; kartu mengambil hasilnya lewat
+// Logika Beranda dan Angka. Dipanggil sekali oleh halamannya; kartu mengambil hasilnya lewat
 // pakaiData() dan tidak memanggil API sendiri, sehingga semua desain memakai permintaan yang sama.
 import { computed, inject, onMounted, provide, ref, watch, type InjectionKey } from 'vue'
 import { waktuZona } from '../../global/format'
@@ -11,7 +11,9 @@ import { useKotakTanya } from './useKotakTanya'
 import { usePekerjaan } from './usePekerjaan'
 import { modulnyaAktif } from './widget'
 
-function rakit() {
+export type Halaman = 'beranda' | 'angka'
+
+function rakit(halaman: Halaman) {
   const akun = useAkunStore()
   const terpilih = useKanalTerpilih()
   const pekerjaan = usePekerjaan()
@@ -58,7 +60,8 @@ function rakit() {
 
   // Widget tidak memanggil API sendiri: rentang yang belum ada diambil di sini, sekali per rentang.
   const rentangKurang = computed(() => {
-    if (!data.kanalId) return []
+    // Papan widget hanya ada di Beranda.
+    if (!data.kanalId || halaman !== 'beranda') return []
     const dipakai = [...(susunan.daftar ?? []), ...(pratinjau.value ? [pratinjau.value] : [])]
     const rentang = new Set(dipakai.flatMap((w) => (w.jenis === 'buatan' ? [w.rentang] : [])))
     return [...rentang].filter((r) => r !== data.periode && !data.rentang[r])
@@ -67,7 +70,11 @@ function rakit() {
     immediate: true,
   })
 
-  onMounted(() => Promise.all([muatKanal(), pekerjaan.muatPekerjaan(), susunan.muat()]))
+  onMounted(() =>
+    halaman === 'beranda'
+      ? Promise.all([muatKanal(), pekerjaan.muatPekerjaan(), susunan.muat()])
+      : muatKanal(),
+  )
 
   return {
     ...terpilih,
@@ -85,15 +92,15 @@ function rakit() {
 
 const KUNCI: InjectionKey<ReturnType<typeof rakit>> = Symbol('halaman data')
 
-export function useData() {
-  const isi = rakit()
+export function useData(halaman: Halaman) {
+  const isi = rakit(halaman)
   provide(KUNCI, isi)
   return isi
 }
 
-/** Untuk kartu di dalam DataView. */
+/** Untuk kartu dan bagian di dalam BerandaView atau AngkaView. */
 export function pakaiData() {
   const isi = inject(KUNCI)
-  if (!isi) throw new Error('Kartu halaman Data harus dipasang di dalam DataView.')
+  if (!isi) throw new Error('Kartu harus dipasang di dalam BerandaView atau AngkaView.')
   return isi
 }
