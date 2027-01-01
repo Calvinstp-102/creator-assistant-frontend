@@ -114,9 +114,6 @@ const ke = (bulan: string) => emit('pindah', seninDari(`${bulan}-01`), false)
   justify-content: space-between;
   gap: 0.5rem;
 }
-h2 {
-  font-size: 19px;
-}
 .atas button {
   width: 44px;
   padding: 0;
