@@ -184,7 +184,7 @@ const adaDataYoutube = computed(
             </tr>
           </tbody>
         </table>
-        <p role="status">
+        <p role="status" class="keterangan-pita">
           <template v-if="!data.angka.isi.data.hari7">Angka hari ke-7 belum ada. </template>
           {{
             data.angka.isi.meta.data_sampai
@@ -214,7 +214,34 @@ const adaDataYoutube = computed(
 
 <style scoped>
 .sesudah {
-  max-width: 56rem;
+  max-width: 900px;
+  margin: 0 auto;
+}
+table {
+  margin: 1rem 0;
+  border: 0;
+  background: transparent;
+}
+th,
+td {
+  padding: 12px 8px;
+  border-top: 0;
+  border-bottom: 1px solid var(--hair);
+  text-align: right;
+}
+thead th {
+  border-bottom: 2px solid var(--ink);
+}
+tr > :first-child {
+  width: 40%;
+  padding-left: 0;
+  text-align: left;
+}
+tbody {
+  font-size: clamp(16px, 2.4vw, 22px);
+}
+tbody th {
+  font-weight: 600;
 }
 .baris {
   display: flex;
