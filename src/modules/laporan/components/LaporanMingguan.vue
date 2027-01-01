@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import AsalYoutube from './AsalYoutube.vue'
-import KotakKeadaan from './KotakKeadaan.vue'
-import KotakGagal from './KotakGagal.vue'
-import KeadaanMemuat from './KeadaanMemuat.vue'
+import AsalYoutube from '../../../global/components/AsalYoutube.vue'
+import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
+import KotakGagal from '../../../global/components/KotakGagal.vue'
+import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
 import { onMounted } from 'vue'
-import type { Laporan } from '../api/klien'
-import { angka, jamMenit, rentangTanggal, tanggalData, waktuZona } from '../format'
-import { useAkunStore } from '../stores/akun'
-import { useKanalStore } from '../stores/kanal'
+import { type Laporan } from '../api'
+import { angka, jamMenit, rentangTanggal, tanggalData, waktuZona } from '../../../global/format'
+import { useAkunStore } from '../../akun/stores/akun'
+import { useKanalStore } from '../../kanal/stores/kanal'
 import { useLaporanStore } from '../stores/laporan'
-import NavHalaman from './NavHalaman.vue'
+import NavHalaman from '../../../global/components/NavHalaman.vue'
 
 const data = useLaporanStore()
 const kanal = useKanalStore()
