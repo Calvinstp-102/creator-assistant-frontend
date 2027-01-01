@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Satu angka periode, apa adanya dari YouTube.
 import { computed } from 'vue'
+import AsalYoutube from '../../../../global/components/AsalYoutube.vue'
 import { tanggalData } from '../../../../global/format'
 import { pakaiData } from '../../useData'
 
@@ -34,6 +35,7 @@ const utama = computed(() => {
       Total subscriber diambil {{ tanggalData(ringkasan.data.sub_total.tanggal) }}.
     </p>
     <p v-else-if="jenis !== 'sd' && ringkasan">{{ ringkasan.data.periode }} hari</p>
+    <AsalYoutube />
   </div>
 </template>
 
