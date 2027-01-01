@@ -1,6 +1,6 @@
-import { u } from './uji'
+import { u } from '../uji'
 import { describe, expect, it } from 'vitest'
-import type { ItemBulan, NamaTahap } from './api/klien'
+import { type ItemBulan, type NamaTahap } from './api'
 import { agenda, rentangPapan, seninDari, strip } from './jadwal'
 
 const HARI_INI = '2026-12-31'
