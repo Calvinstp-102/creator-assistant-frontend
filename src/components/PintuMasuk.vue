@@ -24,6 +24,10 @@ const BILAH = Array.from({ length: 60 }, (_, i) => 6 + ((i * 37) % 43))
     </section>
     <section class="isi">
       <slot />
+      <nav class="tautan-lain" aria-label="Kebijakan">
+        <a href="/privasi" target="_blank" rel="noopener">Kebijakan privasi</a>
+        <a href="/ketentuan" target="_blank" rel="noopener">Ketentuan</a>
+      </nav>
     </section>
   </main>
 </template>
