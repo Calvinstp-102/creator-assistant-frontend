@@ -1,4 +1,4 @@
-import { u } from '../../../uji'
+import { modulSaya, u } from '../../../uji'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -21,8 +21,9 @@ const belum = { ...orang, perlu_setuju: true }
 
 type Jawaban = [number, object?]
 
-/** Jawaban per "METODE /alamat"; yang tidak disebut dianggap gagal. */
-function server(rute: Record<string, Jawaban>) {
+/** Jawaban per "METODE /alamat"; selain daftar modul, yang tidak disebut dianggap gagal. */
+function server(lain: Record<string, Jawaban>) {
+  const rute: Record<string, Jawaban> = { 'GET /modul': data(modulSaya()), ...lain }
   const tiruan = vi.fn<typeof fetch>(async (alamat, pilihan) => {
     const kunci = `${pilihan?.method} ${String(alamat).replace('/api', '')}`
     const [status, isi] = rute[kunci] ?? (kunci === 'GET /csrf' ? [204] : [500, {}])
