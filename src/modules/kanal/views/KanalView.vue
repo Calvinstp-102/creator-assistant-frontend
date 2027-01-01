@@ -1,54 +1,14 @@
 <script setup lang="ts">
 // Kepala dan tab halaman Kanal; isi tiap tab ada di komponennya.
-import { computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
 import { PERIODE } from '../../../global/api'
 import AngkaKanal from '../../dashboard/components/AngkaKanal.vue'
 import LaporanMingguan from '../../laporan/components/LaporanMingguan.vue'
 import SambunganKanal from '../components/SambunganKanal.vue'
-import { tanggalData, waktuZona } from '../../../global/format'
+import { tanggalData } from '../../../global/format'
 import { PESAN_REKAM } from '../kanalTeks'
-import { modulAktif } from '../../../global/app'
-import { useAkunStore } from '../../akun/stores/akun'
-import { useDashboardStore } from '../../dashboard/stores/dashboard'
-import { useKanalStore } from '../stores/kanal'
+import { useKanal } from '../useKanal'
 
-// Tab Angka milik modul Dashboard, Laporan milik modul Laporan.
-const adaAngka = modulAktif('dashboard')
-const TAB = (
-  [
-    ['angka', 'Angka', adaAngka],
-    ['laporan', 'Laporan mingguan', modulAktif('laporan')],
-    ['sambungan', 'Sambungan', true],
-  ] as const
-).filter(([, , aktif]) => aktif)
-
-const kanal = useKanalStore()
-const akun = useAkunStore()
-const data = useDashboardStore()
-const route = useRoute()
-
-const daftar = computed(() => (kanal.keadaan.jenis === 'berhasil' ? kanal.keadaan.daftar : []))
-const dipilih = computed(() => daftar.value.find((k) => k.id === data.kanalId) ?? daftar.value[0])
-
-// Tanpa ?tab: hasil izin Google dan akun tanpa kanal langsung ke Sambungan.
-const tab = computed(() => {
-  const diminta = TAB.find(([kunci]) => kunci === route.query.tab)?.[0]
-  if (diminta) return diminta
-  const kosong = kanal.keadaan.jenis === 'berhasil' && kanal.keadaan.daftar.length === 0
-  return route.query.hasil || kosong || !adaAngka ? 'sambungan' : 'angka'
-})
-
-const judul = computed(() => {
-  if (tab.value === 'laporan') return 'Laporan mingguan'
-  if (tab.value === 'sambungan') return 'Sambungan kanal'
-  return dipilih.value ? (dipilih.value.judul ?? 'Kanal tanpa judul') : 'Kanal YouTube'
-})
-
-const waktu = (iso: string) => waktuZona(iso, akun.pengguna?.zona_waktu)
-const bermasalah = computed(() => daftar.value.filter((k) => k.status !== 'aktif' || k.rekam_gagal))
-
-onMounted(kanal.muat)
+const { TAB, kanal, data, daftar, dipilih, tab, judul, waktu, bermasalah } = useKanal()
 </script>
 
 <template>
