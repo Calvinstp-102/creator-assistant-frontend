@@ -393,7 +393,7 @@ ul {
 .lebih {
   margin: 0.25rem 0;
 }
-@media (max-width: 900px) {
+@container halaman (max-width: 900px) {
   .bahan,
   .dua {
     grid-template-columns: minmax(0, 1fr);
