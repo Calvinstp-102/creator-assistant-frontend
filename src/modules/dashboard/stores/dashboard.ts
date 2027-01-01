@@ -1,14 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import {
-  api,
-  type HalamanVideo,
-  type MetaData,
-  type Periode,
-  type Ringkasan,
-  type UrutVideo,
-} from '../api/klien'
-import { awal, pemuat, type Bagian } from './pemuat'
+import { api, type HalamanVideo, type Ringkasan, type UrutVideo } from '../api'
+import { type MetaData, type Periode } from '../../../global/api'
+import { awal, pemuat, type Bagian } from '../../../global/pemuat'
 
 export const useDashboardStore = defineStore('dashboard', () => {
   const kanalId = ref('')
@@ -40,7 +34,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     })
   }
 
-  /** Dipanggil App.vue saat akun berganti. */
+  /** Dipanggil global/app.vue saat akun berganti. */
   function kosongkan(): void {
     kanalId.value = ''
     periode.value = 28
