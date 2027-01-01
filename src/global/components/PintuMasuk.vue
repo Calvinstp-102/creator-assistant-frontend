@@ -7,7 +7,11 @@ const BILAH = Array.from({ length: 60 }, (_, i) => 6 + ((i * 37) % 43))
   <main class="pintu">
     <section class="pita">
       <!-- Pita gelap di kedua tema. -->
-      <img class="merek" src="../assets/merek/logo-horizontal_gelap.svg" alt="Creator Assistant" />
+      <img
+        class="merek"
+        src="../../assets/merek/logo-horizontal_gelap.svg"
+        alt="Creator Assistant"
+      />
       <p class="wide semboyan">
         Rencanakan.<br />Siapkan.<br />Terbitkan.<br /><span>Tumbuh.</span>
       </p>
