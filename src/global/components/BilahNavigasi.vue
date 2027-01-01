@@ -5,7 +5,7 @@ import { useRoute } from 'vue-router'
 import { useNotifikasiStore } from '../../modules/laporan/stores/notifikasi'
 import { modulAktif } from '../app'
 import { menuAktif } from '../menu'
-import { gantiTema, tema, TEMA } from '../tema'
+import { desain, gantiTema, tema, TEMA } from '../tema'
 import IkonGaris from './IkonGaris.vue'
 
 /** Menu hanya untuk yang sudah masuk dan sudah setuju. */
@@ -35,22 +35,30 @@ const labelLonceng = computed(() =>
   <header v-if="bermenu" class="bilah">
     <div class="merek">
       <span class="lengkap">
+        <!-- Bilah desain Pita selalu gelap: cukup logo untuk latar gelap. -->
         <img
-          class="hanya-terang"
-          src="../../assets/merek/logo-horizontal_terang.svg"
-          alt="Creator Assistant"
-        />
-        <img
-          class="hanya-gelap"
+          v-if="desain === 'pita'"
           src="../../assets/merek/logo-horizontal_gelap.svg"
           alt="Creator Assistant"
         />
+        <template v-else>
+          <img
+            class="hanya-terang"
+            src="../../assets/merek/logo-horizontal_terang.svg"
+            alt="Creator Assistant"
+          />
+          <img
+            class="hanya-gelap"
+            src="../../assets/merek/logo-horizontal_gelap.svg"
+            alt="Creator Assistant"
+          />
+        </template>
       </span>
       <!-- Versi kecil (di bawah 48 px), bentuk sama persis dengan public/favicon.svg. -->
       <svg class="simbol" width="32" height="32" viewBox="0 0 64 64" role="img">
         <title>Creator Assistant</title>
         <g transform="scale(0.64)">
-          <g style="fill: light-dark(#11130f, #f2f4ec)">
+          <g style="fill: var(--simbol)">
             <path
               d="M50.000 6.000A44 44 0 0 1 86.043 24.763L69.660 36.234A24 24 0 0 0 50.000 26.000Z"
             />
@@ -98,8 +106,8 @@ const labelLonceng = computed(() =>
         type="button"
         class="ib tema"
         data-aksi="tema"
-        :aria-label="`Tema: ${TEMA[tema].toLowerCase()}`"
-        :title="`Tema: ${TEMA[tema].toLowerCase()}`"
+        :aria-label="`Mode: ${TEMA[tema].toLowerCase()}`"
+        :title="`Mode: ${TEMA[tema].toLowerCase()}`"
         @click="gantiTema"
       >
         <IkonGaris :nama="tema" />
@@ -135,7 +143,12 @@ const labelLonceng = computed(() =>
   gap: 24px;
   padding: 0 56px;
   min-height: 76px;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: var(--bilah-garis);
+  background: var(--bilah-bg);
+  color: var(--bilah-ink);
+}
+.bilah :focus-visible {
+  outline-color: var(--bilah-ink);
 }
 .merek {
   display: flex;
@@ -158,13 +171,16 @@ const labelLonceng = computed(() =>
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: var(--menu-jarak);
   padding: 0 20px;
+  border-radius: var(--menu-sudut);
   text-decoration: none;
   font-weight: 500;
 }
 .atas a[aria-current] {
-  background: var(--lime);
-  color: var(--di-terang);
+  background: var(--menu-bg);
+  color: var(--menu-ink);
+  box-shadow: var(--menu-bayang);
   font-weight: 800;
 }
 .alat {
@@ -183,7 +199,7 @@ const labelLonceng = computed(() =>
   border: 0;
 }
 .ib[aria-current] {
-  box-shadow: inset 0 -4px 0 var(--ink);
+  box-shadow: inset 0 -4px 0 var(--bilah-ink);
 }
 .titik {
   position: absolute;
@@ -194,7 +210,7 @@ const labelLonceng = computed(() =>
   line-height: 18px;
   border-radius: 9px;
   background: var(--coral);
-  color: var(--di-terang);
+  color: var(--di-coral);
   font-size: 11px;
   font-weight: 600;
   text-align: center;
@@ -248,6 +264,7 @@ const labelLonceng = computed(() =>
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     padding: 0 4px 14px;
+    border-top: var(--dok-garis);
     background: var(--tape);
     color: var(--tapeink);
   }
@@ -263,8 +280,8 @@ const labelLonceng = computed(() =>
     text-decoration: none;
   }
   .dok a[aria-current] {
-    border-top-color: var(--lime);
-    color: var(--lime);
+    border-top-color: var(--aksen-pita);
+    color: var(--aksen-pita);
     font-weight: 800;
   }
 }
