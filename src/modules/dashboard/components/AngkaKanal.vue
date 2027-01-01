@@ -1,104 +1,31 @@
 <script setup lang="ts">
 // Grafik harian, angka periode, dan tabel video satu kanal.
+import { onMounted } from 'vue'
 import AsalYoutube from '../../../global/components/AsalYoutube.vue'
 import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
 import KotakGagal from '../../../global/components/KotakGagal.vue'
 import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
-import { computed, onMounted, ref } from 'vue'
 import GrafikHarian from './GrafikHarian.vue'
 import { type UrutVideo } from '../api'
-import { angka, durasi, jam, jamMenit, tanggalData, tanggalPeriode } from '../../../global/format'
+import { angka, durasi, jamMenit, tanggalData } from '../../../global/format'
 import { tanggalPendek } from '../../../global/jadwal'
-import { useAkunStore } from '../../akun/stores/akun'
-import { useDashboardStore } from '../stores/dashboard'
-import { useKanalStore } from '../../kanal/stores/kanal'
-const URUT: Record<UrutVideo, string> = {
-  views: 'Penayangan',
-  menit_ditonton: 'Waktu tonton',
-  sub_masuk: 'Subscriber didapat',
-  terbit_pada: 'Tanggal terbit',
-}
+import { KOLOM, menitDanJam, SERI, URUT, useAngkaKanal } from '../useAngkaKanal'
 
-const kanal = useKanalStore()
-const akun = useAkunStore()
-const data = useDashboardStore()
+const {
+  data,
+  dibuka: dipilih,
+  ringkasan,
+  video,
+  angkaPeriode,
+  grafik,
+  hariTerbit,
+  daftarTerbit,
+  seri,
+  terbit,
+  buka,
+} = useAngkaKanal()
 
-const daftar = computed(() => (kanal.keadaan.jenis === 'berhasil' ? kanal.keadaan.daftar : []))
-const dipilih = computed(() => daftar.value.find((k) => k.id === data.kanalId))
-
-const ringkasan = computed(() => data.ringkasan.isi)
-const video = computed(() => data.video.isi)
-
-const angkaPeriode = computed(() => {
-  const agregat = ringkasan.value?.data.agregat
-  return [
-    ['Penayangan', angka(agregat?.views)],
-    ['Waktu tonton', jamMenit(agregat?.menit_ditonton)],
-    ['Subscriber didapat', angka(agregat?.sub_masuk)],
-    ['Subscriber hilang', angka(agregat?.sub_keluar)],
-  ]
-})
-
-const grafik = computed(() => {
-  const isi = ringkasan.value?.data
-  if (!isi?.sampai_tanggal) return null
-  const tanggal = tanggalPeriode(isi.sampai_tanggal, isi.periode)
-  const hari = new Map(isi.harian.map((h) => [h.tanggal, h]))
-  return {
-    tanggal,
-    views: tanggal.map((t) => hari.get(t)?.views ?? null),
-    menit: tanggal.map((t) => hari.get(t)?.menit_ditonton ?? null),
-  }
-})
-
-/** Hari grafik mengikuti waktu Pasifik, sama dengan angka hariannya. */
-const hariTerbit = computed(() => {
-  const hasil = new Map<string, string[]>()
-  for (const v of data.terbaru.isi?.data.items ?? []) {
-    if (v.terbit_pada === null) continue
-    const t = hariIniPasifik(v.terbit_pada)
-    hasil.set(t, [...(hasil.get(t) ?? []), v.judul ?? 'Video tanpa judul'])
-  }
-  return hasil
-})
-const hariIniPasifik = (iso: string) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date(iso))
-
-/** Urutannya sama dengan nomor di atas batang grafik. */
-const daftarTerbit = computed(() =>
-  (grafik.value?.tanggal ?? []).flatMap((t) => {
-    const judul = hariTerbit.value.get(t)
-    return judul ? [{ tanggal: t, judul: judul.join(', ') }] : []
-  }),
-)
-
-// Durasi tidak bisa diurutkan di API.
-const KOLOM: [string, UrutVideo | null][] = [
-  ['Terbit', 'terbit_pada'],
-  ['Durasi', null],
-  ['Penayangan', 'views'],
-  ['Waktu tonton', 'menit_ditonton'],
-  ['Subscriber didapat', 'sub_masuk'],
-]
-
-const SERI = { views: 'Penayangan', menit: 'Waktu tonton' } as const
-const seri = ref<keyof typeof SERI>('views')
-
-const menitDanJam = (menit: number) => `${angka(menit)} menit (${jam(menit)})`
-
-// Waktu terbit adalah waktu sungguhan, jadi mengikuti zona pengguna.
-const terbit = (iso: string | null) =>
-  iso === null
-    ? '-'
-    : new Date(iso).toLocaleDateString('id-ID', {
-        dateStyle: 'medium',
-        timeZone: akun.pengguna?.zona_waktu ?? 'Asia/Jakarta',
-      })
-
-onMounted(() => {
-  const id = (dipilih.value ?? daftar.value[0])?.id
-  if (id !== undefined) void data.buka(id)
-})
+onMounted(buka)
 </script>
 <template>
   <div>
