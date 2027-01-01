@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { api, GalatApi } from '../api/klien'
+import { api, GalatApi } from '../api'
 
 export type Keadaan =
   { jenis: 'memuat' } | { jenis: 'berhasil'; diperiksa: string } | { jenis: 'gagal'; pesan: string }
