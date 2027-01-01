@@ -79,7 +79,6 @@ const { data, galat, mengirim, waktu, isi, tandai } = useNotifikasi()
 <style scoped>
 main {
   max-width: 860px;
-  padding-top: 2.5rem;
 }
 .redup {
   color: var(--mut);
@@ -87,7 +86,7 @@ main {
 ul {
   list-style: none;
   padding: 0;
-  border-top: 2px solid var(--ink);
+  border-top: var(--garis-bagian);
 }
 li {
   display: flex;
@@ -122,10 +121,5 @@ li {
 }
 .baru .teks {
   font-weight: 600;
-}
-@media (max-width: 700px) {
-  main {
-    padding-top: 1.5rem;
-  }
 }
 </style>
