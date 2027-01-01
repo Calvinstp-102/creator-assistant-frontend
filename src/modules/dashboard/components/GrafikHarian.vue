@@ -229,16 +229,19 @@ text {
   stroke-dasharray: 3 3;
 }
 rect {
-  fill: var(--hair);
+  fill: var(--batang);
+  rx: var(--sudut-batang);
 }
 rect.rilis {
-  fill: var(--ink);
+  fill: var(--batang-rilis);
+  stroke: var(--batang-rilis-garis);
+  stroke-width: 2;
 }
 rect.pilih {
-  fill: var(--mut);
+  fill: var(--batang-pilih);
 }
 .tanda {
-  stroke: var(--lime);
+  stroke: var(--batang-tanda);
   stroke-width: 4;
 }
 .nomor {
