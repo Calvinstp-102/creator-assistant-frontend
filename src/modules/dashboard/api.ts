@@ -6,6 +6,7 @@ import {
   teksAtauKosong,
   angkaAtauKosong,
   metaData,
+  minta,
   mintaDengan,
 } from '../../global/api'
 
@@ -21,7 +22,53 @@ export interface Ringkasan {
     sub_keluar: number | null
   } | null
   sub_total: { nilai: number; tanggal: string } | null
-  harian: { tanggal: string; views: number | null; menit_ditonton: number | null }[]
+  harian: ({ tanggal: string } & Record<AngkaWidget, number | null>)[]
+}
+
+// Widget halaman Data. Kunci di luar bentuk ini ditolak server saat menyimpan.
+export const JENIS_BAWAAN = [
+  'pv',
+  'wt',
+  'sd',
+  'ts',
+  'cpv',
+  'cwt',
+  'subhari',
+  'video',
+  'hari',
+  'target',
+  'tanya',
+  'pita',
+] as const
+export type JenisBawaan = (typeof JENIS_BAWAAN)[number]
+
+/** Lebar dalam grid 12 kolom. */
+export const LEBAR_WIDGET = [3, 4, 6, 8, 9, 12] as const
+export type LebarWidget = (typeof LEBAR_WIDGET)[number]
+
+export const ANGKA_WIDGET = ['views', 'menit_ditonton', 'sub_masuk', 'sub_keluar'] as const
+export type AngkaWidget = (typeof ANGKA_WIDGET)[number]
+
+export const BENTUK_WIDGET = ['angka', 'batang', 'tabel'] as const
+export type BentukWidget = (typeof BENTUK_WIDGET)[number]
+
+export interface WidgetBawaan {
+  jenis: JenisBawaan
+  lebar: LebarWidget
+}
+export interface WidgetBuatan {
+  jenis: 'buatan'
+  lebar: LebarWidget
+  judul: string
+  angka: AngkaWidget
+  bentuk: BentukWidget
+  rentang: Periode
+}
+export type Widget = WidgetBawaan | WidgetBuatan
+
+/** null: belum diatur, pakai bawaan desain. []: semua widget dihapus. */
+export interface SusunanWidget {
+  isi: Widget[] | null
 }
 
 export interface Video {
@@ -61,7 +108,9 @@ function ringkasan(nilai: unknown): nilai is Ringkasan {
         objek(h) &&
         typeof h.tanggal === 'string' &&
         angkaAtauKosong(h.views) &&
-        angkaAtauKosong(h.menit_ditonton),
+        angkaAtauKosong(h.menit_ditonton) &&
+        angkaAtauKosong(h.sub_masuk) &&
+        angkaAtauKosong(h.sub_keluar),
     )
   )
 }
@@ -90,7 +139,29 @@ function halamanVideo(nilai: unknown): nilai is HalamanVideo {
   )
 }
 
+const salahSatu = (daftar: readonly unknown[], nilai: unknown) => daftar.includes(nilai)
+
+function widget(nilai: unknown): nilai is Widget {
+  if (!objek(nilai) || !salahSatu(LEBAR_WIDGET, nilai.lebar)) return false
+  if (nilai.jenis !== 'buatan') return salahSatu(JENIS_BAWAAN, nilai.jenis)
+  return (
+    typeof nilai.judul === 'string' &&
+    salahSatu(ANGKA_WIDGET, nilai.angka) &&
+    salahSatu(BENTUK_WIDGET, nilai.bentuk) &&
+    salahSatu(PERIODE, nilai.rentang)
+  )
+}
+
+function susunanWidget(nilai: unknown): nilai is SusunanWidget {
+  return (
+    objek(nilai) && (nilai.isi === null || (Array.isArray(nilai.isi) && nilai.isi.every(widget)))
+  )
+}
+
 export const api = {
+  susunan: () => minta('GET', '/susunan-widget', susunanWidget),
+  simpanSusunan: (isi: Widget[]) => minta('PUT', '/susunan-widget', susunanWidget, { isi }),
+  hapusSusunan: () => minta('DELETE', '/susunan-widget', susunanWidget),
   ringkasan: (id: string, periode: Periode) =>
     mintaDengan('GET', `/kanal/${id}/ringkasan?periode=${periode}`, ringkasan, metaData),
   video: (id: string, periode: Periode, urut: UrutVideo, halaman: number) =>
