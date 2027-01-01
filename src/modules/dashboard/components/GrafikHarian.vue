@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { angka, angkaSumbu, tanggalData } from '../format'
+import { angka, angkaSumbu, tanggalData } from '../../../global/format'
 
 const props = defineProps<{
   judul: string
