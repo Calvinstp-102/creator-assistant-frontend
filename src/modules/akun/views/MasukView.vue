@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { pesanGalat } from '../api/klien'
-import PintuMasuk from '../components/PintuMasuk.vue'
+import { pesanGalat } from '../../../global/api'
+import PintuMasuk from '../../../global/components/PintuMasuk.vue'
 import { useAkunStore } from '../stores/akun'
-import { useDrafStore } from '../stores/draf'
+import { useDrafStore } from '../../episode/stores/draf'
 
 const akun = useAkunStore()
 const draf = useDrafStore()
