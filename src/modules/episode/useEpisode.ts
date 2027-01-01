@@ -2,8 +2,8 @@
 import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { GalatApi, pesanGalat, POLA_UUID } from '../../global/api'
-import { angka, NAMA_STATUS, NAMA_TAHAP, tanggalLengkap } from '../../global/format'
-import { hariIniDi, selisihHari, strip } from '../../global/jadwal'
+import { angka, tanggalLengkap } from '../../global/format'
+import { hariIniDi, tandaEpisode } from '../../global/jadwal'
 import { useAkunStore } from '../akun/stores/akun'
 import { api } from '../rencana/api'
 import { useKalenderStore } from '../rencana/stores/kalender'
@@ -103,24 +103,11 @@ export function useEpisode() {
 
   const hariIni = computed(() => hariIniDi(akun.pengguna?.zona_waktu))
 
-  /** Label keadaan: yang paling mendesak dulu. */
-  const tanda = computed(() => {
-    const i = item.value
-    if (!i) return null
-    if (i.status === 'terbit') return { nada: 'lime', ikon: '✓', teks: 'Terbit' }
-    if (i.status === 'batal') return { nada: 'soft', ikon: '✕', teks: 'Batal' }
-    const { sel } = strip({ ...i, tahap: data.tahap.isi?.data.items ?? [] }, hariIni.value)
-    const tahapSaja = sel.filter((s) => s.kunci !== 'terbit')
-    const nama = (kunci: string) => NAMA_TAHAP[kunci as keyof typeof NAMA_TAHAP]
-    const telat = tahapSaja.find((s) => s.keadaan === 'telat')
-    if (telat) {
-      const lewat = selisihHari(telat.tanggal, hariIni.value)
-      return { nada: 'coral', ikon: '▲', teks: `${nama(telat.kunci)} telat ${lewat} hari` }
-    }
-    const kini = tahapSaja.find((s) => s.keadaan === 'kini')
-    if (kini) return { nada: 'lime', ikon: '●', teks: `${nama(kini.kunci)} jatuh tempo hari ini` }
-    return { nada: 'soft', ikon: '○', teks: NAMA_STATUS[i.status] }
-  })
+  const tanda = computed(() =>
+    item.value
+      ? tandaEpisode({ ...item.value, tahap: data.tahap.isi?.data.items ?? [] }, hariIni.value)
+      : null,
+  )
 
   /** Tamu hanya dibaca dari bahan kerangka yang tersimpan. */
   const tamu = computed(() => {
