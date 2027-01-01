@@ -1,0 +1,62 @@
+/* Warung pop: krem dan ungu tua, sudut bulat, kartu bergaris tebal dengan bayangan geser. */
+:root[data-desain='warung-pop'],
+.contoh[data-desain='warung-pop'] {
+  --bg: light-dark(#fff4df, #17142a);
+  --paper: light-dark(#ffffff, #231f3d);
+  --ink: light-dark(#1e1a30, #fff4df);
+  --mut: light-dark(#544e6b, #c2bbdb);
+  --hair: light-dark(#e4d9c2, #403a63);
+  --tape: var(--paper);
+  --tapeink: var(--ink);
+  --tapemut: var(--mut);
+  --tapeline: var(--soft);
+  --lime: #ffc43d;
+  --coral: #ff6a4d;
+  --late: light-dark(#a51d4e, #ff8fb1);
+  --soft: light-dark(#e4d9c2, #403a63);
+  --di-terang: #1e1a30;
+  --di-coral: #11130f;
+  /* Kuning tidak terbaca di atas pita putih: mode terang memakai warna sorot (--rel). */
+  --aksen-pita: light-dark(#d6336c, #ffc43d);
+
+  --bilah-bg: var(--paper);
+  --bilah-ink: var(--ink);
+  --bilah-garis: 2.5px solid var(--ink);
+  --simbol: var(--ink);
+  --menu-bg: var(--lime);
+  --menu-ink: var(--di-terang);
+  --menu-sudut: 14px;
+  --menu-jarak: 12px 0;
+  --menu-bayang: inset 0 0 0 2px var(--di-terang), 3px 3px 0 var(--ink);
+  --dok-garis: 2.5px solid var(--ink);
+
+  --sudut: 18px;
+  --sudut-kartu: 18px;
+  --sudut-tombol: 999px;
+  --sudut-seg-isi: 999px;
+  --sudut-isian: 10px;
+  --sudut-kecil: 10px;
+  --sudut-tag: 999px;
+
+  --lembar-bg: var(--paper);
+  --lembar-garis: 2.5px solid var(--ink);
+  --lembar-garis-atas: 2.5px solid var(--ink);
+  --bayang: 5px 5px 0 var(--ink);
+  --isian-garis: 1px solid var(--mut);
+  --isian-garis-bawah: 1px solid var(--mut);
+
+  --huruf: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --lebar: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --regang: 100%;
+  --tebal-judul: 800;
+  --h1-gaya: normal;
+  --h1-tebal: 800;
+
+  --batang: light-dark(#0f766e, #6fddbb);
+  --batang-rilis: light-dark(#d6336c, #ff8fb1);
+  --batang-rilis-garis: none;
+  --batang-pilih: var(--ink);
+  --batang-tanda: var(--ink);
+  --sudut-batang: 6px;
+}
