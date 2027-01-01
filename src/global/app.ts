@@ -1,27 +1,11 @@
-// Variabel global: daftar modul, sakelarnya, dan bentuk yang disediakan app.ts tiap modul.
-import { MODUL } from '../modules'
-import type IkonGaris from './components/IkonGaris.vue'
+// Sakelar modul dan bentuk yang disediakan app.ts tiap modul.
+import { useModulStore } from './stores/modul'
 
-export type NamaModul = 'akun' | 'kanal' | keyof typeof MODUL
+/** Modul bawaan. Modul tambahan dikenali dari nama foldernya. */
+export type NamaModul = 'akun' | 'kanal' | 'dashboard' | 'laporan' | 'tanya' | 'rencana' | 'episode'
 
-export function modulAktif(nama: NamaModul): boolean {
-  if (nama === 'akun' || nama === 'kanal') return true
-  if (nama === 'episode') return MODUL.episode && MODUL.rencana
-  return MODUL[nama]
-}
-
-export interface ItemMenu {
-  ke: string
-  nama: string
-  ikon: InstanceType<typeof IkonGaris>['$props']['nama']
-  urut: number
-  /** Halaman tanpa tombol sendiri yang menyalakan menu ini. */
-  juga?: string[]
-  /** Semua halaman yang alamatnya berawalan ini juga menyalakannya. */
-  awalan?: string
-  /** Hanya tampil selama modul ini mati. */
-  tanpa?: NamaModul
-}
+/** Dipanggil di dalam setup atau computed, bukan saat berkas dimuat: isinya per akun. */
+export const modulAktif = (nama: NamaModul): boolean => useModulStore().nyala(nama)
 
 /** Yang dipasang global/app.vue sekali saat dibuat. */
 export interface Pasangan {
@@ -29,14 +13,23 @@ export interface Pasangan {
   kosongkan?: () => void
   /** Akun ini yang masuk sekarang. */
   masukSebagai?: (id: string) => void
-  /** Muat data sesudah masuk dan setuju; hanya modul aktif. */
+  /** Muat data sesudah masuk dan setuju, atau sesudah modulnya dinyalakan. */
   sesudahMasuk?: () => void
   /** true bila menutup tab akan menghilangkan ubahan. */
   belumDisimpan?: () => boolean
 }
 
+/** Ekspor bawaan modules/<kode>/app.ts. */
 export interface ModulApp {
-  nama: NamaModul
-  menu?: ItemMenu[]
   pasang: () => Pasangan
+}
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    perluMasuk?: boolean
+    /** Kode modul pemilik rute; diisi global/routes.ts. */
+    modul?: string
+    /** Penampung alamat yang tidak dikenal. */
+    takAda?: boolean
+  }
 }
