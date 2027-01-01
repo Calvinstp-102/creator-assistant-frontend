@@ -3,39 +3,11 @@ import AsalYoutube from '../../../global/components/AsalYoutube.vue'
 import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
 import KotakGagal from '../../../global/components/KotakGagal.vue'
 import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
-import { onMounted } from 'vue'
-import { type Laporan } from '../api'
-import { angka, jamMenit, rentangTanggal, tanggalData, waktuZona } from '../../../global/format'
-import { useAkunStore } from '../../akun/stores/akun'
-import { useKanalStore } from '../../kanal/stores/kanal'
-import { useLaporanStore } from '../stores/laporan'
 import NavHalaman from '../../../global/components/NavHalaman.vue'
+import { rentangTanggal, tanggalData } from '../../../global/format'
+import { useLaporan } from '../useLaporan'
 
-const data = useLaporanStore()
-const kanal = useKanalStore()
-const akun = useAkunStore()
-
-// Dua minggu hanya disandingkan: tanpa selisih, persentase, atau panah.
-const baris = (l: Laporan) =>
-  (
-    [
-      ['Penayangan', 'views', angka],
-      ['Waktu tonton', 'menit_ditonton', jamMenit],
-      ['Subscriber didapat', 'sub_masuk', angka],
-      ['Subscriber hilang', 'sub_keluar', angka],
-    ] as const
-  ).map(([nama, kunci, format]) => [
-    nama,
-    format(l.minggu_ini[kunci]),
-    format(l.minggu_lalu?.[kunci]),
-  ])
-
-const namaKanal = (id: string) =>
-  kanal.keadaan.jenis === 'berhasil'
-    ? kanal.keadaan.daftar.find((k) => k.id === id)?.judul
-    : undefined
-
-onMounted(data.buka)
+const { data, baris, namaKanal, tanggalTerbit } = useLaporan()
 </script>
 
 <template>
@@ -83,11 +55,7 @@ onMounted(data.buka)
               <h3>Video terbit</h3>
               <ul>
                 <li v-for="v in l.video_terbit" :key="v.id">
-                  {{ v.judul ?? '-' }} ({{
-                    v.terbit_pada
-                      ? waktuZona(v.terbit_pada, akun.pengguna?.zona_waktu, false)
-                      : '-'
-                  }})
+                  {{ v.judul ?? '-' }} ({{ v.terbit_pada ? tanggalTerbit(v.terbit_pada) : '-' }})
                 </li>
               </ul>
             </template>
