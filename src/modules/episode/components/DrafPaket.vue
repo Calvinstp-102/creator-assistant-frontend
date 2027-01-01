@@ -135,8 +135,13 @@ function timpa() {
 /** Semua judul tampil bersama sebagai satu saluran. */
 const SALURAN_JUDUL = 'judul'
 const saluran = ref(SALURAN_JUDUL)
-const kelompok = (b: Bidang) => (b.judul ? SALURAN_JUDUL : b.kunci)
 const lebih = (b: Bidang) => b.batas !== null && b.huruf > b.batas
+/** Bilah panjang teks terhadap batas platform, dalam 12 ruas. */
+const RUAS = 12
+const ruas = (b: Bidang) =>
+  b.batas === null
+    ? null
+    : Math.min(RUAS, Math.max(b.huruf ? 1 : 0, Math.round((b.huruf / b.batas) * RUAS)))
 const daftarSaluran = computed(() => {
   const [judul, lain] = [bidang.value.filter((b) => b.judul), bidang.value.filter((b) => !b.judul)]
   return [
@@ -144,6 +149,7 @@ const daftarSaluran = computed(() => {
       kunci: SALURAN_JUDUL,
       nama: 'Judul YouTube',
       hitung: `${angka(judul.length)} pilihan`,
+      ruas: null,
       lebih: judul.some(lebih),
       berubah: judul.some((b) => b.berubah),
     },
@@ -152,6 +158,7 @@ const daftarSaluran = computed(() => {
       nama: b.nama,
       hitung:
         b.batas === null ? `${angka(b.huruf)} huruf` : `${angka(b.huruf)} / ${angka(b.batas)}`,
+      ruas: ruas(b),
       lebih: lebih(b),
       berubah: b.berubah,
     })),
@@ -170,7 +177,9 @@ async function pakaiJudul(judul: string) {
 <template>
   <section aria-labelledby="judul-paket">
     <h2 id="judul-paket" class="sr">Paket terbit</h2>
-    <p role="note"><b>Tidak ada yang diunggah otomatis.</b> Salin sendiri ke tiap platform.</p>
+    <p role="note" class="keterangan-pita">
+      <b>Tidak ada yang diunggah otomatis.</b> Salin sendiri ke tiap platform.
+    </p>
 
     <form data-form="paket" @submit.prevent="minta">
       <div class="bahan">
@@ -199,13 +208,13 @@ async function pakaiJudul(judul: string) {
             dikirim ke Claude. Transkrip tidak disimpan. Hapus dulu hal pribadi tamu.
           </small>
         </label>
+        <button type="submit" class="btn" :class="{ go: !server.paket }" :disabled="!bolehBuat">
+          {{ server.paket ? 'Buat ulang paket' : 'Buat paket terbit' }}
+        </button>
       </div>
       <p v-if="ukuran > MAKS_TRANSKRIP_BYTE" role="alert">
         Transkrip terlalu panjang. Potong dulu sebelum membuat paket.
       </p>
-      <button type="submit" class="btn" :class="{ go: !server.paket }" :disabled="!bolehBuat">
-        {{ server.paket ? 'Buat ulang paket' : 'Buat paket terbit' }}
-      </button>
     </form>
     <DialogBingkai v-if="konfirmasi" judul="Buat ulang paket?" @tutup="konfirmasi = false">
       <p>Paket yang ada akan ditimpa, termasuk ubahan yang belum disimpan. Kuota terpotong.</p>
@@ -282,63 +291,113 @@ async function pakaiJudul(judul: string) {
               :aria-pressed="saluran === s.kunci"
               @click="saluran = s.kunci"
             >
-              <b>{{ s.nama }}</b>
-              <span class="mono" :class="{ cek: s.lebih }">
-                <span v-if="s.lebih" aria-hidden="true">▲ </span>{{ s.hitung }}
+              <span class="kepala-saluran">
+                <b>{{ s.nama }}</b>
+                <span class="mono" :class="{ cek: s.lebih }">
+                  <span v-if="s.lebih" aria-hidden="true">▲ </span>{{ s.hitung }}
+                </span>
+              </span>
+              <span
+                v-if="s.ruas !== null"
+                class="ruas"
+                :class="{ penuh: s.lebih }"
+                aria-hidden="true"
+              >
+                <i v-for="n in RUAS" :key="n" :class="{ isi: n <= s.ruas }"></i>
               </span>
               <small v-if="s.berubah">Belum disimpan</small>
             </button>
           </li>
         </ul>
 
-        <div>
+        <div class="panel">
           <div
-            v-for="b in bidang"
-            v-show="saluran === kelompok(b)"
+            v-for="b in bidang.filter((b) => !b.judul)"
+            v-show="saluran === b.kunci"
             :key="b.kunci"
-            class="satu"
             :data-bidang="b.kunci"
           >
+            <div class="antara">
+              <h3 class="wide">{{ b.nama }}</h3>
+              <small data-uji="hitung" class="mono" :class="{ cek: lebih(b) }">
+                {{ angka(b.huruf)
+                }}<template v-if="b.batas !== null"> / {{ angka(b.batas) }}</template>
+                huruf
+              </small>
+            </div>
+            <p v-if="b.batas !== null && lebih(b)" class="lebih">
+              ▲ kelebihan {{ angka(b.huruf - b.batas) }} huruf. Pangkas dulu sebelum disalin.
+            </p>
             <label>
-              {{ b.nama }}
+              Teks untuk {{ b.nama }}
               <textarea
                 :value="b.teks"
-                :rows="b.judul ? 2 : b.kunci === 'deskripsi' ? 12 : 7"
+                :rows="b.kunci === 'deskripsi' ? 12 : 7"
                 :readonly="terkunci"
                 @input="b.ubah(($event.target as HTMLTextAreaElement).value)"
               ></textarea>
             </label>
-            <small data-uji="hitung" class="mono">
-              {{ angka(b.huruf)
-              }}<template v-if="b.batas !== null"> / {{ angka(b.batas) }}</template>
-              huruf
-            </small>
-            <p v-if="b.batas !== null && b.huruf > b.batas" class="lebih">
-              ▲ kelebihan {{ angka(b.huruf - b.batas) }} huruf
-            </p>
             <p v-if="b.cek" class="cek">cek angka ini: {{ b.cek }}</p>
-            <div class="baris">
-              <button
-                type="button"
-                class="btn"
-                :class="{ go: !b.judul }"
-                data-aksi="salin"
-                :aria-label="`Salin ${b.nama}`"
-                @click="salin(b.teks, b.nama)"
-              >
-                Salin
-              </button>
-              <button
-                v-if="b.judul"
-                type="button"
-                class="btn"
-                data-aksi="pakai-judul"
-                :aria-label="`Pakai judul ini: ${b.nama}`"
-                :disabled="episode.sibuk || !b.teks.trim()"
-                @click="pakaiJudul(b.teks.trim())"
-              >
-                Pakai judul ini
-              </button>
+            <button
+              type="button"
+              class="btn go"
+              data-aksi="salin"
+              :aria-label="`Salin ${b.nama}`"
+              @click="salin(b.teks, b.nama)"
+            >
+              Salin
+            </button>
+          </div>
+
+          <div class="pilihan-judul" :class="{ sendiri: saluran === SALURAN_JUDUL }">
+            <h3 class="wide">Pilihan judul YouTube</h3>
+            <div
+              v-for="b in bidang.filter((b) => b.judul)"
+              :key="b.kunci"
+              class="satu"
+              :data-bidang="b.kunci"
+            >
+              <div class="teks-judul">
+                <label>
+                  {{ b.nama }}
+                  <textarea
+                    :value="b.teks"
+                    rows="2"
+                    :readonly="terkunci"
+                    @input="b.ubah(($event.target as HTMLTextAreaElement).value)"
+                  ></textarea>
+                </label>
+                <small data-uji="hitung" class="mono">
+                  {{ angka(b.huruf)
+                  }}<template v-if="b.batas !== null"> / {{ angka(b.batas) }}</template>
+                  huruf
+                </small>
+                <p v-if="b.batas !== null && lebih(b)" class="lebih">
+                  ▲ kelebihan {{ angka(b.huruf - b.batas) }} huruf
+                </p>
+                <p v-if="b.cek" class="cek">cek angka ini: {{ b.cek }}</p>
+              </div>
+              <div class="baris">
+                <button
+                  type="button"
+                  class="btn thin"
+                  data-aksi="salin"
+                  :aria-label="`Salin ${b.nama}`"
+                  @click="salin(b.teks, b.nama)"
+                >
+                  Salin
+                </button>
+                <button
+                  type="button"
+                  class="btn"
+                  data-aksi="pakai-judul"
+                  :aria-label="`Pakai judul ini: ${b.nama}`"
+                  :disabled="episode.sibuk || !b.teks.trim()"
+                  @click="pakaiJudul(b.teks.trim())"
+                >
+                  Pakai judul ini
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -351,17 +410,22 @@ async function pakaiJudul(judul: string) {
 <style scoped>
 .bahan {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: start;
   gap: 0 24px;
+}
+/* Sejajar dengan kotak isian, bukan dengan labelnya. */
+.bahan .btn {
+  margin-top: 26px;
 }
 .hasil {
   margin-top: 24px;
-  padding-top: 18px;
-  border-top: 2px solid var(--ink);
+  padding-top: 20px;
+  border-top: var(--garis-bagian);
 }
 .dua {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-columns: 330px minmax(0, 1fr);
   gap: 32px;
   align-items: start;
 }
@@ -373,30 +437,114 @@ ul {
 .saluran button {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  align-items: stretch;
+  gap: 6px;
   width: 100%;
-  min-height: 56px;
-  padding: 8px 12px;
+  min-height: 60px;
+  padding: 10px 12px;
   border: 0;
   border-bottom: 1px solid var(--hair);
   border-radius: var(--sudut-kecil);
   text-align: left;
   font-weight: 400;
 }
-.saluran button[aria-pressed='true'] .cek {
-  color: inherit;
+.saluran button[aria-pressed='true'] {
+  background: var(--paper);
+  box-shadow: inset 6px 0 0 var(--lime);
+  color: var(--ink);
 }
-.satu {
-  margin-bottom: 1.25rem;
+.kepala-saluran {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.kepala-saluran .mono {
+  flex: none;
+  font-size: 12px;
+}
+.ruas {
+  display: flex;
+  gap: 2px;
+}
+.ruas i {
+  flex: 1;
+  height: 10px;
+  background: var(--hair);
+}
+.ruas .isi {
+  background: var(--ink);
+}
+.ruas.penuh .isi {
+  background: var(--coral);
+}
+.panel {
+  min-width: 0;
+}
+.antara {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.panel h3 {
+  margin: 0;
 }
 .lebih {
+  margin: 0 0 0.75rem;
+  padding: 12px 18px;
+  background: var(--coral);
+  color: var(--di-coral);
+}
+.pilihan-judul {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: var(--garis-bagian);
+}
+.pilihan-judul.sendiri {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.satu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.teks-judul {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.teks-judul label {
+  margin-bottom: 0.25rem;
+}
+.teks-judul .lebih {
   margin: 0.25rem 0;
+  padding: 6px 12px;
 }
 @container halaman (max-width: 900px) {
   .bahan,
   .dua {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .bahan .btn {
+    justify-self: start;
+    margin-top: 0;
+  }
+  /* Saluran digeser ke samping supaya isiannya tetap dekat. */
+  .saluran {
+    display: flex;
+    overflow-x: auto;
+  }
+  .saluran li {
+    flex: 0 0 200px;
+  }
+  .saluran button {
+    height: 100%;
   }
 }
 </style>
