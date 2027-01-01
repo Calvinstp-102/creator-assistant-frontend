@@ -1,4 +1,4 @@
-import { u } from './'
+import { modulSaya, u } from './'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -99,6 +99,7 @@ async function buka(alamat: string, lain: Record<string, Jawaban> = {}) {
       perlu_setuju: false,
       versi_ketentuan: 1,
     }),
+    '/modul': data(modulSaya()),
     '/kanal': data([kanal]),
     '/susunan-widget': data({ isi: null }),
     [`/kanal/${u(7)}/ringkasan?periode=28`]: data(ringkasan),
@@ -170,12 +171,11 @@ describe('penanda sumber YouTube', () => {
   const tonggak = notifikasi('tonggak_subscriber', { jumlah: 1000 })
 
   it.each<[string, string, Record<string, Jawaban>, number]>([
-    // Kepala, tiga kartu angka (total subscriber kosong di data uji), grafik penayangan,
-    // waktu tonton, subscriber, dan tabel video.
-    ['Angka dengan data', '/kanal', {}, 8],
+    // Kepala, grafik penayangan, waktu tonton, subscriber, dan tabel video.
+    ['Angka dengan data', '/angka', {}, 5],
     [
       'Angka tanpa data tetapi ada kanal',
-      '/kanal',
+      '/angka',
       { [`/kanal/${u(7)}/ringkasan?periode=28`]: data(ringkasan, 'kosong') },
       2,
     ],
@@ -184,8 +184,9 @@ describe('penanda sumber YouTube', () => {
     ['Laporan kosong', '/kanal?tab=laporan', { '/laporan?halaman=1': berhalaman([]) }, 0],
     ['Sambungan dengan kanal', '/kanal?tab=sambungan', {}, 1],
     ['Sambungan tanpa kanal', '/kanal?tab=sambungan', kosong, 0],
-    ['Data dengan kanal', '/', {}, 8],
-    ['Data tanpa kanal', '/', kosong, 0],
+    // Kepala dan tiga kartu angka (total subscriber kosong di data uji).
+    ['Beranda dengan kanal', '/', {}, 4],
+    ['Beranda tanpa kanal', '/', kosong, 0],
     [
       'Sesudah terbit dengan video',
       `/episode/${u(4)}?tab=sesudah`,
