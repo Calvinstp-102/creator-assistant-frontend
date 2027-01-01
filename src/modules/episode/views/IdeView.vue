@@ -4,6 +4,7 @@ import DialogHapus from '../../../global/components/DialogHapus.vue'
 import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
 import NavHalaman from '../../../global/components/NavHalaman.vue'
 import { angka, NAMA_STATUS_IDE } from '../../../global/format'
+import TabEpisode from '../components/TabEpisode.vue'
 import { useIde } from '../useIde'
 
 const {
@@ -34,180 +35,185 @@ const {
 
 <template>
   <main class="ide">
-    <div class="kiri">
-      <div>
-        <h1>Ide</h1>
-        <p class="redup">Simpan dulu, rapikan nanti.</p>
+    <TabEpisode kini="ide" />
+    <div class="dua">
+      <div class="kiri">
+        <div>
+          <h1>Ide</h1>
+          <p class="redup">Simpan dulu, rapikan nanti.</p>
+        </div>
+        <form class="catat" @submit.prevent="simpan">
+          <h2 v-if="diubah !== null">Ubah ide</h2>
+          <div class="bidang">
+            <label for="ide-judul">Judul ide</label>
+            <input
+              id="ide-judul"
+              ref="isianJudul"
+              v-model="form.judul"
+              name="judul"
+              maxlength="200"
+              required
+              placeholder="Ide apa yang lewat di kepala?"
+              aria-describedby="batas-judul"
+            />
+            <small id="batas-judul">Maksimal 200 huruf</small>
+          </div>
+          <div class="bidang">
+            <label for="ide-catatan">Catatan</label>
+            <textarea
+              id="ide-catatan"
+              v-model="form.catatan"
+              name="catatan"
+              maxlength="2000"
+              rows="5"
+              aria-describedby="batas-catatan"
+            ></textarea>
+            <small id="batas-catatan">Maksimal 2.000 huruf</small>
+          </div>
+          <button type="submit" class="btn solid" :disabled="mengirim">Simpan ide</button>
+          <button
+            v-if="diubah !== null"
+            type="button"
+            class="btn thin"
+            data-aksi="batal-ubah"
+            @click="batal"
+          >
+            Batal
+          </button>
+        </form>
       </div>
-      <form class="catat" @submit.prevent="simpan">
-        <h2 v-if="diubah !== null">Ubah ide</h2>
-        <div class="bidang">
-          <label for="ide-judul">Judul ide</label>
-          <input
-            id="ide-judul"
-            ref="isianJudul"
-            v-model="form.judul"
-            name="judul"
-            maxlength="200"
-            required
-            placeholder="Ide apa yang lewat di kepala?"
-            aria-describedby="batas-judul"
-          />
-          <small id="batas-judul">Maksimal 200 huruf</small>
-        </div>
-        <div class="bidang">
-          <label for="ide-catatan">Catatan</label>
-          <textarea
-            id="ide-catatan"
-            v-model="form.catatan"
-            name="catatan"
-            maxlength="2000"
-            rows="5"
-            aria-describedby="batas-catatan"
-          ></textarea>
-          <small id="batas-catatan">Maksimal 2.000 huruf</small>
-        </div>
-        <button type="submit" class="btn solid" :disabled="mengirim">Simpan ide</button>
-        <button
-          v-if="diubah !== null"
-          type="button"
-          class="btn thin"
-          data-aksi="batal-ubah"
-          @click="batal"
-        >
-          Batal
-        </button>
-      </form>
-    </div>
 
-    <section aria-label="Bank ide" :aria-busy="data.daftar.memuat">
-      <p v-if="galat && !akanDihapus && !dijadikan" role="alert">{{ galat }}</p>
-      <p v-if="berhasilJadi" role="status">
-        Episode dibuat. <RouterLink to="/kalender">Buka Jadwal</RouterLink>
-      </p>
-      <p v-if="data.daftar.memuat" role="status">Memuat ide...</p>
-      <KotakKeadaan v-if="data.daftar.galat" nada="gagal" judul="Ide gagal dimuat">
-        <p role="alert">{{ data.daftar.galat }}</p>
-        <template #aksi>
-          <button type="button" class="btn" data-aksi="ulang" @click="data.muat">Coba lagi</button>
-        </template>
-      </KotakKeadaan>
+      <section aria-label="Bank ide" :aria-busy="data.daftar.memuat">
+        <p v-if="galat && !akanDihapus && !dijadikan" role="alert">{{ galat }}</p>
+        <p v-if="berhasilJadi" role="status">
+          Episode dibuat. <RouterLink to="/kalender">Buka Jadwal</RouterLink>
+        </p>
+        <p v-if="data.daftar.memuat" role="status">Memuat ide...</p>
+        <KotakKeadaan v-if="data.daftar.galat" nada="gagal" judul="Ide gagal dimuat">
+          <p role="alert">{{ data.daftar.galat }}</p>
+          <template #aksi>
+            <button type="button" class="btn" data-aksi="ulang" @click="data.muat">
+              Coba lagi
+            </button>
+          </template>
+        </KotakKeadaan>
 
-      <KotakKeadaan v-if="semua === 0" judul="Bank ide kosong">
-        <p>Simpan satu yang lewat di kepala.</p>
-      </KotakKeadaan>
-      <template v-else-if="data.jumlah">
-        <div class="seg" role="group" aria-label="Saring ide">
-          <button
-            type="button"
-            data-aksi="tab-aktif"
-            :aria-pressed="data.status === 'aktif'"
-            @click="data.pilihStatus('aktif')"
-          >
-            Aktif ({{ angka(data.jumlah.aktif) }})
-          </button>
-          <button
-            type="button"
-            data-aksi="tab-arsip"
-            :aria-pressed="data.status === 'arsip'"
-            @click="data.pilihStatus('arsip')"
-          >
-            Arsip ({{ angka(data.jumlah.arsip) }})
-          </button>
-        </div>
-        <template v-if="data.daftar.isi">
-          <p v-if="semua === 1" class="redup">Baru satu ide tersimpan.</p>
-          <p v-if="!items.length" class="redup">
-            {{ data.status === 'aktif' ? 'Tidak ada ide aktif.' : 'Arsip kosong.' }}
-          </p>
-          <ul>
-            <li
-              v-for="ide in items"
-              :key="ide.id"
-              :class="{ diarsip: ide.status !== 'aktif' }"
-              :data-ide="ide.id"
+        <KotakKeadaan v-if="semua === 0" judul="Bank ide kosong">
+          <p>Simpan satu yang lewat di kepala.</p>
+        </KotakKeadaan>
+        <template v-else-if="data.jumlah">
+          <div class="seg" role="group" aria-label="Saring ide">
+            <button
+              type="button"
+              data-aksi="tab-aktif"
+              :aria-pressed="data.status === 'aktif'"
+              @click="data.pilihStatus('aktif')"
             >
-              <h3 :class="{ wide: ide.status === 'aktif' }">
-                <span v-if="ide.status !== 'aktif'" class="tag soft">
-                  {{ ide.status === 'arsip' ? 'Di arsip' : NAMA_STATUS_IDE[ide.status] }}
-                </span>
-                {{ ide.judul }}
-              </h3>
-              <p v-if="ide.catatan" class="catatan">{{ ide.catatan }}</p>
-              <p class="redup kecil">Terakhir disentuh {{ waktu(ide.disentuh_pada) }}.</p>
-              <div class="tombol-baris">
-                <template v-if="ide.status === 'aktif'">
+              Aktif ({{ angka(data.jumlah.aktif) }})
+            </button>
+            <button
+              type="button"
+              data-aksi="tab-arsip"
+              :aria-pressed="data.status === 'arsip'"
+              @click="data.pilihStatus('arsip')"
+            >
+              Arsip ({{ angka(data.jumlah.arsip) }})
+            </button>
+          </div>
+          <template v-if="data.daftar.isi">
+            <p v-if="semua === 1" class="redup">Baru satu ide tersimpan.</p>
+            <p v-if="!items.length" class="redup">
+              {{ data.status === 'aktif' ? 'Tidak ada ide aktif.' : 'Arsip kosong.' }}
+            </p>
+            <ul>
+              <li
+                v-for="ide in items"
+                :key="ide.id"
+                :class="{ diarsip: ide.status !== 'aktif' }"
+                :data-ide="ide.id"
+              >
+                <h3 :class="{ wide: ide.status === 'aktif' }">
+                  <span v-if="ide.status !== 'aktif'" class="tag soft">
+                    {{ ide.status === 'arsip' ? 'Di arsip' : NAMA_STATUS_IDE[ide.status] }}
+                  </span>
+                  {{ ide.judul }}
+                </h3>
+                <p v-if="ide.catatan" class="catatan">{{ ide.catatan }}</p>
+                <p class="redup kecil">Terakhir disentuh {{ waktu(ide.disentuh_pada) }}.</p>
+                <div class="tombol-baris">
+                  <template v-if="ide.status === 'aktif'">
+                    <button
+                      type="button"
+                      class="btn go"
+                      data-aksi="jadikan"
+                      :disabled="mengirim"
+                      @click="mulaiJadikan(ide)"
+                    >
+                      Jadikan episode
+                    </button>
+                  </template>
+                  <button
+                    v-else-if="ide.status === 'arsip'"
+                    type="button"
+                    class="btn thin"
+                    data-aksi="aktifkan"
+                    :disabled="mengirim"
+                    @click="jalankan(() => data.ubah(ide.id, { status: 'aktif' }))"
+                  >
+                    Aktifkan lagi
+                  </button>
+                  <button
+                    v-if="adaTanya"
+                    type="button"
+                    class="btn"
+                    :class="{ thin: ide.status !== 'aktif' }"
+                    data-aksi="bahas"
+                    @click="bahas(ide)"
+                  >
+                    Bahas di Tanya
+                  </button>
                   <button
                     type="button"
-                    class="btn go"
-                    data-aksi="jadikan"
+                    class="btn thin"
+                    data-aksi="ubah"
                     :disabled="mengirim"
-                    @click="mulaiJadikan(ide)"
+                    @click="ubah(ide)"
                   >
-                    Jadikan episode
+                    Ubah
                   </button>
-                </template>
-                <button
-                  v-else-if="ide.status === 'arsip'"
-                  type="button"
-                  class="btn thin"
-                  data-aksi="aktifkan"
-                  :disabled="mengirim"
-                  @click="jalankan(() => data.ubah(ide.id, { status: 'aktif' }))"
-                >
-                  Aktifkan lagi
-                </button>
-                <button
-                  v-if="adaTanya"
-                  type="button"
-                  class="btn"
-                  :class="{ thin: ide.status !== 'aktif' }"
-                  data-aksi="bahas"
-                  @click="bahas(ide)"
-                >
-                  Bahas di Tanya
-                </button>
-                <button
-                  type="button"
-                  class="btn thin"
-                  data-aksi="ubah"
-                  :disabled="mengirim"
-                  @click="ubah(ide)"
-                >
-                  Ubah
-                </button>
-                <button
-                  v-if="ide.status === 'aktif'"
-                  type="button"
-                  class="btn thin"
-                  data-aksi="arsip"
-                  :disabled="mengirim"
-                  @click="jalankan(() => data.ubah(ide.id, { status: 'arsip' }))"
-                >
-                  Arsipkan
-                </button>
-                <button
-                  type="button"
-                  class="btn bahaya"
-                  data-aksi="hapus"
-                  :disabled="mengirim"
-                  @click="mintaHapus(ide)"
-                >
-                  Hapus
-                </button>
-              </div>
-            </li>
-          </ul>
-          <NavHalaman
-            :halaman="data.daftar.isi.data.halaman"
-            :total-halaman="data.daftar.isi.data.total_halaman"
-            :total="data.daftar.isi.data.total"
-            :sibuk="data.daftar.memuat"
-            @ke="data.keHalaman"
-          />
+                  <button
+                    v-if="ide.status === 'aktif'"
+                    type="button"
+                    class="btn thin"
+                    data-aksi="arsip"
+                    :disabled="mengirim"
+                    @click="jalankan(() => data.ubah(ide.id, { status: 'arsip' }))"
+                  >
+                    Arsipkan
+                  </button>
+                  <button
+                    type="button"
+                    class="btn bahaya"
+                    data-aksi="hapus"
+                    :disabled="mengirim"
+                    @click="mintaHapus(ide)"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              </li>
+            </ul>
+            <NavHalaman
+              :halaman="data.daftar.isi.data.halaman"
+              :total-halaman="data.daftar.isi.data.total_halaman"
+              :total="data.daftar.isi.data.total"
+              :sibuk="data.daftar.memuat"
+              @ke="data.keHalaman"
+            />
+          </template>
         </template>
-      </template>
-    </section>
+      </section>
+    </div>
 
     <DialogHapus
       v-if="akanDihapus"
@@ -250,11 +256,10 @@ const {
 </template>
 
 <style scoped>
-.ide {
+.dua {
   display: flex;
   align-items: flex-start;
   gap: 56px;
-  padding: 40px 56px;
 }
 .kiri {
   display: flex;
@@ -268,7 +273,6 @@ section {
   min-width: 0;
 }
 h1 {
-  font-size: clamp(28px, 3.6vw, 46px);
   margin: 0;
 }
 .redup {
@@ -297,14 +301,7 @@ h1 {
   color: var(--bg);
 }
 .seg {
-  display: inline-flex;
-  flex-wrap: wrap;
-  border: 2px solid var(--ink);
-  border-radius: var(--sudut-tombol);
   margin-bottom: 16px;
-}
-.seg button {
-  border: 0;
 }
 ul {
   list-style: none;
@@ -321,7 +318,6 @@ li.diarsip {
 }
 li h3 {
   margin: 0;
-  font-size: 22px;
 }
 li.diarsip h3 {
   font-size: 1rem;
@@ -331,11 +327,10 @@ li.diarsip h3 {
   color: var(--mut);
 }
 @container halaman (max-width: 900px) {
-  .ide {
+  .dua {
     flex-direction: column;
     align-items: stretch;
     gap: 24px;
-    padding: 24px 18px;
   }
   .kiri {
     width: auto;
