@@ -122,6 +122,7 @@ const HALAMAN = [
   `/kalender?episode=${u(5)}`,
   '/rencana',
   '/ide',
+  '/episode',
   `/episode/${u(5)}`,
   '/chat',
   '/notifikasi',
@@ -230,13 +231,13 @@ describe('sakelar modul', () => {
       mati: 'rencana',
       ikutMati: ['episode'],
       menu: ['Data', 'Tanya'],
-      halaman: ['/kalender', '/rencana', '/ide', `/episode/${u(5)}`],
-      terlarang: /^\/(kalender|rencana|ide)/,
+      halaman: ['/kalender', '/rencana', '/ide', '/episode', `/episode/${u(5)}`],
+      terlarang: /^\/(kalender|rencana|ide|episode)/,
     },
     {
       mati: 'episode',
       menu: SEMUA_MENU,
-      halaman: ['/ide', `/episode/${u(5)}`],
+      halaman: ['/ide', '/episode', `/episode/${u(5)}`],
       terlarang: /^\/episode/,
     },
   ]
@@ -264,6 +265,9 @@ describe('sakelar modul', () => {
 
   it('dashboard mati: "/" membuka menu aktif pertama', async () => {
     MODUL.dashboard = false
+    expect((await buka('/')).router.currentRoute.value.path).toBe('/episode')
+
+    MODUL.episode = false
     expect((await buka('/')).router.currentRoute.value.path).toBe('/kalender')
 
     MODUL.rencana = false
