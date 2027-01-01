@@ -13,6 +13,8 @@ const orang = {
   nama: 'Ani Lestari',
   email: 'ani@example.com',
   zona_waktu: 'Asia/Jakarta',
+  perlu_setuju: false,
+  versi_ketentuan: 1,
 }
 const kanal = {
   id: u(7),
