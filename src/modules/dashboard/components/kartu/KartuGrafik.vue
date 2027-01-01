@@ -26,7 +26,7 @@ const ISI = {
 } as const
 const isi = computed(() => ISI[props.jenis])
 const utama = computed(() => props.jenis === 'cpv')
-/** Di Koran data grafik berdampingan dengan kartu yang panjang, jadi lebih tinggi. */
+/** Di Koran data grafik selebar halaman atau di samping tabel video yang panjang, jadi lebih tinggi. */
 const koran = computed(() => desain.value === 'koran-data')
 const tinggi = computed(() => (koran.value ? 340 : utama.value ? 270 : 180))
 </script>
