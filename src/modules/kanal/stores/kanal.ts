@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { api, pesanGalat, type Kanal } from '../api/klien'
+import { pesanGalat } from '../../../global/api'
+import { api, type Kanal } from '../api'
 
 export type Keadaan =
   | { jenis: 'memuat' }
@@ -27,7 +28,7 @@ export const useKanalStore = defineStore('kanal', () => {
     if (ini === urutan) keadaan.value = hasil
   }
 
-  /** Dipanggil App.vue saat akun berganti. */
+  /** Dipanggil global/app.vue saat akun berganti. */
   function kosongkan(): void {
     urutan++
     keadaan.value = { jenis: 'memuat' }
