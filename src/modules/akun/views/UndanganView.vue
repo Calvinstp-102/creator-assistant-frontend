@@ -64,7 +64,7 @@ async function kirim() {
 .putus {
   padding: 20px;
   background: var(--coral);
-  color: var(--di-terang);
+  color: var(--di-coral);
 }
 .putus h1 {
   font-size: 1.15rem;
