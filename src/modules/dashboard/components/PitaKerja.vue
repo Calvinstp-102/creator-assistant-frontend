@@ -1,8 +1,15 @@
 <script setup lang="ts">
 // Pita 15 hari: desktop mendatar (satu lajur per episode), HP menurun (satu baris per hari).
 import { computed } from 'vue'
-import type { Momen } from '../api/klien'
-import { selisihHari, tambahHari, tanggalPendek, type SelTahap, type Strip } from '../jadwal'
+import { modulAktif } from '../../../global/app'
+import { type Momen } from '../../rencana/api'
+import {
+  selisihHari,
+  tambahHari,
+  tanggalPendek,
+  type SelTahap,
+  type Strip,
+} from '../../../global/jadwal'
 
 const props = defineProps<{
   awal: string
@@ -110,7 +117,7 @@ const terisi = computed(() => {
 })
 const sisaKosong = computed(() => perHari.value.slice(terisi.value.length))
 
-const tujuan = (id: string) => `/episode/${id}`
+const tujuan = (id: string) => (modulAktif('episode') ? `/episode/${id}` : '/kalender')
 </script>
 
 <template>
