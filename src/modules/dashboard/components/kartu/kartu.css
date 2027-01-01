@@ -18,6 +18,27 @@
   gap: var(--celah);
   min-width: 0;
 }
+/* Susunan pengguna: satu petak per widget. */
+.halaman-data .papan-widget {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--celah);
+}
+.halaman-data .papan-widget:empty {
+  display: none;
+}
+.halaman-data .petak {
+  display: flex;
+  grid-column: span var(--l);
+  flex-direction: column;
+  min-width: 0;
+}
+.halaman-data .isi-petak {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
 .halaman-data .kartu {
   display: flex;
   flex: 1 0 auto;
@@ -75,6 +96,22 @@
   background: var(--angka-ts);
 }
 
+/* Kartu angka yang latarnya tetap terang di mode gelap: logo YouTube versi huruf gelap. */
+:root[data-desain='warung-pop'] .halaman-data .angka:not(.polos) .hanya-terang,
+:root[data-desain='pita'] .halaman-data .angka.pv:not(.polos) .hanya-terang {
+  display: block;
+}
+:root[data-desain='warung-pop'] .halaman-data .angka:not(.polos) .hanya-gelap,
+:root[data-desain='pita'] .halaman-data .angka.pv:not(.polos) .hanya-gelap {
+  display: none;
+}
+
+/* Widget buatan berbentuk angka memakai warna kartu biasa, supaya logo YouTube tetap terbaca. */
+.halaman-data .angka.polos {
+  --ink: inherit;
+  --mut: inherit;
+}
+
 /* Halaman sempit: angka dua sejajar, kartu lain selebar halaman. */
 @container halaman (max-width: 900px) {
   .halaman-data .baris-kartu {
@@ -90,11 +127,20 @@
   .halaman-data .kartu.angka {
     grid-column: span 1;
   }
+  .halaman-data .papan-widget {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .halaman-data .petak {
+    grid-column: 1 / -1;
+  }
+  .halaman-data .petak.kecil {
+    grid-column: span 1;
+  }
 }
 
 /* Layar sangat sempit: huruf lebar Pita tidak muat dua kartu sejajar. */
 @container halaman (max-width: 350px) {
-  :root[data-desain='pita'] .halaman-data .kartu.angka {
+  :root[data-desain='pita'] .halaman-data :is(.kartu.angka, .petak.kecil) {
     grid-column: 1 / -1;
   }
 }
