@@ -1,6 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { api, GalatApi, padaBelumMasuk, pesanGalat, type Pengguna } from '../api/klien'
+import {
+  api,
+  GalatApi,
+  padaBelumMasuk,
+  padaPerluSetuju,
+  pesanGalat,
+  type Pengguna,
+} from '../api/klien'
 import { useDrafStore } from './draf'
 
 export const useAkunStore = defineStore('akun', () => {
@@ -11,6 +18,10 @@ export const useAkunStore = defineStore('akun', () => {
   const catatan = ref('')
 
   padaBelumMasuk(() => (pengguna.value = null))
+  // Versi bisa naik selagi aplikasi terbuka.
+  padaPerluSetuju(() => {
+    if (pengguna.value) pengguna.value = { ...pengguna.value, perlu_setuju: true }
+  })
 
   async function pastikan(): Promise<boolean> {
     if (pengguna.value === undefined) {
@@ -36,7 +47,12 @@ export const useAkunStore = defineStore('akun', () => {
     setel((await api.masuk({ email, sandi })).data)
 
   const terimaUndangan = async (token: string, nama: string, sandi: string) =>
-    setel((await api.terimaUndangan({ token, nama, sandi })).data)
+    setel((await api.terimaUndangan({ token, nama, sandi, setuju: true })).data)
+
+  const setujui = async (versi: number) => setel((await api.setujui(versi)).data)
+
+  /** Memuat ulang data pengguna, misalnya untuk versi ketentuan terbaru. */
+  const segarkan = async () => setel((await api.saya()).data)
 
   async function keluar(): Promise<void> {
     const draf = useDrafStore()
@@ -60,5 +76,16 @@ export const useAkunStore = defineStore('akun', () => {
     return data.dicabut_di_google
   }
 
-  return { pengguna, galat, catatan, pastikan, masuk, terimaUndangan, keluar, hapus }
+  return {
+    pengguna,
+    galat,
+    catatan,
+    pastikan,
+    masuk,
+    terimaUndangan,
+    setujui,
+    segarkan,
+    keluar,
+    hapus,
+  }
 })
