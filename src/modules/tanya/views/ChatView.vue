@@ -170,7 +170,7 @@ const {
       >
         <p role="alert">{{ uraian(galat) }}</p>
         <template v-if="galat.kode === 'tanpa_kanal'" #aksi>
-          <RouterLink to="/kanal" class="btn go">Sambungkan kanal YouTube</RouterLink>
+          <RouterLink to="/kanal?tab=sambungan" class="btn go">Sambungkan kanal YouTube</RouterLink>
         </template>
         <template v-else-if="galat.kode === 'ai_tidak_tersedia' && galatKirim" #aksi>
           <button type="button" class="btn" data-aksi="ulang-kirim" @click="kirim">
@@ -508,8 +508,8 @@ caption {
   overflow-x: auto;
 }
 
-/* Di bawah 1200px bukti pindah ke bawah pesan agar tidak terpotong. */
-@media (max-width: 1199px) {
+/* Halaman di bawah 1200px: bukti pindah ke bawah pesan agar tidak terpotong. */
+@container halaman (max-width: 1199px) {
   .tanya {
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr);
