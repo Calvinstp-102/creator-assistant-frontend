@@ -102,7 +102,7 @@ const adaDataYoutube = computed(
         />
         <template v-if="data.kanal.isi">
           <p v-if="!data.kanal.isi.data.length">
-            Belum ada kanal. <RouterLink to="/kanal">Sambungkan kanal</RouterLink>
+            Belum ada kanal. <RouterLink to="/kanal?tab=sambungan">Sambungkan kanal</RouterLink>
           </p>
           <label v-else-if="data.kanal.isi.data.length > 1" class="bidang">
             Kanal
