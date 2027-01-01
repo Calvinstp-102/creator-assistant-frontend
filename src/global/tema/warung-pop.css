@@ -26,9 +26,7 @@
   --menu-bg: var(--lime);
   --menu-ink: var(--di-terang);
   --menu-sudut: 14px;
-  --menu-jarak: 12px 0;
-  --menu-bayang: inset 0 0 0 2px var(--di-terang), 3px 3px 0 var(--ink);
-  --dok-garis: 2.5px solid var(--ink);
+  --menu-bayang: 4px 4px 0 var(--ink);
 
   --sudut: 18px;
   --sudut-kartu: 18px;
@@ -52,6 +50,16 @@
   --tebal-judul: 800;
   --h1-gaya: normal;
   --h1-tebal: 800;
+
+  /* Kartu angka: penayangan (pv), waktu tonton, subscriber didapat, total. */
+  --angka-pv: #ffc43d;
+  --angka-wt: #ff9dbb;
+  --angka-sd: #8fe6c5;
+  --angka-ts: #a9d5ff;
+  --angka-pv-ink: #1e1a30;
+  --angka-pv-mut: #3f3a57;
+  --angka-ink: #1e1a30;
+  --angka-mut: #3f3a57;
 
   --batang: light-dark(#0f766e, #6fddbb);
   --batang-rilis: light-dark(#d6336c, #ff8fb1);
