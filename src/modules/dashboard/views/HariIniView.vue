@@ -2,26 +2,28 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  api,
+  api as apiRencana,
+  ambilRentang,
   type BulanKalender,
-  type KeadaanDraf,
-  type MetaData,
-  type NamaTahap,
-  type Ringkasan,
   type Tunggakan,
-} from '../api/klien'
-import AsalYoutube from '../components/AsalYoutube.vue'
-import IkonGaris from '../components/IkonGaris.vue'
+} from '../../rencana/api'
+import { api as apiEpisode, type KeadaanDraf } from '../../episode/api'
+import { type MetaData, type NamaTahap } from '../../../global/api'
+import { api as apiDashboard, type Ringkasan } from '../api'
+import { api as apiTanya } from '../../tanya/api'
+import AsalYoutube from '../../../global/components/AsalYoutube.vue'
+import IkonGaris from '../../../global/components/IkonGaris.vue'
 import PitaKerja from '../components/PitaKerja.vue'
-import { angka, jamMenit, NAMA_TAHAP, tanggalData, tanggalLengkap } from '../format'
-import { ambilRentang, gabung, hariIniDi, selisihHari, strip, tambahHari } from '../jadwal'
-import { tanggalPendek, type SelTahap, type Strip } from '../jadwal'
-import { useAkunStore } from '../stores/akun'
-import { useChatStore } from '../stores/chat'
+import { angka, jamMenit, NAMA_TAHAP, tanggalData, tanggalLengkap } from '../../../global/format'
+import { gabung, hariIniDi, selisihHari, strip, tambahHari } from '../../../global/jadwal'
+import { tanggalPendek, type SelTahap, type Strip } from '../../../global/jadwal'
+import { modulAktif } from '../../../global/app'
+import { useAkunStore } from '../../akun/stores/akun'
+import { useChatStore } from '../../tanya/stores/chat'
 import { useDashboardStore } from '../stores/dashboard'
-import { useEpisodeStore } from '../stores/episode'
-import { useKanalStore } from '../stores/kanal'
-import { awal, pemuat, type Bagian } from '../stores/pemuat'
+import { useEpisodeStore } from '../../episode/stores/episode'
+import { useKanalStore } from '../../kanal/stores/kanal'
+import { awal, pemuat, type Bagian } from '../../../global/pemuat'
 
 const akun = useAkunStore()
 const kanal = useKanalStore()
@@ -29,6 +31,10 @@ const dashboard = useDashboardStore()
 const episode = useEpisodeStore()
 const chat = useChatStore()
 const router = useRouter()
+// Bagian milik modul lain hanya tampil, dan API-nya hanya dipanggil, bila modulnya aktif.
+const adaRencana = modulAktif('rencana')
+const adaEpisode = modulAktif('episode')
+const adaTanya = modulAktif('tanya')
 
 /** Pita: dua hari ke belakang, dua belas ke depan. */
 const HARI_KERJA = 15
@@ -40,7 +46,7 @@ const isiJadwal = pemuat<BulanKalender>(jadwal, true)
 const muatJadwal = () => isiJadwal.muat(() => ambilRentang(awalKerja.value, HARI_KERJA))
 const tunggakan = ref<Bagian<Tunggakan>>(awal())
 const isiTunggakan = pemuat<Tunggakan>(tunggakan, true)
-const muatTunggakan = () => isiTunggakan.muat(() => api.tertunggak())
+const muatTunggakan = () => isiTunggakan.muat(() => apiRencana.tertunggak())
 
 const siap = computed(() => jadwal.value.isi !== null && !tunggakan.value.memuat)
 const strips = computed(() =>
@@ -138,12 +144,12 @@ watch(
   { immediate: true },
 )
 
-async function ubahTahap(isi: Parameters<typeof api.ubahTahap>[2]): Promise<boolean> {
+async function ubahTahap(isi: Parameters<typeof apiEpisode.ubahTahap>[2]): Promise<boolean> {
   const id = idUtama.value
   const nama = tahapUtama.value
   if (id === undefined || !nama) return false
   return episode.jalankan(async () => {
-    await api.ubahTahap(id, nama, isi)
+    await apiEpisode.ubahTahap(id, nama, isi)
     await episode.muatTahap()
   })
 }
@@ -168,7 +174,7 @@ watch(
   () => berikut.value?.s.item.id,
   (id) => {
     isiDraf.kosongkan()
-    if (id !== undefined) void isiDraf.muat(() => api.draf(id))
+    if (adaEpisode && id !== undefined) void isiDraf.muat(() => apiEpisode.draf(id))
   },
   { immediate: true },
 )
@@ -204,7 +210,7 @@ const ringkasan = ref<Bagian<Ringkasan, MetaData>>(awal())
 const isiRingkasan = pemuat<Ringkasan, MetaData>(ringkasan)
 const muatRingkasan = async () => {
   const id = dipilih.value?.id
-  if (id !== undefined) await isiRingkasan.muat(() => api.ringkasan(id, 28))
+  if (id !== undefined) await isiRingkasan.muat(() => apiDashboard.ringkasan(id, 28))
 }
 async function muatKanal() {
   await kanal.muat()
@@ -228,7 +234,7 @@ async function kirimTanya() {
   await router.push('/chat')
   if (!isi) return
   // Kuota habis: pertanyaan tetap di kotak, percakapan kosong tidak dibuat.
-  const tersedia = await api.kuota().then(
+  const tersedia = await apiTanya.kuota().then(
     ({ data }) => data.tersedia,
     () => true,
   )
@@ -236,15 +242,21 @@ async function kirimTanya() {
   if (tersedia && chat.dipilih === null && chat.titipan === isi) await chat.kirimTitipan()
 }
 
-const tujuan = (id: string, tab?: string) => ({ path: `/episode/${id}`, query: tab ? { tab } : {} })
+const tujuan = (id: string, tab?: string) =>
+  adaEpisode ? { path: `/episode/${id}`, query: tab ? { tab } : {} } : { path: '/kalender' }
 
-onMounted(() => Promise.all([muatKanal(), muatJadwal(), muatTunggakan()]))
+onMounted(() => Promise.all([muatKanal(), ...(adaRencana ? [muatJadwal(), muatTunggakan()] : [])]))
 onUnmounted(episode.tutup)
 </script>
 
 <template>
   <main class="hari-ini">
-    <section class="pad buka" :aria-busy="jadwal.memuat || tunggakan.memuat">
+    <div v-if="!adaRencana" class="pad">
+      <p class="mono redup">{{ judulHari }}</p>
+      <h1>Hari ini</h1>
+    </div>
+
+    <section v-if="adaRencana" class="pad buka" :aria-busy="jadwal.memuat || tunggakan.memuat">
       <div class="kiri">
         <p class="mono redup">
           <span data-bagian="hari">{{ judulHari }}</span>
@@ -296,7 +308,8 @@ onUnmounted(episode.tutup)
               </template>
             </template>
             <template v-else-if="!strips.length">
-              Belum ada episode di sekitar hari ini. Jadwalkan satu, atau mulai dari ide.
+              Belum ada episode di sekitar hari ini.
+              {{ adaEpisode ? 'Jadwalkan satu, atau mulai dari ide.' : 'Jadwalkan satu.' }}
             </template>
             <template v-else-if="!tunggakan.galat">
               Tidak ada tenggat yang lewat atau jatuh hari ini.
@@ -325,7 +338,10 @@ onUnmounted(episode.tutup)
           <div class="aksi">
             <template v-if="utama">
               <RouterLink :to="tujuan(utama.s.item.id)" class="btn go">
-                {{ tahapUtama ? `Lanjutkan ${utama.t.nama.toLowerCase()}` : 'Buka episode' }}
+                <template v-if="!adaEpisode">Buka Jadwal</template>
+                <template v-else>
+                  {{ tahapUtama ? `Lanjutkan ${utama.t.nama.toLowerCase()}` : 'Buka episode' }}
+                </template>
               </RouterLink>
               <button
                 v-if="detail && !sisaButir"
@@ -337,7 +353,7 @@ onUnmounted(episode.tutup)
               >
                 Tandai tahap selesai
               </button>
-              <RouterLink :to="tujuan(utama.s.item.id)" class="btn thin">
+              <RouterLink v-if="adaEpisode" :to="tujuan(utama.s.item.id)" class="btn thin">
                 {{ tahapUtama ? 'Ubah tenggat' : 'Ubah jadwal' }}
               </RouterLink>
               <span v-if="sudahLain > 0" class="redup">
@@ -346,7 +362,7 @@ onUnmounted(episode.tutup)
             </template>
             <template v-else>
               <RouterLink to="/kalender" class="btn go">Buka Jadwal</RouterLink>
-              <RouterLink to="/ide" class="btn thin">Lihat ide</RouterLink>
+              <RouterLink v-if="adaEpisode" to="/ide" class="btn thin">Lihat ide</RouterLink>
             </template>
           </div>
         </template>
@@ -381,7 +397,13 @@ onUnmounted(episode.tutup)
             :to="tujuan(berikut.s.item.id, draf.isi && !kerangka ? 'kerangka' : undefined)"
             class="btn"
           >
-            {{ draf.isi && !kerangka ? 'Siapkan kerangka' : 'Buka episode' }}
+            {{
+              !adaEpisode
+                ? 'Buka Jadwal'
+                : draf.isi && !kerangka
+                  ? 'Siapkan kerangka'
+                  : 'Buka episode'
+            }}
           </RouterLink>
         </div>
       </div>
@@ -395,14 +417,14 @@ onUnmounted(episode.tutup)
       :strips="strips"
       :momen="jadwal.isi?.data.momen ?? []"
     >
-      <template v-if="belumSiap[0]">
+      <template v-if="adaEpisode && belumSiap[0]">
         “{{ belumSiap[0].item.judul }}” ({{ tanggalPendek(belumSiap[0].item.jadwal_pada!) }}) belum
         disiapkan ·
         <RouterLink :to="tujuan(belumSiap[0].item.id)" class="siapkan">
           Siapkan persiapan
         </RouterLink>
       </template>
-      <template v-if="belumSiap[0]" #hp>
+      <template v-if="adaEpisode && belumSiap[0]" #hp>
         <p>
           “{{ belumSiap[0].item.judul }}” ({{ tanggalPendek(belumSiap[0].item.jadwal_pada!) }})
           belum disiapkan.
@@ -496,7 +518,7 @@ onUnmounted(episode.tutup)
       </div>
     </section>
 
-    <div class="pad tanya">
+    <div v-if="adaTanya" class="pad tanya">
       <form @submit.prevent="kirimTanya">
         <label for="tanya" class="wide">Tanya</label>
         <input
