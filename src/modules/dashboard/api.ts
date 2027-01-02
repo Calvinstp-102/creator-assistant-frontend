@@ -74,6 +74,8 @@ export interface SusunanWidget {
 export interface Video {
   id: string
   judul: string | null
+  thumbnail: string | null
+  tautan: string
   terbit_pada: string | null
   durasi: number | null
   views: number | null
@@ -120,6 +122,8 @@ function video(nilai: unknown): nilai is Video {
     objek(nilai) &&
     typeof nilai.id === 'string' &&
     teksAtauKosong(nilai.judul) &&
+    teksAtauKosong(nilai.thumbnail) &&
+    typeof nilai.tautan === 'string' &&
     teksAtauKosong(nilai.terbit_pada) &&
     angkaAtauKosong(nilai.durasi) &&
     angkaAtauKosong(nilai.views) &&
