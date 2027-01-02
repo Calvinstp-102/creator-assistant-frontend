@@ -167,7 +167,11 @@ describe('penanda sumber YouTube', () => {
   })
 
   const kosong = { '/kanal': data([]) }
-  const videoDipilih = data({ video: { id: u(3), judul: 'Sambal' }, hari1: null, hari7: null })
+  const videoDipilih = data({
+    video: { id: u(3), judul: 'Sambal', thumbnail: null, tautan: 'https://www.youtube.com' },
+    hari1: null,
+    hari7: null,
+  })
   const tonggak = notifikasi('tonggak_subscriber', { jumlah: 1000 })
 
   it.each<[string, string, Record<string, Jawaban>, number]>([
