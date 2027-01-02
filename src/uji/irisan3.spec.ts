@@ -39,7 +39,15 @@ const laporan = {
   sampai: '2026-12-20',
   minggu_ini: { views: 1200, menit_ditonton: 90, sub_masuk: 0, sub_keluar: null },
   minggu_lalu: { views: 1000, menit_ditonton: null, sub_masuk: 5, sub_keluar: 1 },
-  video_terbit: [{ id: u(3), judul: null, terbit_pada: null }],
+  video_terbit: [
+    {
+      id: u(3),
+      judul: null,
+      thumbnail: 'https://i.ytimg.com/vi/a/mqdefault.jpg',
+      tautan: 'https://www.youtube.com/watch?v=a',
+      terbit_pada: null,
+    },
+  ],
   narasi: 'Satu video terbit.',
   narasi_dari_ai: true,
   terkirim_pada: null,
@@ -150,6 +158,16 @@ describe('laporan', () => {
     expect(halaman.text()).not.toContain('%')
     expect(halaman.text()).toContain('Satu video terbit.')
     expect(halaman.text()).toContain('Ditulis AI')
+  })
+
+  it('menampilkan gambar mini bertaut pada video terbit', async () => {
+    server()
+    const { halaman } = await buka('/laporan')
+    const butir = halaman.get('.terbit li')
+
+    expect(butir.get('a').attributes('href')).toBe('https://www.youtube.com/watch?v=a')
+    expect(butir.get('img').attributes('src')).toBe('https://i.ytimg.com/vi/a/mqdefault.jpg')
+    expect(butir.text()).toBe('- (-)')
   })
 
   it('menyembunyikan narasi null dan memberi "-" bila minggu lalu tidak ada', async () => {
