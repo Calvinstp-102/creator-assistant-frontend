@@ -66,7 +66,7 @@ export interface AngkaHari {
 }
 
 export interface AngkaEpisode {
-  video: { id: string; judul: string | null } | null
+  video: { id: string; judul: string | null; thumbnail: string | null; tautan: string } | null
   hari1: AngkaHari | null
   hari7: AngkaHari | null
 }
@@ -178,7 +178,12 @@ function angkaEpisode(nilai: unknown): nilai is AngkaEpisode {
   if (!objek(nilai)) return false
   const { video: v, hari1, hari7 } = nilai
   return (
-    (v === null || (objek(v) && typeof v.id === 'string' && teksAtauKosong(v.judul))) &&
+    (v === null ||
+      (objek(v) &&
+        typeof v.id === 'string' &&
+        teksAtauKosong(v.judul) &&
+        teksAtauKosong(v.thumbnail) &&
+        typeof v.tautan === 'string')) &&
     (hari1 === null || angkaHari(hari1)) &&
     (hari7 === null || angkaHari(hari7))
   )
