@@ -46,6 +46,8 @@ const video = {
     {
       id: u(1),
       judul: 'Sambal bawang',
+      thumbnail: 'https://i.ytimg.com/vi/a/mqdefault.jpg',
+      tautan: 'https://www.youtube.com/watch?v=a',
       terbit_pada: '2026-12-20T03:00:00+00:00',
       durasi: 3725,
       views: 200,
@@ -55,6 +57,8 @@ const video = {
     {
       id: u(2),
       judul: null,
+      thumbnail: null,
+      tautan: 'https://www.youtube.com/watch?v=b',
       terbit_pada: null,
       durasi: null,
       views: null,
@@ -162,6 +166,18 @@ describe('angka di Beranda dan Angka', () => {
     await flushPromises()
     const kosong = halaman.findAll('.gulir tbody tr')[1]!
     expect(kosong.findAll('th, td').map((s) => s.text())).toEqual(['-', '-', '-', '-', '-', '-'])
+  })
+
+  it('menampilkan gambar mini di tabel video, kotak kosong bila tidak ada', async () => {
+    server()
+    const { halaman } = await buka()
+    const [ada, tiada] = halaman.findAll('.gulir tbody th')
+
+    expect(ada!.get('a').attributes('href')).toBe('https://www.youtube.com/watch?v=a')
+    expect(ada!.get('img').attributes('src')).toBe('https://i.ytimg.com/vi/a/mqdefault.jpg')
+    expect(ada!.text()).toBe('Sambal bawang')
+    expect(tiada!.find('a').exists()).toBe(true)
+    expect(tiada!.find('img').exists()).toBe(false)
   })
 
   it('menandai hari tanpa data "-", tanpa batang', async () => {
