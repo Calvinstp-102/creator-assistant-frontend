@@ -30,7 +30,13 @@ export interface Laporan {
   sampai: string
   minggu_ini: AngkaMinggu
   minggu_lalu: AngkaMinggu | null
-  video_terbit: { id: string; judul: string | null; terbit_pada: string | null }[]
+  video_terbit: {
+    id: string
+    judul: string | null
+    thumbnail: string | null
+    tautan: string
+    terbit_pada: string | null
+  }[]
   narasi: string | null
   narasi_dari_ai: boolean
   terkirim_pada: string | null
@@ -96,6 +102,8 @@ function laporan(nilai: unknown): nilai is Laporan {
         objek(v) &&
         typeof v.id === 'string' &&
         teksAtauKosong(v.judul) &&
+        teksAtauKosong(v.thumbnail) &&
+        typeof v.tautan === 'string' &&
         teksAtauKosong(v.terbit_pada),
     ) &&
     teksAtauKosong(nilai.narasi) &&
