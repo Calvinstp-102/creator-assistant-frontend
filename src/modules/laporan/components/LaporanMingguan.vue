@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AsalYoutube from '../../../global/components/AsalYoutube.vue'
+import GambarVideo from '../../../global/components/GambarVideo.vue'
 import KotakKeadaan from '../../../global/components/KotakKeadaan.vue'
 import KotakGagal from '../../../global/components/KotakGagal.vue'
 import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
@@ -53,9 +54,12 @@ const { data, baris, namaKanal, tanggalTerbit } = useLaporan()
 
             <template v-if="l.video_terbit.length">
               <h3>Video terbit</h3>
-              <ul>
+              <ul class="terbit">
                 <li v-for="v in l.video_terbit" :key="v.id">
-                  {{ v.judul ?? '-' }} ({{ v.terbit_pada ? tanggalTerbit(v.terbit_pada) : '-' }})
+                  <GambarVideo :thumbnail="v.thumbnail" :tautan="v.tautan" :judul="v.judul" />
+                  <span>
+                    {{ v.judul ?? '-' }} ({{ v.terbit_pada ? tanggalTerbit(v.terbit_pada) : '-' }})
+                  </span>
                 </li>
               </ul>
             </template>
@@ -117,6 +121,19 @@ th:first-child {
 tbody th {
   font-weight: 600;
 }
+.terbit {
+  list-style: none;
+  padding: 0;
+}
+.terbit li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+.terbit span {
+  min-width: 0;
+}
 .catatan {
   background: var(--paper);
   border-radius: var(--sudut-kartu);
@@ -131,6 +148,13 @@ tbody th {
     flex-direction: column;
     align-items: stretch;
     gap: 16px;
+  }
+}
+@media (max-width: 500px) {
+  .terbit li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
   }
 }
 </style>
