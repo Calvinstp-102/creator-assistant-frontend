@@ -101,7 +101,9 @@ import { KONTAK } from '../kontak'
 
     <h2>Menghapus data dan mencabut izin</h2>
     <ul>
-      <li>Putuskan kanal di halaman Kanal: izin dicabut di Google dan data kanal dihapus.</li>
+      <li>
+        Putuskan kanal di menu Kanal, Sambungan:izin dicabut di Google dan data kanal dihapus.
+      </li>
       <li>
         Hapus akun di halaman Pengaturan (atau halaman persetujuan): semua data akun dihapus.
         Salinan cadangan, bila ada, hilang paling lambat 7 hari. Catatan biaya AI tersisa tanpa
