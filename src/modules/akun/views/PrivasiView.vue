@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Isinya harus cocok dengan kode backend. Perubahan berarti: naikkan versi di backend
-// (config/persetujuan.php) dan tanggal berlaku di HalamanKebijakan.vue.
+// (config/persetujuan.php), lalu versi dan tanggal berlaku di ../ketentuan.ts.
 import HalamanKebijakan from '../components/HalamanKebijakan.vue'
 import { KONTAK } from '../kontak'
 </script>
@@ -22,7 +22,7 @@ import { KONTAK } from '../kontak'
     </p>
     <ul>
       <li>Identitas dan judul kanal.</li>
-      <li>Daftar video: judul, tanggal terbit, dan durasi.</li>
+      <li>Daftar video: judul, tanggal terbit, durasi, dan alamat gambar mini.</li>
       <li>
         Angka kanal dan video, misalnya jumlah tayangan, menit ditonton, serta subscriber yang
         bertambah dan berkurang.
@@ -31,6 +31,10 @@ import { KONTAK } from '../kontak'
     <p>
       Data ini dipakai untuk menampilkan angka kanal, menyusun laporan dan pengingat, menyusun
       jadwal, dan menjawab pertanyaan Anda. Token izin dari Google disimpan terenkripsi.
+    </p>
+    <p>
+      Kami menyimpan alamat gambar mini video, bukan gambarnya. Gambar dimuat peramban Anda langsung
+      dari server Google, sehingga Google menerima alamat IP dan jenis peramban Anda.
     </p>
 
     <h2>Data yang Anda berikan dan yang tercatat</h2>
@@ -67,7 +71,10 @@ import { KONTAK } from '../kontak'
     <h2>Lama penyimpanan</h2>
     <ul>
       <li>Statistik kanal dan video: paling lama 36 bulan.</li>
-      <li>Judul kanal, judul dan keterangan video, narasi laporan, dan chat: 30 hari.</li>
+      <li>
+        Judul kanal, judul, keterangan, dan alamat gambar mini video, narasi laporan, dan chat: 30
+        hari.
+      </li>
       <li>ID kanal dan video serta token izin Google: sampai kanal diputus atau akun dihapus.</li>
       <li>
         Riwayat perekaman data: 30 hari. Catatan perekaman berhasil yang terakhir untuk tiap kanal
