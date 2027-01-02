@@ -383,6 +383,8 @@ describe('detail episode', () => {
     const video = {
       id: u(30),
       judul: 'Video sambal',
+      thumbnail: 'https://i.ytimg.com/vi/a/mqdefault.jpg',
+      tautan: 'https://www.youtube.com/watch?v=a',
       terbit_pada: '2026-12-20T03:00:00+00:00',
       durasi: null,
       views: null,
@@ -431,15 +433,28 @@ describe('detail episode', () => {
     await klik('[data-aksi="pilih-video"]')
     await klik('.sesudah [data-aksi="berikutnya"]')
     expect(halaman.get('.sesudah nav').text()).toContain('Halaman 2 dari 2')
+    const pilihan = halaman.get('.sesudah li')
+    expect(pilihan.get('a').attributes('href')).toBe('https://www.youtube.com/watch?v=a')
+    expect(pilihan.get('img').attributes('src')).toBe('https://i.ytimg.com/vi/a/mqdefault.jpg')
+    // Gambar membuka YouTube, tidak memilih video.
+    await pilihan.get('a').trigger('click')
+    expect(kiriman[`PATCH /kalender/${u(4)}`]).toBeUndefined()
 
     rute[`GET /kalender/${u(4)}/angka`] = angkaIsi({
-      video: { id: u(30), judul: 'Video sambal' },
+      video: {
+        id: u(30),
+        judul: 'Video sambal',
+        thumbnail: null,
+        tautan: 'https://www.youtube.com/watch?v=b',
+      },
       hari1: { tanggal: '2026-12-20', views: 1500, menit_ditonton: 0, sub_masuk: null },
       hari7: null,
     })
     await klik('[data-aksi="video"]')
 
     expect(kiriman[`PATCH /kalender/${u(4)}`]).toEqual({ video_id: u(30) })
+    expect(halaman.get('.terpilih a').attributes('href')).toBe('https://www.youtube.com/watch?v=b')
+    expect(halaman.find('.terpilih img').exists()).toBe(false)
     const tabel = halaman.get('.sesudah table')
     expect(tabel.findAll('thead th').map((t) => t.text())).toEqual([
       'Angka',
