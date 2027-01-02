@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Tabel video: urutan dan halamannya diminta ke server.
 import AsalYoutube from '../../../../global/components/AsalYoutube.vue'
+import GambarVideo from '../../../../global/components/GambarVideo.vue'
 import KeadaanMemuat from '../../../../global/components/KeadaanMemuat.vue'
 import KotakGagal from '../../../../global/components/KotakGagal.vue'
 import KotakKeadaan from '../../../../global/components/KotakKeadaan.vue'
@@ -73,7 +74,12 @@ const { data, dipilih, video, terbit } = pakaiData()
             </thead>
             <tbody role="rowgroup">
               <tr v-for="v in video.data.items" :key="v.id" role="row">
-                <th scope="row" role="rowheader">{{ v.judul ?? '-' }}</th>
+                <th scope="row" role="rowheader">
+                  <div class="nama-video">
+                    <GambarVideo :thumbnail="v.thumbnail" :tautan="v.tautan" :judul="v.judul" />
+                    <span>{{ v.judul ?? '-' }}</span>
+                  </div>
+                </th>
                 <td role="cell" data-label="Terbit">{{ terbit(v.terbit_pada) }}</td>
                 <td role="cell" data-label="Durasi">{{ durasi(v.durasi) }}</td>
                 <td role="cell" data-label="Penayangan">{{ angka(v.views) }}</td>
@@ -146,7 +152,16 @@ th:first-child {
   text-align: left;
   padding-left: 0;
   white-space: normal;
-  min-width: 11rem;
+  min-width: 18rem;
+}
+.nama-video {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.nama-video span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 thead th,
 tbody th {
@@ -183,7 +198,13 @@ nav {
     white-space: normal;
   }
   th:first-child {
-    min-width: 10rem;
+    min-width: 9rem;
+  }
+  /* Kolom tidak cukup lebar untuk gambar dan judul berdampingan. */
+  .nama-video {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
   }
 }
 /* Ruang sempit: tiap video jadi satu kartu, urutan dipilih lewat daftar. */
