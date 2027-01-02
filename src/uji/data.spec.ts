@@ -20,6 +20,8 @@ const video = {
     {
       id: u(1),
       judul: 'Sambal bawang',
+      thumbnail: 'https://i.ytimg.com/vi/a/mqdefault.jpg',
+      tautan: 'https://www.youtube.com/watch?v=a',
       terbit_pada: '2026-12-26T20:00:00+00:00',
       durasi: 3725,
       views: 200,
