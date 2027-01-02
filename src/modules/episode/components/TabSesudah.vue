@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Tab Sesudah terbit: video YouTube, angka hari ke-1 dan ke-7, lalu klip dan bagikan.
 import AsalYoutube from '../../../global/components/AsalYoutube.vue'
+import GambarVideo from '../../../global/components/GambarVideo.vue'
 import KotakGagal from '../../../global/components/KotakGagal.vue'
 import KeadaanMemuat from '../../../global/components/KeadaanMemuat.vue'
 import { computed } from 'vue'
@@ -59,9 +60,16 @@ const adaDataYoutube = computed(
 
       <template v-if="data.angka.isi">
         <p v-if="!data.angka.isi.data.video">Belum ada video dipilih.</p>
-        <p v-else>
-          Video: <b>{{ judulVideo(data.angka.isi.data.video.judul) }}</b>
-        </p>
+        <div v-else class="video terpilih">
+          <GambarVideo
+            :thumbnail="data.angka.isi.data.video.thumbnail"
+            :tautan="data.angka.isi.data.video.tautan"
+            :judul="data.angka.isi.data.video.judul"
+          />
+          <p>
+            Video: <b>{{ judulVideo(data.angka.isi.data.video.judul) }}</b>
+          </p>
+        </div>
       </template>
 
       <div v-if="!data.memilih" class="baris">
@@ -132,12 +140,15 @@ const adaDataYoutube = computed(
             <template v-else>
               <ul>
                 <li v-for="v in data.video.isi.data.items" :key="v.id">
-                  <span>
-                    {{ judulVideo(v.judul) }}
-                    <small v-if="v.terbit_pada">
-                      {{ waktuZona(v.terbit_pada, akun.pengguna?.zona_waktu, false) }}
-                    </small>
-                  </span>
+                  <div class="video">
+                    <GambarVideo :thumbnail="v.thumbnail" :tautan="v.tautan" :judul="v.judul" />
+                    <span>
+                      {{ judulVideo(v.judul) }}
+                      <small v-if="v.terbit_pada">
+                        {{ waktuZona(v.terbit_pada, akun.pengguna?.zona_waktu, false) }}
+                      </small>
+                    </span>
+                  </div>
                   <button
                     type="button"
                     data-aksi="video"
@@ -261,5 +272,33 @@ li {
   gap: 0.5rem;
   padding: 0.4rem 0;
   border-top: 1px solid var(--hair);
+}
+.video {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.video > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.terpilih {
+  margin: 1rem 0;
+}
+@media (max-width: 500px) {
+  .video {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+  /* Tombol Pilih turun ke baris sendiri. */
+  li .video {
+    flex-basis: 100%;
+  }
+  .terpilih p {
+    margin: 0;
+  }
 }
 </style>
